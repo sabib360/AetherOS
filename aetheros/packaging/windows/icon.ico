@@ -1,0 +1,5 @@
+Placeholder for AetherOS application icon.
+
+Replace this file with a proper 256x256 or multi-resolution .ico file.
+Recommended tool: ImageMagick (`magick convert icon-256.png icon.ico`)
+or any PNG-to-ICO converter.
