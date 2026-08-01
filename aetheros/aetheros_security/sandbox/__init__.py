@@ -5,28 +5,28 @@ Secure Sandbox for AetherOS
 Run plugins, MCP servers, agents, and automation tasks in isolated sandboxes.
 
 Supported sandbox backends:
-    - Firejail (Linux)
-    - Windows Sandbox
-    - macOS App Sandbox
-    - Containers (Docker/Podman)
-    - Restricted Python
-    - Resource Limits
-    - Filesystem Isolation
+    - Firejail (Linux, when installed)
+    - Docker / Podman (when available)
+    - Resource limits (memory, CPU, execution time) on every platform
+    - Filesystem isolation (allow/deny path lists + restricted temp dir)
+    - Network policy (allow/deny host lists)
 
 Usage::
 
-    from aetheros_security.sandbox import SandboxManager
+    from aetheros_security.sandbox import SandboxManager, SandboxConfig
 
     manager = SandboxManager()
-    with manager.create_sandbox("my-plugin") as sandbox:
-        sandbox.execute("python script.py")
+    config = SandboxConfig(name="my-plugin", max_memory_mb=256)
+    with manager.create_sandbox(config) as sandbox:
+        result = sandbox.execute("python script.py")
+        print(result.output)
 """
 
 from __future__ import annotations
 
 import logging
 import os
-import resource
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,9 +34,14 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, ContextManager
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
+try:  # POSIX-only module; resource limits there, psutil fallback elsewhere
+    import resource  # type: ignore
+except ImportError:  # pragma: no cover - Windows
+    resource = None  # type: ignore
 
 
 class SandboxBackend(Enum):
@@ -74,6 +79,7 @@ class SandboxConfig:
     network_access: bool = False
     filesystem_access: bool = True
     env_vars: Dict[str, str] = field(default_factory=dict)
+    read_only: bool = False
 
 
 @dataclass
@@ -105,6 +111,10 @@ class Sandbox:
     def is_active(self) -> bool:
         return self._active
 
+    @property
+    def config(self) -> SandboxConfig:
+        return self._config
+
     def enter(self) -> None:
         """Enter the sandbox."""
         self._temp_dir = tempfile.TemporaryDirectory(
@@ -121,6 +131,43 @@ class Sandbox:
             self._temp_dir.cleanup()
             self._temp_dir = None
         logger.info("Sandbox exited: %s", self._config.name)
+
+    def __enter__(self) -> "Sandbox":
+        self.enter()
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self.exit()
+
+    def check_path_allowed(self, path: str) -> bool:
+        """Check if a path is allowed in the sandbox."""
+        resolved = str(Path(path).resolve())
+
+        # Deny takes precedence
+        for denied in self._config.denied_paths:
+            denied_resolved = str(Path(denied).resolve())
+            if resolved == denied_resolved or resolved.startswith(denied_resolved + os.sep):
+                return False
+
+        # Allow list, when present, is exclusive
+        if self._config.allowed_paths:
+            for allowed in self._config.allowed_paths:
+                allowed_resolved = str(Path(allowed).resolve())
+                if resolved == allowed_resolved or resolved.startswith(allowed_resolved + os.sep):
+                    return True
+            return False
+
+        return True
+
+    def check_host_allowed(self, host: str) -> bool:
+        """Check if a host is allowed."""
+        if not self._config.network_access:
+            return False
+        if host in self._config.denied_hosts:
+            return False
+        if not self._config.allowed_hosts:
+            return True
+        return host in self._config.allowed_hosts
 
     def execute(
         self,
@@ -140,10 +187,7 @@ class Sandbox:
             Execution result.
         """
         if not self._active:
-            return SandboxResult(
-                success=False,
-                error="Sandbox not active",
-            )
+            return SandboxResult(success=False, error="Sandbox not active")
 
         timeout = timeout or self._config.max_execution_time
         start_time = time.time()
@@ -156,19 +200,22 @@ class Sandbox:
                 violations=["time_limit_exceeded"],
             )
 
-        try:
-            # Prepare environment
-            exec_env = os.environ.copy()
-            exec_env.update(self._config.env_vars)
-            if env:
-                exec_env.update(env)
+        # Prepare environment
+        exec_env = os.environ.copy()
+        exec_env.update(self._config.env_vars)
+        if env:
+            exec_env.update(env)
+        if self._temp_dir:
+            exec_env["SANDBOX_TEMP"] = self._temp_dir.name
+            exec_env["SANDBOX_HOME"] = self._temp_dir.name
+            if self._config.mode != SandboxMode.NONE:
+                exec_env["HOME"] = self._temp_dir.name
+                exec_env["TMPDIR"] = self._temp_dir.name
+                exec_env["TEMP"] = self._temp_dir.name
+                exec_env["TMP"] = self._temp_dir.name
 
-            # Add sandbox temp dir
-            if self._temp_dir:
-                exec_env["SANDBOX_TEMP"] = self._temp_dir.name
-
-            # Execute with restrictions
-            if self._config.mode == SandboxMode.NONE:
+        if self._config.mode == SandboxMode.NONE:
+            try:
                 result = subprocess.run(
                     command,
                     shell=True,
@@ -177,25 +224,29 @@ class Sandbox:
                     timeout=timeout,
                     env=exec_env,
                 )
-            else:
-                # Restricted execution
-                result = self._restricted_execute(command, exec_env, timeout)
-
+            except subprocess.TimeoutExpired:
+                return SandboxResult(
+                    success=False,
+                    error=f"Execution timed out after {timeout} seconds",
+                    execution_time=float(timeout),
+                    violations=["timeout"],
+                )
             execution_time = time.time() - start_time
-
             return SandboxResult(
                 success=result.returncode == 0,
-                output=result.stdout,
-                error=result.stderr,
+                output=result.stdout or "",
+                error=result.stderr or "",
                 exit_code=result.returncode,
                 execution_time=execution_time,
             )
 
+        try:
+            return self._restricted_execute(command, exec_env, timeout, start_time)
         except subprocess.TimeoutExpired:
             return SandboxResult(
                 success=False,
                 error=f"Execution timed out after {timeout} seconds",
-                execution_time=timeout,
+                execution_time=float(timeout),
                 violations=["timeout"],
             )
         except Exception as exc:
@@ -205,58 +256,191 @@ class Sandbox:
                 execution_time=time.time() - start_time,
             )
 
+    # ------------------------------------------------------------------
+    # Restricted execution
+    # ------------------------------------------------------------------
+
+    def _build_prefix(self) -> List[str]:
+        """Build the OS-level sandbox command prefix if available."""
+        if self._config.mode == SandboxMode.NONE:
+            return []
+
+        # Firejail (Linux) — best-effort namespace isolation
+        if shutil.which("firejail") and self._config.backend in (
+            SandboxBackend.FIREJAIL, SandboxBackend.RESTRICTED_PYTHON,
+        ):
+            prefix = ["firejail", "--quiet", "--net=none" if not self._config.network_access else "--net=eth0"]
+            if self._config.allowed_hosts:
+                prefix.append("--allow={}".format(",".join(self._config.allowed_hosts)))
+            if self._config.max_memory_mb:
+                prefix.append(f"--rlimit-as={self._config.max_memory_mb * 1024 * 1024}")
+            if self._config.read_only:
+                prefix.append("--private")
+            if self._temp_dir:
+                prefix.append(f"--private={self._temp_dir.name}")
+            return prefix
+
+        # Docker — full isolation when the daemon is available
+        if shutil.which("docker") and self._config.backend in (
+            SandboxBackend.DOCKER, SandboxBackend.RESTRICTED_PYTHON,
+        ):
+            prefix = ["docker", "run", "--rm", "-i"]
+            prefix.append("--network=none" if not self._config.network_access else "--network=bridge")
+            if self._config.max_memory_mb:
+                prefix.append(f"--memory={self._config.max_memory_mb}m")
+            if self._config.max_cpu_percent:
+                prefix.append(f"--cpus={max(0.1, self._config.max_cpu_percent / 100.0):.2f}")
+            if self._temp_dir:
+                prefix.extend(["-v", f"{self._temp_dir.name}:/sandbox:rw"])
+            prefix.append("alpine:latest")
+            return prefix
+
+        return []
+
     def _restricted_execute(
         self,
         command: str,
         env: Dict[str, str],
         timeout: int,
-    ) -> subprocess.CompletedProcess:
-        """Execute with restrictions."""
-        # For now, use subprocess with environment restrictions
-        # In production, this would use Firejail, Docker, etc.
+        start_time: float,
+    ) -> SandboxResult:
+        """Execute with resource limits and environment scrubbing.
 
-        # Remove sensitive env vars
+        Cross-platform enforcement:
+          - Sensitive env vars are stripped
+          - Memory usage is monitored with psutil and the process is killed
+            when it exceeds ``max_memory_mb``
+          - POSIX rlimits are applied where available
+          - A hard wall-clock timeout kills the process tree
+        """
         restricted_env = {
             k: v for k, v in env.items()
-            if not k.startswith("SECRET") and not k.startswith("TOKEN")
+            if not self._is_sensitive_env(k)
         }
+        # Never let the child inherit AetherOS's own secrets
+        restricted_env.pop("AETHEROS_API_KEY", None)
+        restricted_env.pop("OPENAI_API_KEY", None)
 
-        return subprocess.run(
-            command,
-            shell=True,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            env=restricted_env,
+        prefix = self._build_prefix()
+
+        if prefix:
+            full_cmd = prefix + [command]
+            process = subprocess.Popen(
+                full_cmd,
+                shell=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=restricted_env,
+            )
+        else:
+            # Keep shell=True only for the unfirejailed path so existing
+            # command strings (pipelines, env subs) keep working.
+            process = subprocess.Popen(
+                command,
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=restricted_env,
+                **self._posix_preexec(),
+            )
+
+        violations: List[str] = []
+        max_mem_bytes = self._config.max_memory_mb * 1024 * 1024
+        try:
+            import psutil
+        except ImportError:
+            psutil = None  # type: ignore
+
+        while True:
+            ret = process.poll()
+            if ret is not None:
+                break
+            if time.time() - start_time > timeout:
+                violations.append("timeout")
+                self._kill_tree(process)
+                break
+            if psutil is not None and max_mem_bytes > 0:
+                try:
+                    proc = psutil.Process(process.pid)
+                    used = proc.memory_info().rss
+                    # Account for children too
+                    for child in proc.children(recursive=True):
+                        used += child.memory_info().rss
+                    if used > max_mem_bytes:
+                        violations.append("memory_limit_exceeded")
+                        self._kill_tree(process)
+                        break
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+            time.sleep(0.05)
+
+        out, err = process.communicate(timeout=5)
+        execution_time = time.time() - start_time
+        memory_used = 0
+        if psutil is not None:
+            try:
+                memory_used = psutil.Process(process.pid).memory_info().rss
+            except Exception:
+                pass
+
+        return SandboxResult(
+            success=process.returncode == 0 and not violations,
+            output=out or "",
+            error=err or "",
+            exit_code=process.returncode or 0,
+            execution_time=execution_time,
+            memory_used=memory_used,
+            violations=violations,
         )
 
-    def check_path_allowed(self, path: str) -> bool:
-        """Check if a path is allowed in the sandbox."""
-        resolved = Path(path).resolve()
+    def _posix_preexec(self) -> Dict[str, Any]:
+        """POSIX-only rlimit enforcement; no-op elsewhere."""
+        if resource is None:
+            return {}
 
-        # Check denied paths
-        for denied in self._config.denied_paths:
-            if str(resolved).startswith(denied):
-                return False
+        max_mem = self._config.max_memory_mb * 1024 * 1024
 
-        # Check allowed paths
-        if self._config.allowed_paths:
-            for allowed in self._config.allowed_paths:
-                if str(resolved).startswith(allowed):
-                    return True
-            return False
+        def _limits() -> None:
+            try:
+                if max_mem > 0:
+                    resource.setrlimit(resource.RLIMIT_AS, (max_mem, max_mem))
+                resource.setrlimit(
+                    resource.RLIMIT_CPU,
+                    (max(1, self._config.max_execution_time), max(1, self._config.max_execution_time)),
+                )
+            except (ValueError, OSError):
+                pass
 
-        return True
+        return {"preexec_fn": _limits}
 
-    def check_host_allowed(self, host: str) -> bool:
-        """Check if a host is allowed."""
-        if not self._config.network_access:
-            return False
-
-        if not self._config.allowed_hosts:
+    @staticmethod
+    def _is_sensitive_env(name: str) -> bool:
+        upper = name.upper()
+        if any(tok in upper for tok in ("SECRET", "TOKEN", "API_KEY", "PASSWORD", "CREDENTIAL", "AUTH")):
             return True
+        return upper.endswith("_KEY")
 
-        return host in self._config.allowed_hosts
+    @staticmethod
+    def _kill_tree(process: subprocess.Popen) -> None:
+        """Best-effort process-tree kill, cross-platform."""
+        try:
+            import psutil
+            proc = psutil.Process(process.pid)
+            children = proc.children(recursive=True)
+            for child in children:
+                try:
+                    child.kill()
+                except psutil.NoSuchProcess:
+                    pass
+            proc.kill()
+        except Exception:
+            try:
+                process.kill()
+            except Exception:
+                pass
+        process.wait(timeout=5)
 
 
 class SandboxManager:
@@ -280,44 +464,20 @@ class SandboxManager:
 
     def _detect_backend(self) -> SandboxBackend:
         """Detect available sandbox backend."""
-        # Check for Firejail
         if sys.platform == "linux":
-            try:
-                subprocess.run(
-                    ["firejail", "--version"],
-                    capture_output=True,
-                    timeout=5,
-                )
+            if shutil.which("firejail"):
                 return SandboxBackend.FIREJAIL
-            except (FileNotFoundError, subprocess.TimeoutExpired):
-                pass
-
-        # Check for Docker
-        try:
-            subprocess.run(
-                ["docker", "version"],
-                capture_output=True,
-                timeout=5,
-            )
+        if shutil.which("docker"):
             return SandboxBackend.DOCKER
-        except (FileNotFoundError, subprocess.TimeoutExpired):
-            pass
-
-        # Default to restricted Python
         return SandboxBackend.RESTRICTED_PYTHON
 
-    def create_sandbox(
-        self,
-        config: SandboxConfig,
-    ) -> Sandbox:
-        """Create a new sandbox.
-
-        Args:
-            config: Sandbox configuration.
-
-        Returns:
-            Sandbox instance.
-        """
+    def create_sandbox(self, config: SandboxConfig) -> Sandbox:
+        """Create a new sandbox."""
+        if config.backend == SandboxBackend.NONE:
+            pass
+        elif self._backend in (SandboxBackend.FIREJAIL, SandboxBackend.DOCKER):
+            # Use the strongest available backend unless overridden
+            config.backend = self._backend
         sandbox = Sandbox(config)
         self._sandboxes[config.name] = sandbox
         return sandbox
@@ -346,8 +506,8 @@ class SandboxManager:
             {
                 "name": s.name,
                 "active": s.is_active,
-                "backend": s._config.backend.value,
-                "mode": s._config.mode.value,
+                "backend": s.config.backend.value,
+                "mode": s.config.mode.value,
             }
             for s in self._sandboxes.values()
         ]

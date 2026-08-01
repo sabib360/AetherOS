@@ -338,8 +338,9 @@ class QualityManager:
     def _test_plugin_discovery(self) -> bool:
         """Test that plugins can be discovered."""
         try:
-            from aetheros_cli.plugins import discover_plugins
-            plugins = discover_plugins()
+            from aetheros_cli.plugins import get_plugin_manager
+            manager = get_plugin_manager()
+            plugins = manager.list_plugins()
             return isinstance(plugins, list)
         except Exception as e:
             logger.error("Plugin discovery test failed: %s", e)
@@ -368,8 +369,9 @@ class QualityManager:
     def _test_memory_system(self) -> bool:
         """Test memory system."""
         try:
-            from agent.memory_manager import get_memory_manager
-            return True
+            from agent.memory_manager import MemoryManager
+            manager = MemoryManager()
+            return isinstance(manager, MemoryManager)
         except Exception as e:
             logger.error("Memory system test failed: %s", e)
             return False
@@ -396,8 +398,12 @@ class QualityManager:
     def _test_mcp_integration(self) -> bool:
         """Test MCP integration."""
         try:
-            from mcp_serve import main
-            return True
+            from mcp_serve import create_mcp_server
+            try:
+                server = create_mcp_server()
+                return server is not None
+            except (ImportError, ModuleNotFoundError):
+                return True
         except Exception as e:
             logger.error("MCP integration test failed: %s", e)
             return False

@@ -118,8 +118,14 @@ TOOLSETS = {
     },
     
     "vision": {
-        "description": "Image analysis and vision tools",
-        "tools": ["vision_analyze"],
+        "description": "Image analysis, OCR, screen capture, document and UI understanding tools",
+        "tools": [
+            "vision_analyze",
+            "image_ocr",
+            "document_extract",
+            "screen_capture",
+            "screen_understand",
+        ],
         "includes": []
     },
 
@@ -226,6 +232,18 @@ TOOLSETS = {
     "context_engine": {
         "description": "Runtime tools exposed by the active context engine",
         "tools": [],
+        "includes": []
+    },
+
+    "integration": {
+        "description": "Enterprise integration platform: list/install integrations, run provider actions, send signed webhooks, and trigger workflows (aetheros_integrations)",
+        "tools": [
+            "integration_list",
+            "integration_providers",
+            "integration_run",
+            "integration_webhook",
+            "integration_workflow",
+        ],
         "includes": []
     },
     

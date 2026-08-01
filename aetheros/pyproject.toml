@@ -18,7 +18,7 @@ readme = "README.md"
 # <3.14 makes uv refuse 3.14 with a clear error instead of attempting that
 # build. Raise the ceiling once our Rust transitives ship cp314 wheels.
 requires-python = ">=3.11,<3.14"
-authors = [{ name = "Nous Research" }]
+authors = [{ name = "AetherOS" }]
 license = { text = "MIT" }
 license-files = ["LICENSE"]
 dependencies = [
@@ -83,6 +83,11 @@ dependencies = [
   "Markdown==3.10.2",
   # Skills Hub (GitHub App JWT auth — optional, only needed for bot identity)
   "PyJWT[crypto]==2.13.0",  # PYSEC-2026-175/177/178/179
+  # Authenticated encryption for aetheros_security (secrets vault, backups,
+  # session tokens, portable export). cryptography arrives transitively via
+  # PyJWT[crypto], but aetheros_security.encryption imports it directly, so it
+  # must be a declared dependency per the direct-import policy.
+  "cryptography==46.0.7",
   # urllib3 2.7.0 fixes GHSA-mf9v-mfxr-j63j (decompression-bomb bypass)
   # and GHSA-qccp-gfcp-xxvc (header leak across origins).
   "urllib3>=2.7.0,<3",
@@ -329,7 +334,7 @@ plugins = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["agent", "agent.*", "tools", "tools.*", "aetheros_cli", "aetheros_cli.*", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "cron.*", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*", "aetheros_voice", "aetheros_voice.*", "aetheros_orchestrator", "aetheros_orchestrator.*", "aetheros_automation", "aetheros_automation.*", "memory", "memory.*", "agents", "agents.*", "aetheros_intelligence", "aetheros_intelligence.*", "aetheros_knowledge", "aetheros_knowledge.*"]
+include = ["agent", "agent.*", "tools", "tools.*", "aetheros_cli", "aetheros_cli.*", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "cron.*", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*", "aetheros_voice", "aetheros_voice.*", "aetheros_orchestrator", "aetheros_orchestrator.*", "aetheros_automation", "aetheros_automation.*", "memory", "memory.*", "agents", "agents.*", "aetheros_intelligence", "aetheros_intelligence.*", "aetheros_knowledge", "aetheros_knowledge.*", "aetheros_arch", "aetheros_arch.*", "aetheros_providers", "aetheros_providers.*", "aetheros_runtime", "aetheros_runtime.*", "aetheros_memory", "aetheros_memory.*", "aetheros_security", "aetheros_security.*", "aetheros_production", "aetheros_production.*", "aetheros_jarvis", "aetheros_jarvis.*", "aetheros_ocr", "aetheros_ocr.*", "aetheros_vision", "aetheros_vision.*", "aetheros_integrations", "aetheros_integrations.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -14,6 +14,7 @@ Usage::
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import time
@@ -37,6 +38,15 @@ class VersionInfo:
     migration_notes: str = ""
 
 
+def _sha256_file(path: Path) -> str:
+    """Compute SHA-256 digest of a file."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 class ReleaseManager:
     """Manages releases for AetherOS.
 
@@ -49,12 +59,16 @@ class ReleaseManager:
 
         # Generate release notes
         notes = manager.generate_release_notes()
+
+        # Produce a release manifest with artifact checksums
+        manifest = manager.create_release_manifest()
     """
 
     def __init__(self) -> None:
         from aetheros_constants import get_aetheros_home
+        from aetheros_production import get_version
         self._home = get_aetheros_home()
-        self._current_version = "1.0.0"
+        self._current_version = get_version()
         self._edition = "community"
 
     def get_version_info(self) -> Dict[str, Any]:
@@ -63,10 +77,14 @@ class ReleaseManager:
             "version": self._current_version,
             "channel": "stable",
             "edition": self._edition,
-            "release_date": "2026-07-13",
+            "release_date": self._release_date(),
             "python_version": self._get_python_version(),
             "platform": self._get_platform(),
         }
+
+    def _release_date(self) -> str:
+        """Return today's date as the release date."""
+        return time.strftime("%Y-%m-%d")
 
     def _get_python_version(self) -> str:
         """Get Python version."""
@@ -77,6 +95,60 @@ class ReleaseManager:
         """Get platform information."""
         import platform
         return f"{platform.system()} {platform.release()}"
+
+    def create_release_manifest(
+        self,
+        output_dir: Optional[Path] = None,
+        channel: str = "stable",
+        changelog: str = "",
+        known_issues: Optional[List[str]] = None,
+        breaking_changes: Optional[List[str]] = None,
+        migration_notes: str = "",
+        artifacts: Optional[List[Path]] = None,
+    ) -> Dict[str, Any]:
+        """Create a release manifest with artifact checksums.
+
+        Produces a JSON document containing the release metadata plus a
+        ``checksums`` map (SHA-256) for every supplied artifact. The
+        manifest is also written to ``<output_dir>/release.json`` when an
+        output directory is given.
+        """
+        output_dir = Path(output_dir) if output_dir else self._home / "releases"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        checksums: Dict[str, str] = {}
+        if artifacts:
+            for artifact in artifacts:
+                artifact = Path(artifact)
+                if artifact.exists() and artifact.is_file():
+                    checksums[artifact.name] = _sha256_file(artifact)
+
+        manifest = {
+            "schema_version": 1,
+            "version": self._current_version,
+            "channel": channel,
+            "edition": self._edition,
+            "release_date": self._release_date(),
+            "changelog": changelog or self.get_changelog(),
+            "known_issues": known_issues if known_issues is not None else self.get_known_issues(),
+            "breaking_changes": breaking_changes if breaking_changes is not None else self.get_breaking_changes(),
+            "migration_notes": migration_notes or self.get_migration_guide(),
+            "artifacts": [Path(a).name for a in (artifacts or []) if Path(a).exists()],
+            "checksums": checksums,
+        }
+
+        manifest_path = output_dir / "release.json"
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2, ensure_ascii=False)
+
+        return manifest
+
+    def get_breaking_changes(self) -> List[str]:
+        """Get breaking changes."""
+        return [
+            "Plugin API v2 requires updating custom plugins",
+            "MCP server configuration format updated",
+        ]
 
     def generate_release_notes(self) -> str:
         """Generate release notes."""

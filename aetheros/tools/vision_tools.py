@@ -4,7 +4,7 @@ Vision Tools Module
 
 This module provides vision analysis tools that work with image URLs.
 Uses the centralized auxiliary vision router, which can select OpenRouter,
-Nous, Codex, native Anthropic, or a custom OpenAI-compatible endpoint.
+Codex, native Anthropic, or a custom OpenAI-compatible endpoint.
 
 Available tools:
 - vision_analyze_tool: Analyze images from URLs with custom prompts
@@ -1086,7 +1086,7 @@ def check_vision_requirements() -> bool:
 
     Mirrors the fallback chain that ``call_llm(task="vision")`` actually uses
     at runtime: first the explicit ``auxiliary.vision.provider`` (if any),
-    and if that fails, the auto chain (main provider → openrouter → nous).
+    and if that fails, the auto chain (main provider → openrouter).
     Without the auto-fallback step the tool would disappear from the model's
     tool list whenever the explicit provider name was unresolvable, even
     when the auto chain would have served the request (issue #31179).
@@ -1120,7 +1120,7 @@ if __name__ == "__main__":
     
     if not api_available:
         print("❌ No auxiliary vision model available")
-        print("Configure a supported multimodal backend (OpenRouter, Nous, Codex, Anthropic, or a custom OpenAI-compatible endpoint).")
+        print("Configure a supported multimodal backend (OpenRouter, Codex, Anthropic, or a custom OpenAI-compatible endpoint).")
         sys.exit(1)
     else:
         print("✅ Vision model available")
@@ -1588,4 +1588,313 @@ registry.register(
     check_fn=check_vision_requirements,
     is_async=True,
     emoji="🎬",
+)
+
+
+# ---------------------------------------------------------------------------
+# Vision Runtime Tools (Phase 8)
+#
+# Agent-facing tools backed by the aetheros_vision runtime: screen capture,
+# local OCR, document extraction, and UI understanding. These are local-first:
+# they do NOT require a vision provider, so they appear whenever the runtime
+# package is importable (unlike vision_analyze, which needs an aux VLM).
+# ---------------------------------------------------------------------------
+
+
+def _check_vision_runtime_available() -> bool:
+    try:
+        import aetheros_vision  # noqa: F401
+
+        return True
+    except Exception:
+        return False
+
+
+def _json_ok(data: Dict[str, Any]) -> str:
+    return json.dumps(data, ensure_ascii=False)
+
+
+SCREEN_CAPTURE_SCHEMA = {
+    "name": "screen_capture",
+    "description": (
+        "Capture the current desktop screen (full screen, a window, or a "
+        "region) and save it as a PNG. Returns the saved file path plus the "
+        "capture dimensions. Use before screen_understand when you need to "
+        "inspect the user's desktop, verify a workflow visually, or help "
+        "with a UI task. Fully local — nothing is uploaded."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "mode": {
+                "type": "string",
+                "enum": ["full_screen", "window", "region"],
+                "description": "What to capture. Default full_screen.",
+            },
+            "output_path": {
+                "type": "string",
+                "description": "Where to save the PNG (absolute path). Defaults to a dated file under the AetherOS cache directory.",
+            },
+            "region": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "[x, y, width, height] region to capture when mode='region'.",
+            },
+        },
+        "required": [],
+    },
+}
+
+
+def _handle_screen_capture(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
+    async def _run() -> str:
+        try:
+            from aetheros_vision.capture import ScreenCaptureRuntime
+            from aetheros_vision.models import CaptureMode
+
+            mode = str(args.get("mode") or "full_screen")
+            cap_mode = CaptureMode(mode) if mode in {m.value for m in CaptureMode} else CaptureMode.FULL_SCREEN
+            region = args.get("region")
+            region_tuple = tuple(region) if isinstance(region, list) and len(region) == 4 else None
+            output_path = str(args.get("output_path") or "").strip() or None
+            cap = ScreenCaptureRuntime()
+            if not cap.is_available():
+                return _json_ok({"success": False, "error": "No screen capture backend available on this machine."})
+            result = cap.capture(mode=cap_mode, region=region_tuple, output_path=output_path)
+            if not result.success:
+                return _json_ok({"success": False, "error": result.error or "Screen capture failed."})
+            return _json_ok(
+                {
+                    "success": True,
+                    "path": result.path,
+                    "width": result.width,
+                    "height": result.height,
+                    "mode": result.mode.value,
+                    "monitor": result.monitor,
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _json_ok({"success": False, "error": str(exc)})
+
+    return _run()
+
+
+registry.register(
+    name="screen_capture",
+    toolset="vision",
+    schema=SCREEN_CAPTURE_SCHEMA,
+    handler=_handle_screen_capture,
+    check_fn=_check_vision_runtime_available,
+    is_async=True,
+    emoji="📸",
+)
+
+
+IMAGE_OCR_SCHEMA = {
+    "name": "image_ocr",
+    "description": (
+        "Extract text from an image file (screenshot, photo, scanned "
+        "document) using the local OCR engine. Returns the recognized text, "
+        "confidence, and per-line blocks. Use this to read text out of "
+        "images when you don't need full visual understanding. Fully local "
+        "when the system OCR provider is configured."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "Absolute path to the image file (PNG, JPEG, WebP, TIFF, SVG).",
+            },
+            "language": {
+                "type": "string",
+                "description": "OCR language hint (e.g. 'eng'). Defaults to the configured language.",
+            },
+        },
+        "required": ["path"],
+    },
+}
+
+
+def _handle_image_ocr(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
+    async def _run() -> str:
+        path = str(args.get("path") or "").strip()
+        language = str(args.get("language") or "").strip() or None
+        if not path:
+            return _json_ok({"success": False, "error": "path required"})
+        try:
+            from aetheros_vision.ocr import create_ocr_engine
+            from aetheros_vision.security import redact_sensitive_text
+
+            engine = create_ocr_engine()
+            if not engine.is_available():
+                return _json_ok({"success": False, "error": "No OCR provider available. Install Tesseract or configure an OCR provider."})
+            ocr = engine.extract(path, language=language)
+            blocks = [{"text": b.text, "confidence": round(b.confidence, 4)} for b in ocr.blocks]
+            return _json_ok(
+                {
+                    "success": ocr.success,
+                    "text": redact_sensitive_text(ocr.text),
+                    "confidence": round(ocr.confidence, 4),
+                    "provider": ocr.provider,
+                    "blocks": blocks,
+                    "processing_time_ms": round(ocr.processing_time_ms, 3),
+                    "error": ocr.error,
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _json_ok({"success": False, "error": str(exc)})
+
+    return _run()
+
+
+registry.register(
+    name="image_ocr",
+    toolset="vision",
+    schema=IMAGE_OCR_SCHEMA,
+    handler=_handle_image_ocr,
+    check_fn=_check_vision_runtime_available,
+    is_async=True,
+    emoji="🔍",
+)
+
+
+DOCUMENT_EXTRACT_SCHEMA = {
+    "name": "document_extract",
+    "description": (
+        "Extract text, headings/sections, tables, and metadata from a "
+        "document file (PDF, DOCX, PPTX, XLSX, Markdown, HTML, RTF, TXT). "
+        "Returns structured content including any tables it finds. Use this "
+        "instead of reading a binary document directly."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "Absolute path to the document file.",
+            },
+        },
+        "required": ["path"],
+    },
+}
+
+
+def _handle_document_extract(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
+    async def _run() -> str:
+        path = str(args.get("path") or "").strip()
+        if not path:
+            return _json_ok({"success": False, "error": "path required"})
+        try:
+            from aetheros_vision.documents import DocumentIntelligence
+
+            result = DocumentIntelligence().extract(path)
+            return _json_ok(result.to_dict())
+        except Exception as exc:  # noqa: BLE001
+            return _json_ok({"success": False, "error": str(exc)})
+
+    return _run()
+
+
+registry.register(
+    name="document_extract",
+    toolset="vision",
+    schema=DOCUMENT_EXTRACT_SCHEMA,
+    handler=_handle_document_extract,
+    check_fn=_check_vision_runtime_available,
+    is_async=True,
+    emoji="📄",
+)
+
+
+SCREEN_UNDERSTAND_SCHEMA = {
+    "name": "screen_understand",
+    "description": (
+        "Analyse a screenshot for UI understanding: extract on-screen text "
+        "and locate interactive elements (buttons, fields, dialog labels) "
+        "by name. Pass a screenshot path captured earlier, then use the "
+        "returned element positions to guide the user or drive automation. "
+        "Local OCR when possible; never fabricates elements it did not read."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "Absolute path to the screenshot PNG.",
+            },
+            "query": {
+                "type": "string",
+                "description": "Optional element to locate, e.g. 'Submit' or 'Save'. Returns its bounding box if found.",
+            },
+        },
+        "required": ["path"],
+    },
+}
+
+
+def _handle_screen_understand(args: Dict[str, Any], **kw: Any) -> Awaitable[str]:
+    async def _run() -> str:
+        path = str(args.get("path") or "").strip()
+        query = str(args.get("query") or "").strip()
+        if not path:
+            return _json_ok({"success": False, "error": "path required"})
+        try:
+            from aetheros_vision.desktop import DesktopVision
+            from aetheros_vision.security import redact_sensitive_text
+
+            vision = DesktopVision()
+            analysis = vision.analyze_screenshot(path)
+            if not analysis.success:
+                return _json_ok({"success": False, "error": analysis.error or "Screen could not be read."})
+            elements = []
+            for el in analysis.metadata.get("elements", []):
+                box = el.get("box") or {}
+                elements.append(
+                    {
+                        "role": el.get("role", "text"),
+                        "text": redact_sensitive_text(el.get("text", "")),
+                        "position": {"x": round(box.get("x", 0), 1), "y": round(box.get("y", 0), 1)},
+                        "width": round(box.get("width", 0), 1),
+                        "height": round(box.get("height", 0), 1),
+                    }
+                )
+            found = None
+            if query:
+                match = vision.find_element(path, query)
+                if match is not None and match.box is not None:
+                    b = match.box
+                    found = {
+                        "text": match.text,
+                        "x": round(b.x, 1),
+                        "y": round(b.y, 1),
+                        "width": round(b.width, 1),
+                        "height": round(b.height, 1),
+                    }
+            return _json_ok(
+                {
+                    "success": True,
+                    "text": redact_sensitive_text(analysis.text),
+                    "elements": elements,
+                    "element_count": len(elements),
+                    "query_match": found,
+                    "summary": analysis.summary,
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _json_ok({"success": False, "error": str(exc)})
+
+    return _run()
+
+
+registry.register(
+    name="screen_understand",
+    toolset="vision",
+    schema=SCREEN_UNDERSTAND_SCHEMA,
+    handler=_handle_screen_understand,
+    check_fn=_check_vision_runtime_available,
+    is_async=True,
+    emoji="🖥️",
 )

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -294,12 +295,81 @@ class ThreatDetector:
         return alerts
 
     def _check_excessive_resources(self) -> List[ThreatAlert]:
-        """Check for excessive resource usage."""
-        alerts = []
+        """Check for excessive resource usage.
 
-        # This would check actual resource usage in production
-        # For now, return empty
+        Uses ``psutil`` to compare current process memory/CPU/thread counts
+        against configurable thresholds. Raised alerts carry the measured
+        values so the threshold check is behaviorally testable.
+        """
+        alerts = []
+        try:
+            import psutil
+        except ImportError:
+            return alerts
+
+        try:
+            proc = psutil.Process(os.getpid())
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            return alerts
+
+        thresholds = self._thresholds
+        memory_mb = proc.memory_info().rss / (1024 * 1024)
+        mem_limit = thresholds.get("max_memory_mb", 4096)
+        if memory_mb > mem_limit:
+            alerts.append(self._make_alert(
+                ThreatCategory.EXCESSIVE_RESOURCES,
+                ThreatLevel.HIGH,
+                f"Process memory {memory_mb:.0f} MB exceeds {mem_limit} MB limit",
+                f"memory={memory_mb:.0f}MB limit={mem_limit}MB",
+                ["Restart the agent process", "Review running plugins for leaks"],
+            ))
+
+        cpu_percent = proc.cpu_percent(interval=0.1)
+        cpu_limit = thresholds.get("max_cpu_percent", 95.0)
+        if cpu_percent > cpu_limit:
+            alerts.append(self._make_alert(
+                ThreatCategory.EXCESSIVE_RESOURCES,
+                ThreatLevel.MEDIUM,
+                f"Process CPU {cpu_percent:.0f}% exceeds {cpu_limit:.0f}% limit",
+                f"cpu={cpu_percent:.0f}% limit={cpu_limit:.0f}%",
+                ["Identify the hot code path", "Reduce polling loops"],
+            ))
+
+        try:
+            thread_count = len(proc.threads())
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            thread_count = 0
+        thread_limit = thresholds.get("max_threads", 500)
+        if thread_count > thread_limit:
+            alerts.append(self._make_alert(
+                ThreatCategory.EXCESSIVE_RESOURCES,
+                ThreatLevel.MEDIUM,
+                f"Process spawned {thread_count} threads (limit {thread_limit})",
+                f"threads={thread_count} limit={thread_limit}",
+                ["Review thread usage in plugins", "Restart the agent process"],
+            ))
+
         return alerts
+
+    def _make_alert(
+        self,
+        category: ThreatCategory,
+        level: ThreatLevel,
+        title: str,
+        description: str,
+        recommendations: List[str],
+    ) -> ThreatAlert:
+        alert = ThreatAlert(
+            alert_id=f"RES-{len(self._alerts)+1:04d}",
+            category=category,
+            level=level,
+            title=title,
+            description=description,
+            timestamp=time.time(),
+            source="threat_detector",
+            recommendations=recommendations,
+        )
+        return alert
 
     def get_recent_alerts(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Get recent threat alerts.

@@ -210,7 +210,7 @@ class ProductionCLI:
         if not config_path.exists():
             from aetheros_cli.config import DEFAULT_CONFIG
             import yaml
-            with open(config_path, "w") as f:
+            with open(config_path, "w", encoding="utf-8") as f:
                 yaml.dump(DEFAULT_CONFIG, f, default_flow_style=False)
             fixes.append("Created default configuration")
 

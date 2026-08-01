@@ -21,7 +21,9 @@ import json
 import logging
 import os
 import platform
+import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -471,7 +473,7 @@ class DiagnosticsManager:
     def export_diagnostics(self, report: Dict[str, Any], output_path: str) -> bool:
         """Export diagnostics report."""
         try:
-            with open(output_path, "w") as f:
+            with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent=2)
             return True
         except Exception as exc:
@@ -511,7 +513,7 @@ class CrashReporter:
 
         # Save crash report
         report_path = self._crash_dir / f"crash_{crash_id}.json"
-        with open(report_path, "w") as f:
+        with open(report_path, "w", encoding="utf-8") as f:
             json.dump({
                 "crash_id": report.crash_id,
                 "timestamp": report.timestamp,
@@ -540,7 +542,7 @@ class CrashReporter:
         reports = []
         for report_file in sorted(self._crash_dir.glob("crash_*.json"), reverse=True):
             try:
-                with open(report_file) as f:
+                with open(report_file, encoding="utf-8") as f:
                     reports.append(json.load(f))
             except Exception:
                 pass
@@ -559,6 +561,283 @@ class CrashReporter:
 _health_checker: Optional[HealthChecker] = None
 _diagnostics_manager: Optional[DiagnosticsManager] = None
 _crash_reporter: Optional[CrashReporter] = None
+
+
+class MetricsRegistry:
+    """In-process metrics registry (counters, gauges, histograms).
+
+    Thread-safe collection of metrics that can be snapshotted and exported
+    to Prometheus / OpenTelemetry / JSON formats.
+
+    Usage::
+
+        registry = get_metrics_registry()
+
+        registry.increment("agent.messages", labels={"platform": "cli"})
+        registry.observe("agent.latency_ms", 42.0)
+        registry.set_gauge("agent.active_sessions", 3)
+
+        snapshot = registry.snapshot()
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._counters: Dict[tuple, float] = {}
+        self._gauges: Dict[tuple, float] = {}
+        self._histograms: Dict[tuple, List[float]] = {}
+        self._names: Dict[tuple, str] = {}
+
+    def _key(self, name: str, labels: Dict[str, str]) -> tuple:
+        normalized = tuple(sorted((labels or {}).items()))
+        return (name, normalized)
+
+    def increment(self, name: str, value: float = 1.0, labels: Optional[Dict[str, str]] = None) -> None:
+        """Increment a counter metric."""
+        with self._lock:
+            key = self._key(name, labels)
+            self._counters[key] = self._counters.get(key, 0.0) + value
+            self._names[key] = name
+
+    def set_gauge(self, name: str, value: float, labels: Optional[Dict[str, str]] = None) -> None:
+        """Set a gauge metric (current value)."""
+        with self._lock:
+            key = self._key(name, labels)
+            self._gauges[key] = float(value)
+            self._names[key] = name
+
+    def observe(self, name: str, value: float, labels: Optional[Dict[str, str]] = None) -> None:
+        """Record an observation into a histogram metric."""
+        with self._lock:
+            key = self._key(name, labels)
+            self._histograms.setdefault(key, []).append(float(value))
+            self._names[key] = name
+
+    def snapshot(self) -> Dict[str, Any]:
+        """Return a snapshot of all metrics.
+
+        Returns:
+            Dict with "counters", "gauges" and "histograms" sections. Each
+            section maps ``name{label=value,...}`` to the metric value
+            (histograms also include count/sum).
+        """
+        with self._lock:
+            counters = {
+                self._format_name(k): v
+                for k, v in sorted(self._counters.items())
+            }
+            gauges = {
+                self._format_name(k): v
+                for k, v in sorted(self._gauges.items())
+            }
+            histograms = {}
+            for k, values in sorted(self._histograms.items()):
+                histograms[self._format_name(k)] = {
+                    "count": len(values),
+                    "sum": sum(values),
+                    "min": min(values),
+                    "max": max(values),
+                    "avg": sum(values) / len(values) if values else 0.0,
+                }
+            return {
+                "timestamp": time.time(),
+                "counters": counters,
+                "gauges": gauges,
+                "histograms": histograms,
+            }
+
+    def _format_name(self, key: tuple) -> str:
+        name, labels = key
+        if labels:
+            label_str = ",".join(f"{k}=\"{v}\"" for k, v in labels)
+            return f"{name}{{{label_str}}}"
+        return name
+
+    def export_prometheus(self) -> str:
+        """Export metrics in Prometheus text exposition format."""
+        lines: List[str] = []
+        snap = self.snapshot()
+        for key, value in snap["counters"].items():
+            lines.append(f"# TYPE {key} counter")
+            lines.append(f"{key} {value}")
+        for key, value in snap["gauges"].items():
+            lines.append(f"# TYPE {key} gauge")
+            lines.append(f"{key} {value}")
+        for key, value in snap["histograms"].items():
+            lines.append(f"# TYPE {key} histogram")
+            lines.append(f"{key}_count {value['count']}")
+            lines.append(f"{key}_sum {value['sum']}")
+        return "\n".join(lines)
+
+    def clear(self) -> None:
+        """Reset all metrics."""
+        with self._lock:
+            self._counters.clear()
+            self._gauges.clear()
+            self._histograms.clear()
+
+
+@dataclass
+class Span:
+    """A single trace span."""
+    name: str
+    span_id: str
+    trace_id: str
+    parent_id: Optional[str] = None
+    start_time: float = 0.0
+    end_time: Optional[float] = None
+    attributes: Dict[str, str] = field(default_factory=dict)
+    status: str = "ok"
+
+    @property
+    def duration_ms(self) -> float:
+        end = self.end_time or time.time()
+        return (end - self.start_time) * 1000
+
+
+class Tracer:
+    """Simple distributed tracing: trace/span creation, collection, export.
+
+    Usage::
+
+        tracer = get_tracer()
+
+        with tracer.start_span("agent.chat", attributes={"platform": "cli"}) as span:
+            do_work()
+
+        traces = tracer.get_traces()
+        tracer.export("traces.json")
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._spans: List[Span] = []
+        self._max_spans = 1000
+        self._current_span_id: Optional[str] = None
+
+    def start_span(
+        self,
+        name: str,
+        *,
+        attributes: Optional[Dict[str, str]] = None,
+        parent_id: Optional[str] = None,
+    ) -> Span:
+        """Start a new span, setting it as the current span."""
+        import uuid
+
+        trace_id = str(uuid.uuid4()).replace("-", "")[:16]
+        span_id = str(uuid.uuid4()).replace("-", "")[:16]
+
+        if parent_id is None:
+            parent_id = self._current_span_id
+
+        span = Span(
+            name=name,
+            span_id=span_id,
+            trace_id=trace_id,
+            parent_id=parent_id,
+            start_time=time.time(),
+            attributes=dict(attributes or {}),
+        )
+        with self._lock:
+            self._current_span_id = span_id
+            self._spans.append(span)
+        return span
+
+    def end_span(self, span: Span, *, status: str = "ok") -> None:
+        """End a span and restore the previous current span."""
+        span.end_time = time.time()
+        span.status = status
+        with self._lock:
+            parent = span.parent_id
+            self._current_span_id = parent if parent else None
+
+    @contextmanager
+    def start_span(self, name: str, *, attributes: Optional[Dict[str, str]] = None):
+        """Context-manager span: ``with tracer.start_span(...) as span:``.
+
+        Also usable without ``as``::
+
+            with tracer.start_span("work"):
+                do_work()
+        """
+        span = self._new_span(name, attributes=attributes)
+        try:
+            yield span
+        except Exception:
+            self.end_span(span, status="error")
+            raise
+        else:
+            self.end_span(span, status="ok")
+
+    def begin_span(
+        self,
+        name: str,
+        *,
+        attributes: Optional[Dict[str, str]] = None,
+        parent_id: Optional[str] = None,
+    ) -> Span:
+        """Manually start a span (call :meth:`end_span` when done)."""
+        return self._new_span(name, attributes=attributes, parent_id=parent_id)
+
+    def _new_span(
+        self,
+        name: str,
+        *,
+        attributes: Optional[Dict[str, str]] = None,
+        parent_id: Optional[str] = None,
+    ) -> Span:
+        """Create and register a new span as the current span."""
+        import uuid
+
+        trace_id = str(uuid.uuid4()).replace("-", "")[:16]
+        span_id = str(uuid.uuid4()).replace("-", "")[:16]
+
+        if parent_id is None:
+            parent_id = self._current_span_id
+
+        span = Span(
+            name=name,
+            span_id=span_id,
+            trace_id=trace_id,
+            parent_id=parent_id,
+            start_time=time.time(),
+            attributes=dict(attributes or {}),
+        )
+        with self._lock:
+            self._current_span_id = span_id
+            self._spans.append(span)
+            if len(self._spans) > self._max_spans:
+                self._spans = self._spans[-self._max_spans:]
+        return span
+
+    def get_traces(self) -> List[Dict[str, Any]]:
+        """Return all spans as a list of dicts."""
+        with self._lock:
+            spans = list(self._spans)
+        return [{
+            "name": s.name,
+            "trace_id": s.trace_id,
+            "span_id": s.span_id,
+            "parent_id": s.parent_id,
+            "duration_ms": s.duration_ms,
+            "status": s.status,
+            "attributes": s.attributes,
+        } for s in spans]
+
+    def export(self, path: str) -> bool:
+        """Export spans to a JSON file."""
+        try:
+            data = {"traces": self.get_traces(), "timestamp": time.time()}
+            Path(path).write_text(json.dumps(data, indent=2), "utf-8")
+            return True
+        except Exception as exc:
+            logger.error("Failed to export traces: %s", exc)
+            return False
+
+
+# Global instances
+_metrics_registry: Optional[MetricsRegistry] = None
+_tracer: Optional[Tracer] = None
 
 
 def get_health_checker() -> HealthChecker:
@@ -583,3 +862,19 @@ def get_crash_reporter() -> CrashReporter:
     if _crash_reporter is None:
         _crash_reporter = CrashReporter()
     return _crash_reporter
+
+
+def get_metrics_registry() -> MetricsRegistry:
+    """Return the global MetricsRegistry singleton."""
+    global _metrics_registry
+    if _metrics_registry is None:
+        _metrics_registry = MetricsRegistry()
+    return _metrics_registry
+
+
+def get_tracer() -> Tracer:
+    """Return the global Tracer singleton."""
+    global _tracer
+    if _tracer is None:
+        _tracer = Tracer()
+    return _tracer

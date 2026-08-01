@@ -176,13 +176,24 @@ _LONG_HANDLERS = frozenset(
     {
         "browser.manage",
         "cli.exec",
+        "document.extract",
+        "integration.credentials",
+        "integration.diagnostics",
+        "integration.health",
+        "integration.install",
+        "integration.workflow",
+        "ocr.perform",
         "plugins.manage",
+        "screen.analyze",
+        "screen.explain",
+        "screen.ocr",
         "session.branch",
         "session.compress",
         "session.resume",
         "shell.exec",
         "skills.manage",
         "slash.exec",
+        "video.analyze",
     }
 )
 
@@ -4394,14 +4405,14 @@ def _(rid, params: dict) -> dict:
         if agent is not None
         else {"calls": 0, "input": 0, "output": 0, "total": 0}
     )
-    # Nous credits block — agent-independent (a portal fetch), so it shows even
+    # Credits block — agent-independent (a fetch), so it shows even
     # with zero API calls or on a resumed session. The TUI /usage panel renders
-    # these lines regardless of `calls`. Fail-open: [] when not logged into Nous
-    # or on any portal hiccup.
+    # these lines regardless of `calls`. Fail-open: [] when not logged in
+    # or on any fetch hiccup.
     try:
-        from agent.account_usage import nous_credits_lines
+        from agent.account_usage import credits_lines as get_credits_lines
 
-        credits = nous_credits_lines()
+        credits = get_credits_lines()
         if credits:
             usage["credits_lines"] = credits
     except Exception:
@@ -6249,6 +6260,443 @@ def _(rid, params: dict) -> dict:
         )
     except Exception as e:
         return _err(rid, 5028, str(e))
+
+
+# ---------------------------------------------------------------------------
+# Vision & multimodal RPC surface (Phase 8)
+# ---------------------------------------------------------------------------
+
+
+def _stage_vision_image(image_data: str, suffix: str = ".png") -> Path | None:
+    """Decode a base64/data-URL image payload to a temp file, or None."""
+    if not image_data:
+        return None
+    import tempfile
+
+    try:
+        payload = _decode_attachment_data_url(image_data)
+    except Exception:
+        try:
+            import base64 as _base64
+            import binascii as _binascii
+
+            payload = _base64.b64decode(image_data, validate=True)
+        except (ValueError, _binascii.Error):
+            return None
+    if not payload:
+        return None
+    fd, tmp = tempfile.mkstemp(prefix="aetheros_vision_", suffix=suffix)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(payload)
+    except Exception:
+        os.unlink(tmp)
+        return None
+    return Path(tmp)
+
+
+def _cleanup_vision_temp(path: Path | None) -> None:
+    if path is not None:
+        try:
+            path.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+@method("ocr.perform")
+def _(rid, params: dict) -> dict:
+    """Run OCR on an image payload (data URL or base64). Fills the desktop
+    OCR pane: returns text, confidence, per-page results, and provider."""
+    image_data = str(params.get("imageData") or params.get("image") or "").strip()
+    language = str(params.get("language") or "").strip() or None
+    psm_mode = params.get("psmMode")
+    if not image_data:
+        return _err(rid, 4015, "imageData required")
+    tmp = _stage_vision_image(image_data)
+    if tmp is None:
+        return _err(rid, 4017, "imageData is not valid base64")
+    try:
+        from aetheros_vision.ocr import create_ocr_engine
+        from aetheros_vision.security import redact_sensitive_text
+
+        engine = create_ocr_engine()
+        if psm_mode is not None:
+            try:
+                engine._engine._config.psm_mode = int(psm_mode)
+            except (TypeError, ValueError):
+                pass
+        ocr = engine.extract(str(tmp), language=language)
+        return _ok(
+            rid,
+            {
+                "success": ocr.success,
+                "text": redact_sensitive_text(ocr.text),
+                "confidence": round(ocr.confidence, 4),
+                "language": ocr.language or language or "eng",
+                "pages": ocr.pages or [{"pageNumber": 1, "text": ocr.text or "", "confidence": round(ocr.confidence, 4)}],
+                "provider": ocr.provider or engine.provider_name() or "unknown",
+                "processingTimeMs": round(ocr.processing_time_ms, 3),
+                "error": ocr.error,
+            },
+        )
+    except Exception as e:
+        return _err(rid, 5027, f"OCR failed: {e}")
+    finally:
+        _cleanup_vision_temp(tmp)
+
+
+@method("ocr.languages")
+def _(rid, params: dict) -> dict:
+    """List languages the active OCR provider supports."""
+    try:
+        from aetheros_vision.ocr import create_ocr_engine
+
+        engine = create_ocr_engine()
+        return _ok(rid, {"languages": engine.list_languages() or ["eng"], "provider": engine.provider_name() or "unknown"})
+    except Exception as e:
+        return _ok(rid, {"languages": ["eng"], "error": str(e)})
+
+
+@method("screen.analyze")
+def _(rid, params: dict) -> dict:
+    """Analyse a screenshot/data-URL image: OCR text, element boxes, and an
+    optional description. Shapes the desktop ScreenAnalysisResult."""
+    import time as _t
+
+    image_data = str(params.get("imageData") or "").strip()
+    query = str(params.get("query") or "").strip()
+    ocr_only = bool(params.get("ocrOnly"))
+    if not image_data:
+        return _err(rid, 4015, "imageData required")
+    tmp = _stage_vision_image(image_data)
+    if tmp is None:
+        return _err(rid, 4017, "imageData is not valid base64")
+    start = _t.perf_counter()
+    try:
+        from aetheros_vision.desktop import DesktopVision
+        from aetheros_vision.security import redact_sensitive_text
+
+        analysis = DesktopVision().analyze_screenshot(str(tmp))
+        elements = []
+        for el in analysis.metadata.get("elements", []):
+            box = el.get("box") or {}
+            elements.append(
+                {
+                    "type": el.get("role", "text"),
+                    "text": redact_sensitive_text(el.get("text", "")),
+                    "position": {"x": box.get("x", 0), "y": box.get("y", 0)},
+                }
+            )
+        description = query or "Extracted text from screen."
+        return _ok(
+            rid,
+            {
+                "description": description,
+                "elements": elements,
+                "text": redact_sensitive_text(analysis.text),
+                "error": analysis.error if not analysis.success else None,
+                "processingTimeMs": round((_t.perf_counter() - start) * 1000, 3),
+            },
+        )
+    except Exception as e:
+        return _err(rid, 5027, f"Screen analysis failed: {e}")
+    finally:
+        _cleanup_vision_temp(tmp)
+
+
+@method("screen.ocr")
+def _(rid, params: dict) -> dict:
+    """Extract text from a screen capture payload."""
+    image_data = str(params.get("imageData") or "").strip()
+    if not image_data:
+        return _err(rid, 4015, "imageData required")
+    tmp = _stage_vision_image(image_data)
+    if tmp is None:
+        return _err(rid, 4017, "imageData is not valid base64")
+    try:
+        from aetheros_vision.ocr import create_ocr_engine
+        from aetheros_vision.security import redact_sensitive_text
+
+        engine = create_ocr_engine()
+        ocr = engine.extract(str(tmp))
+        return _ok(rid, {"text": redact_sensitive_text(ocr.text) if ocr.success else "", "error": ocr.error if not ocr.success else None})
+    except Exception as e:
+        return _err(rid, 5027, f"Screen OCR failed: {e}")
+    finally:
+        _cleanup_vision_temp(tmp)
+
+
+@method("screen.explain")
+def _(rid, params: dict) -> dict:
+    """Explain an element on screen given a query, grounded in OCR text."""
+    image_data = str(params.get("imageData") or "").strip()
+    query = str(params.get("query") or "").strip()
+    if not image_data:
+        return _err(rid, 4015, "imageData required")
+    tmp = _stage_vision_image(image_data)
+    if tmp is None:
+        return _err(rid, 4017, "imageData is not valid base64")
+    try:
+        from aetheros_vision.desktop import DesktopVision
+        from aetheros_vision.security import redact_sensitive_text
+
+        el = DesktopVision().find_element(str(tmp), query)
+        if el is None:
+            return _ok(rid, {"explanation": f"No element matching '{query}' was found on screen.", "found": False})
+        box = el.box
+        explanation = f"Found '{el.text}' at position x={box.x:.0f}, y={box.y:.0f} (size {box.width:.0f}x{box.height:.0f})."
+        return _ok(rid, {"explanation": explanation, "found": True, "element": el.to_dict()})
+    except Exception as e:
+        return _err(rid, 5027, f"Screen explain failed: {e}")
+    finally:
+        _cleanup_vision_temp(tmp)
+
+
+@method("screen.capture")
+def _(rid, params: dict) -> dict:
+    """Capture the desktop screen (full screen / window / region)."""
+    try:
+        from aetheros_vision.capture import ScreenCaptureRuntime
+        from aetheros_vision.models import CaptureMode
+
+        mode = str(params.get("mode") or "full_screen")
+        cap_mode = CaptureMode(mode) if mode in {m.value for m in CaptureMode} else CaptureMode.FULL_SCREEN
+        monitor = int(params.get("monitor") or 0)
+        region = params.get("region")
+        region_tuple = tuple(region) if isinstance(region, list) and len(region) == 4 else None
+        cap = ScreenCaptureRuntime()
+        if not cap.is_available():
+            return _err(rid, 5027, "No screen capture backend available")
+        result = cap.capture(mode=cap_mode, monitor=monitor, region=region_tuple)
+        return _ok(rid, result.to_dict())
+    except Exception as e:
+        return _err(rid, 5027, f"Screen capture failed: {e}")
+
+
+@method("document.extract")
+def _(rid, params: dict) -> dict:
+    """Extract text, tables, and structure from a document (PDF, DOCX, ...)."""
+    path = str(params.get("path") or "").strip()
+    if not path:
+        return _err(rid, 4015, "path required")
+    try:
+        from aetheros_vision.documents import DocumentIntelligence
+
+        result = DocumentIntelligence().extract(path)
+        return _ok(rid, result.to_dict())
+    except Exception as e:
+        return _err(rid, 5027, f"Document extraction failed: {e}")
+
+
+@method("video.analyze")
+def _(rid, params: dict) -> dict:
+    """Extract frames, key moments, and a summary from a video."""
+    path = str(params.get("path") or "").strip()
+    max_frames = params.get("max_frames")
+    if not path:
+        return _err(rid, 4015, "path required")
+    try:
+        from aetheros_vision.video import VideoUnderstanding
+
+        result = VideoUnderstanding().extract(path, max_frames=max_frames)
+        return _ok(rid, result.to_dict())
+    except Exception as e:
+        return _err(rid, 5027, f"Video analysis failed: {e}")
+
+
+@method("vision.status")
+def _(rid, params: dict) -> dict:
+    """Return vision runtime diagnostics for the status panel."""
+    try:
+        from aetheros_vision import get_vision_runtime
+
+        rt = get_vision_runtime()
+        rt.initialize()
+        return _ok(rid, rt.diagnostics().to_dict())
+    except Exception as e:
+        return _err(rid, 5027, f"Vision status failed: {e}")
+
+
+@method("integration.list_providers")
+def _(rid, params: dict) -> dict:
+    """List available integration providers (optionally by category)."""
+    try:
+        from aetheros_integrations import IntegrationPlatform
+        from aetheros_integrations import get_platform
+
+        cat = str(params.get("category", "") or "").strip() or None
+        return _ok(rid, {"providers": get_platform().manager.list_providers(cat)})
+    except Exception as e:
+        return _err(rid, 5029, f"Integration providers failed: {e}")
+
+
+@method("integration.install")
+def _(rid, params: dict) -> dict:
+    """Install an integration instance."""
+    try:
+        from aetheros_integrations import get_platform
+
+        provider = str(params.get("provider", "") or "").strip()
+        label = str(params.get("label", "") or "").strip()
+        config = params.get("config") or {}
+        if not provider:
+            return _err(rid, 4015, "provider required")
+        platform = get_platform()
+        inst = platform.manager.install(provider, label=label, config=config)
+        return _ok(rid, inst.to_dict())
+    except Exception as e:
+        return _err(rid, 5029, f"Integration install failed: {e}")
+
+
+@method("integration.list")
+def _(rid, params: dict) -> dict:
+    """List installed integration instances."""
+    try:
+        from aetheros_integrations import get_platform
+
+        provider = str(params.get("provider", "") or "").strip() or None
+        status = str(params.get("status", "") or "").strip() or None
+        instances = [i.to_dict() for i in get_platform().manager.list(provider_key=provider, status=status)]
+        return _ok(rid, {"instances": instances})
+    except Exception as e:
+        return _err(rid, 5029, f"Integration list failed: {e}")
+
+
+@method("integration.enable")
+def _(rid, params: dict) -> dict:
+    try:
+        from aetheros_integrations import get_platform
+
+        iid = str(params.get("id", "") or "").strip()
+        if not iid:
+            return _err(rid, 4015, "id required")
+        return _ok(rid, get_platform().manager.enable(iid).to_dict())
+    except Exception as e:
+        return _err(rid, 5029, f"Integration enable failed: {e}")
+
+
+@method("integration.disable")
+def _(rid, params: dict) -> dict:
+    try:
+        from aetheros_integrations import get_platform
+
+        iid = str(params.get("id", "") or "").strip()
+        if not iid:
+            return _err(rid, 4015, "id required")
+        return _ok(rid, get_platform().manager.disable(iid).to_dict())
+    except Exception as e:
+        return _err(rid, 5029, f"Integration disable failed: {e}")
+
+
+@method("integration.remove")
+def _(rid, params: dict) -> dict:
+    try:
+        from aetheros_integrations import get_platform
+
+        iid = str(params.get("id", "") or "").strip()
+        if not iid:
+            return _err(rid, 4015, "id required")
+        return _ok(rid, {"removed": get_platform().manager.remove(iid)})
+    except Exception as e:
+        return _err(rid, 5029, f"Integration remove failed: {e}")
+
+
+@method("integration.health")
+def _(rid, params: dict) -> dict:
+    """Health-check a single integration or all of them."""
+    try:
+        from aetheros_integrations import get_platform
+
+        iid = str(params.get("id", "") or "").strip()
+        if iid:
+            return _ok(rid, get_platform().manager.health_check(iid))
+        return _ok(rid, {"checks": get_platform().manager.health_all()})
+    except Exception as e:
+        return _err(rid, 5029, f"Integration health failed: {e}")
+
+
+@method("integration.diagnostics")
+def _(rid, params: dict) -> dict:
+    try:
+        from aetheros_integrations import get_platform
+
+        iid = str(params.get("id", "") or "").strip()
+        if not iid:
+            return _err(rid, 4015, "id required")
+        return _ok(rid, get_platform().manager.diagnostics(iid))
+    except Exception as e:
+        return _err(rid, 5029, f"Integration diagnostics failed: {e}")
+
+
+@method("integration.credentials")
+def _(rid, params: dict) -> dict:
+    """Store an encrypted credential (api_key/bearer/pat) for a provider."""
+    try:
+        from aetheros_integrations import get_platform
+
+        provider = str(params.get("provider", "") or "").strip()
+        kind = str(params.get("kind", "api_key") or "").strip()
+        value = str(params.get("value", "") or "").strip()
+        if not provider or not value:
+            return _err(rid, 4015, "provider and value required")
+        platform = get_platform()
+        if kind == "pat":
+            cid = platform.auth_engine.store_pat(provider, value)
+        elif kind == "bearer":
+            cid = platform.auth_engine.store_bearer(provider, value)
+        else:
+            cid = platform.auth_engine.store_api_key(provider, value)
+        return _ok(rid, {"credential_id": cid, "stored": True})
+    except Exception as e:
+        return _err(rid, 5029, f"Credential store failed: {e}")
+
+
+@method("integration.webhook")
+def _(rid, params: dict) -> dict:
+    """Send a signed outgoing webhook (retry/backoff/dedup built in)."""
+    try:
+        from aetheros_integrations import get_platform
+
+        url = str(params.get("url", "") or "").strip()
+        payload = params.get("payload") or {}
+        event = str(params.get("event", "") or "").strip()
+        if not url:
+            return _err(rid, 4015, "url required")
+        delivery = get_platform().webhooks.deliver(url, payload, event=event)
+        return _ok(rid, delivery.to_dict())
+    except Exception as e:
+        return _err(rid, 5029, f"Webhook failed: {e}")
+
+
+@method("integration.workflow")
+def _(rid, params: dict) -> dict:
+    """Register and trigger a workflow definition from a dict."""
+    try:
+        from aetheros_integrations import get_platform
+        from aetheros_integrations.models import WorkflowDefinition
+
+        definition = params.get("definition") or {}
+        if not definition:
+            return _err(rid, 4015, "definition required")
+        wf = WorkflowDefinition(**definition)
+        platform = get_platform()
+        platform.workflow_engine.register(wf)
+        variables = params.get("variables") or {}
+        run = platform.workflow_engine.trigger(wf.id, variables)
+        return _ok(rid, run.to_dict())
+    except Exception as e:
+        return _err(rid, 5029, f"Workflow failed: {e}")
+
+
+@method("integration.status")
+def _(rid, params: dict) -> dict:
+    """Return the integrations platform status panel."""
+    try:
+        from aetheros_integrations import get_platform
+
+        return _ok(rid, get_platform().status())
+    except Exception as e:
+        return _err(rid, 5029, f"Integrations status failed: {e}")
 
 
 @method("image.detach")

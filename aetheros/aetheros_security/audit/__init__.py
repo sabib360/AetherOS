@@ -114,7 +114,7 @@ class AuditLogger:
             return
 
         try:
-            with open(self._log_file) as f:
+            with open(self._log_file, encoding="utf-8") as f:
                 for line in f:
                     line = line.strip()
                     if line:
@@ -137,6 +137,7 @@ class AuditLogger:
     def _save_entry(self, entry: AuditEntry) -> None:
         """Save an entry to disk."""
         try:
+            self._log_file.parent.mkdir(parents=True, exist_ok=True)
             data = {
                 "event_type": entry.event_type.value,
                 "timestamp": entry.timestamp,
@@ -149,7 +150,7 @@ class AuditLogger:
                 "message": entry.message,
             }
 
-            with open(self._log_file, "a") as f:
+            with open(self._log_file, "a", encoding="utf-8") as f:
                 f.write(json.dumps(data) + "\n")
         except Exception as exc:
             logger.warning("Could not save audit entry: %s", exc)
@@ -324,7 +325,7 @@ class AuditLogger:
                 for e in self._entries
             ]
 
-            with open(output_path, "w") as f:
+            with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(entries, f, indent=2)
 
             return True

@@ -115,7 +115,7 @@ class PermissionEngine:
             from aetheros_constants import get_aetheros_home
             perm_file = get_aetheros_home() / "permissions.json"
             if perm_file.exists():
-                with open(perm_file) as f:
+                with open(perm_file, encoding="utf-8") as f:
                     data = json.load(f)
                 # Restore grants
                 for key, grant_data in data.get("grants", {}).items():
@@ -148,7 +148,7 @@ class PermissionEngine:
                         "duration": grant.duration,
                         "reason": grant.reason,
                     }
-            with open(perm_file, "w") as f:
+            with open(perm_file, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         except Exception as exc:
             logger.warning("Could not save permissions: %s", exc)
@@ -479,7 +479,7 @@ class PermissionEngine:
     def export_audit_log(self, path: str) -> bool:
         """Export audit log to file."""
         try:
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 json.dump(self._audit_log, f, indent=2)
             return True
         except Exception:

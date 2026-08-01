@@ -39,8 +39,33 @@ from typing import Final
 
 logger = logging.getLogger(__name__)
 
-# Production version
-__version__: Final[str] = "1.0.0"
+
+def _resolve_version() -> str:
+    """Resolve the installed AetherOS version.
+
+    Prefers the installed distribution metadata so packaging and update
+    systems report the same version users actually have. Falls back to the
+    ``pyproject.toml`` source of truth, then a hardcoded default.
+    """
+    try:
+        from importlib.metadata import version
+        return version("aetheros")
+    except Exception:
+        pass
+    try:
+        from pathlib import Path
+        _pyproject = Path(__file__).resolve().parent.parent.parent / "pyproject.toml"
+        if _pyproject.exists():
+            for line in _pyproject.read_text("utf-8").splitlines():
+                if line.lstrip().startswith("version ="):
+                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return "0.0.0"
+
+
+# Production version (single source of truth: installed distribution metadata)
+__version__: Final[str] = _resolve_version()
 
 # Release channels
 RELEASE_CHANNELS = ["stable", "beta", "nightly"]
