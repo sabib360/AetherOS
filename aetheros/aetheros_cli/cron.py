@@ -1,5 +1,5 @@
 """
-Cron subcommand for hermes CLI.
+Cron subcommand for aetheros CLI.
 
 Handles standalone cron management commands like list, create, edit,
 pause/resume/run/remove, status, and tick.
@@ -23,10 +23,10 @@ from aetheros_cli.colors import Colors, color
 # the API gateway logs and report restart events").
 _GATEWAY_LIFECYCLE_PATTERNS = re.compile(
     r"(?i)"
-    r"(hermes\s+gateway\s+(restart|stop|start))"
-    r"|(launchctl\s+(kickstart|unload|load|stop|restart)\s+.*hermes)"
-    r"|(systemctl\s+(restart|stop|start)\s+.*hermes)"
-    r"|(p?kill\s+.*hermes.*gateway)"
+    r"(hermes|aetheros)\s+gateway\s+(restart|stop|start)"
+    r"|(launchctl\s+(kickstart|unload|load|stop|restart)\s+.*(hermes|aetheros))"
+    r"|(systemctl\s+(restart|stop|start)\s+.*(hermes|aetheros))"
+    r"|(p?kill\s+.*(hermes|aetheros).*gateway)"
 )
 
 
@@ -65,7 +65,7 @@ def cron_list(show_all: bool = False):
 
     if not jobs:
         print(color("No scheduled jobs.", Colors.DIM))
-        print(color("Create one with 'hermes cron create ...' or the /cron command in chat.", Colors.DIM))
+        print(color("Create one with 'aetheros cron create ...' or the /cron command in chat.", Colors.DIM))
         return
 
     print()
@@ -140,8 +140,8 @@ def cron_list(show_all: bool = False):
     from aetheros_cli.gateway import find_gateway_pids
     if not find_gateway_pids():
         print(color("  ⚠  Gateway is not running — jobs won't fire automatically.", Colors.YELLOW))
-        print(color("     Start it with: hermes gateway install", Colors.DIM))
-        print(color("                    sudo hermes gateway install --system  # Linux servers", Colors.DIM))
+        print(color("     Start it with: aetheros gateway install", Colors.DIM))
+        print(color("                    sudo aetheros gateway install --system  # Linux servers", Colors.DIM))
         print()
 
 
@@ -166,9 +166,9 @@ def cron_status():
         print(color("✗ Gateway is not running — cron jobs will NOT fire", Colors.RED))
         print()
         print("  To enable automatic execution:")
-        print("    hermes gateway install    # Install as a user service")
-        print("    sudo hermes gateway install --system  # Linux servers: boot-time system service")
-        print("    hermes gateway            # Or run in foreground")
+        print("    aetheros gateway install    # Install as a user service")
+        print("    sudo aetheros gateway install --system  # Linux servers: boot-time system service")
+        print("    aetheros gateway            # Or run in foreground")
 
     print()
 
@@ -353,5 +353,5 @@ def cron_command(args):
         return _job_action("remove", args.job_id, "Removed")
 
     print(f"Unknown cron command: {subcmd}")
-    print("Usage: hermes cron [list|create|edit|pause|resume|run|remove|status|tick]")
+    print("Usage: aetheros cron [list|create|edit|pause|resume|run|remove|status|tick]")
     sys.exit(1)

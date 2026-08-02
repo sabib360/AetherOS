@@ -39,12 +39,25 @@ export interface DesktopThemeColors {
   midgroundForeground?: string
   /** Composer outline / focus color. Falls back to `midground`. */
   composerRing?: string
+  success?: string
+  warning?: string
+  info?: string
   destructive: string
   destructiveForeground: string
   sidebarBackground?: string
   sidebarBorder?: string
   userBubble?: string
   userBubbleBorder?: string
+  sidebarForeground?: string
+  sidebarAccent?: string
+  sidebarAccentForeground?: string
+  sidebarMuted?: string
+  sidebarMutedForeground?: string
+  sidebarPrimary?: string
+  sidebarPrimaryForeground?: string
+  sidebarDestructive?: string
+  sidebarDestructiveForeground?: string
+  sidebarRing?: string
 }
 
 export interface DesktopThemeTypography {
@@ -52,6 +65,7 @@ export interface DesktopThemeTypography {
   fontMono: string
   /** Google/Bunny/self-hosted font stylesheet URL. */
   fontUrl?: string
+  fontDisplay?: string
 }
 
 /**

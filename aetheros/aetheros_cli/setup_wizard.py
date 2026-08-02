@@ -871,7 +871,7 @@ class LocalDetectionStep(SetupStep):
         return None
 
     def on_exit(self) -> dict:
-        return {"local_providers": {k: self._scan_results.get(k, False) for k, _ in _LOCAL_PROVIDERS}}
+        return {"local_providers": {k: self._scan_results.get(k, False) for k, *_ in _LOCAL_PROVIDERS}}
 
     def save_to_config(self) -> None:
         for key, name, host, _ in _LOCAL_PROVIDERS:

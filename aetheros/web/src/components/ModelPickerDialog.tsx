@@ -1,9 +1,9 @@
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Checkbox } from "@nous-research/ui/ui/components/checkbox";
-import { ListItem } from "@nous-research/ui/ui/components/list-item";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Checkbox } from "@aetheros/ui/ui/components/checkbox";
+import { ListItem } from "@aetheros/ui/ui/components/list-item";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Label } from "@aetheros/ui/ui/components/label";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { GatewayClient } from "@/lib/gatewayClient";
 import { Check, Search, X } from "lucide-react";

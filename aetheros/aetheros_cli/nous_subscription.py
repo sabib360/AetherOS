@@ -32,7 +32,7 @@ _DEFAULT_PLATFORM_TOOLSETS = {
 # Maps a tools_config provider's ``managed_nous_feature`` to the tool-pool
 # coverage category (aetheros_cli.nous_account.TOOL_COVERAGE_CATEGORIES). Lets the
 # `aetheros tools` picker scope its entitlement gate to the selected backend, so a
-# free-tool-pool user is allowed image gen but denied video gen at select time —
+# free-tool-pool user is allowed image gen but denied video gen at select time â€”
 # consistent with the per-category feature gates in get_nous_subscription_features.
 MANAGED_FEATURE_COVERAGE_CATEGORY: Dict[str, str] = {
     "web": "firecrawl",
@@ -165,7 +165,7 @@ def _local_browser_runnable() -> bool:
     The ``agent-browser`` CLI being present is necessary but not sufficient for
     local mode: agent-browser also needs a Chromium build on disk (without one
     it hangs on first use until the command timeout fires), unless the
-    Lightpanda engine is selected — text-only navigation needs no Chromium.
+    Lightpanda engine is selected â€” text-only navigation needs no Chromium.
 
     This mirrors the local-mode tail of
     :func:`tools.browser_tool.check_browser_requirements`, so the setup/status
@@ -224,7 +224,7 @@ def _resolve_browser_feature_state(
 ) -> tuple[str, bool, bool, bool]:
     """Resolve browser availability using the same precedence as runtime.
 
-    ``browser_local_available`` means "the agent-browser CLI is present" — the
+    ``browser_local_available`` means "the agent-browser CLI is present" â€” the
     only local requirement for cloud providers, which host their own Chromium.
     ``browser_local_runnable`` additionally requires a usable local Chromium
     build (or the Lightpanda engine), mirroring the local-mode tail of
@@ -347,7 +347,7 @@ def get_nous_subscription_features(
         terminal_cfg.get("modal_mode")
     )
 
-    # use_gateway flags — when True, the user explicitly opted into the
+    # use_gateway flags â€” when True, the user explicitly opted into the
     # Tool Gateway via `aetheros model`, so direct credentials should NOT
     # prevent gateway routing.
     web_use_gateway = _uses_gateway(web_cfg)
@@ -402,7 +402,7 @@ def get_nous_subscription_features(
         and _entitled_for("fal")
     )
     # Video gen rides the same fal-queue gateway as image gen, but the free tool
-    # pool funds image and NOT video — so gate it on its own coverage category
+    # pool funds image and NOT video â€” so gate it on its own coverage category
     # rather than aliasing it to image. (Paid users are entitled to both.)
     managed_video_available = (
         managed_tools_flag
@@ -708,7 +708,7 @@ def apply_nous_managed_defaults(
 
 
 # ---------------------------------------------------------------------------
-# Tool Gateway offer — single Y/n prompt after model selection
+# Tool Gateway offer â€” single Y/n prompt after model selection
 # ---------------------------------------------------------------------------
 
 _GATEWAY_TOOL_LABELS = {
@@ -791,7 +791,7 @@ def get_gateway_eligible_tools(
 
     # Check which tools the user has explicitly opted into the gateway for.
     # This is distinct from managed_by_nous which fires implicitly when
-    # no direct keys exist — we only skip the prompt for tools where
+    # no direct keys exist â€” we only skip the prompt for tools where
     # use_gateway was explicitly set.
     opted_in = {
         "web": _uses_gateway(config.get("web")),
@@ -933,16 +933,16 @@ def prompt_enable_tool_gateway(
     offer_keys: list[str] = list(unconfigured) + list(has_direct)
     labels: list[str] = [_GATEWAY_TOOL_LABELS[k] for k in unconfigured]
     labels += [
-        f"{_GATEWAY_TOOL_LABELS[k]} — keep using your {_GATEWAY_DIRECT_LABELS[k]}"
+        f"{_GATEWAY_TOOL_LABELS[k]} â€” keep using your {_GATEWAY_DIRECT_LABELS[k]}"
         for k in has_direct
     ]
     pre_selected = list(range(len(unconfigured)))
 
     if pool_only:
-        title = "Your free Nous tool pool — pick the tools to enable:"
+        title = "Your free Nous tool pool â€” pick the tools to enable:"
     else:
         title = (
-            "Your Nous subscription includes the Tool Gateway — "
+            "Your Nous subscription includes the Tool Gateway â€” "
             "pick the tools to enable:"
         )
 
@@ -962,7 +962,7 @@ def prompt_enable_tool_gateway(
         save_config(config)
         for key in sorted(changed):
             label = _GATEWAY_TOOL_LABELS.get(key, key)
-            print(f"  ✓ {label}: enabled via {source_label}")
+            print(f"  âœ“ {label}: enabled via {source_label}")
     return changed
 
 
@@ -993,7 +993,7 @@ def ensure_nous_portal_access(
 
     Entitlement is satisfied by paid service access OR a live free tool pool.
     When ``coverage_category`` is given (e.g. ``"fal"`` for image gen), the pool
-    must cover that category specifically — so a pool user selecting video
+    must cover that category specifically â€” so a pool user selecting video
     (``"fal-video"``, not pool-funded) is correctly denied.
 
     Returns ``True`` when the account is entitled after the flow, ``False``
@@ -1027,7 +1027,7 @@ def ensure_nous_portal_access(
     if _entitled(info):
         return True
 
-    # Logged in but not entitled for this capability — surface neutral billing
+    # Logged in but not entitled for this capability â€” surface neutral billing
     # guidance, do not enable. coverage_category keeps a pool user who lacks this
     # one category from being told their credits are exhausted.
     message = format_nous_portal_entitlement_message(
@@ -1097,7 +1097,7 @@ def _run_nous_portal_login_only(*, capability: str) -> bool:
         with _auth_store_lock():
             auth_store = _load_auth_store()
             _save_provider_state(auth_store, "nous", auth_state)
-            # Preserve the user's existing inference provider — this login is
+            # Preserve the user's existing inference provider â€” this login is
             # for tool entitlement only, not a provider switch.
             if prior_active_provider:
                 auth_store["active_provider"] = prior_active_provider

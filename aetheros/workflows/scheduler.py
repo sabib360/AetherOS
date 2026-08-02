@@ -1,4 +1,4 @@
-"""Scheduler integration — bridges workflow triggers to the Hermes cron scheduler."""
+"""Scheduler integration — bridges workflow triggers to the AetherOS cron scheduler."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class WorkflowScheduler:
-    """Manages scheduled workflow execution through Hermes cron jobs."""
+    """Manages scheduled workflow execution through AetherOS cron jobs."""
 
     def __init__(self, store: Optional[WorkflowStore] = None):
         self.store = store or WorkflowStore()

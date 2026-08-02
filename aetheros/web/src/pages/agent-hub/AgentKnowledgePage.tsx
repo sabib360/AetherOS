@@ -302,10 +302,10 @@ export default function AgentKnowledgePage() {
                       )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <Button ghost size="icon" title="Re-index" onClick={() => handleReindex(item.agentId, item.id)}>
+                      <Button aria-label="Re-index" ghost size="icon" title="Re-index" onClick={() => handleReindex(item.agentId, item.id)}>
                         <RefreshCw className="h-3.5 w-3.5" />
                       </Button>
-                      <Button ghost size="icon" title="Remove" className="hover:text-destructive" onClick={() => handleRemove(item.agentId, item.id, item.name)}>
+                      <Button aria-label="Remove" ghost size="icon" title="Remove" className="hover:text-destructive" onClick={() => handleRemove(item.agentId, item.id, item.name)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>

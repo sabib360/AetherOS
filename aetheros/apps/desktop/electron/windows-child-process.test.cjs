@@ -46,9 +46,9 @@ test('intentional or interactive desktop child processes stay documented', () =>
   assert.match(source, /spawn\('cmd\.exe', \['\/c', 'start'/)
 })
 
-test('bootstrap PowerShell runner hides Windows console children', () => {
-  const source = readElectronFile('bootstrap-runner.cjs')
+test('main.cjs hides Windows console children for backend spawns', () => {
+  const source = readElectronFile('main.cjs')
 
   assert.match(source, /function hiddenWindowsChildOptions\(options = \{\}\)/)
-  requireHiddenChildOptions(source, 'spawn(ps, fullArgs')
+  requireHiddenChildOptions(source, 'spawn(backend.command, backend.args')
 })

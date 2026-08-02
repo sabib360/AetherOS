@@ -786,7 +786,7 @@ class CredentialPool:
         Using ``_save_provider_state`` (which sets ``active_provider``)
         here would mean every Nous/Codex/xAI refresh in a multi-provider
         setup silently flips the ``active_provider`` flag — the next
-        ``hermes`` invocation that defaults to the active provider
+        ``aetheros`` invocation that defaults to the active provider
         (e.g. setup wizard, ``aetheros auth status``) would land on
         whatever provider happened to refresh last, not whatever the
         user actually chose.

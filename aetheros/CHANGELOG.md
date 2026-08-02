@@ -1,6 +1,152 @@
 # Changelog
 
-## v0.26.0 (Current — July 2026)
+## v1.1.0 (Current — July 2026)
+
+### Long-Term Support, SDK Stability & Future-Proof Architecture (Phase 16)
+
+Complete LTS strategy, SDK v1 stability guarantee, database migration engine, error reporting infrastructure, opt-in telemetry system, performance monitoring dashboards, dependency management, security maintenance automation, release management, continuous testing infrastructure, backward compatibility system, and project migration framework.
+
+#### LTS Strategy (`lts/`)
+- **Channel Strategy** — Defined 6 release channels (Nightly, Beta, Stable, LTS, Security Patch, Emergency Hotfix) with lifecycle phases (Active Development → Maintenance → Security → EOL), promotion gates between channels, and support SLA by severity
+- **Channel Policy** — Complete channel definitions with audience, update frequency, stability guarantees, telemetry requirements, and cross-channel switching rules with validation (`canSwitchChannel()`)
+- **LTS Lifecycle** — 24-month support window per LTS release: 6 months active development, 12 months maintenance (critical bugs + security), 6 months security-only, then EOL with graduated notification timeline
+- **Backport Policy** — What gets backported (critical/high CVEs to all channels, medium to LTS next release) and what does not (new features, refactoring, performance improvements)
+- **LTS Config** — TypeScript `LTSConfig` interface with channel selection, auto-update, proxy, pinned version, backport-only mode; `LTSRelease` and `LTSLifecycle` types; `LTS_RELEASES` manifest with v1.0.0 LTS; helper functions for channel priority, EOL date checking, and version expiration
+- **Governance** — Defined roles (LTS Manager, Security Team, QA, Documentation, Community) and escalation path with SLA by severity (4h response for critical, 24h for high, 3d for medium)
+
+#### SDK Stability (`sdk/`)
+- **SDK Versioning** — Created `sdk-version.ts` with `SDKManifest` type system, `SDK_VERSION_MANIFESTS` array (v1.0.0 with `minAppVersion: 1.0.0`, `maxAppVersion: 1.9999.9999`), 25 `SDKFeature` definitions across plugin lifecycle, file system, dialog, notification, updater, telemetry, error, and migration APIs
+- **SDK v1 Plugin API** — Created `plugin-api-v1.ts` with complete `PluginContext` interface (8 API groups: system, files, dialogs, notifications, updater, telemetry, error, migration), `PluginLogger`, `PluginConfig`, `PluginHooks` (8 lifecycle hooks: onSessionStart, onSessionEnd, onToolCall, onToolResult, onAppStart, onAppQuit, onConfigChange, onError); `createPluginContext()` factory function with full stub implementations
+- **SDK Compatibility Layer** — Created `sdk-compatibility-layer.ts` with `CompatMapping` system for API migration, `wrapWithCompatibility()` to auto-transform old API calls, `DeprecationWarning` system, `checkDeprecatedCalls()`, `SDKCompatReport` generation, `SDKCompatLayer` class for per-API version tracking, `compareVersions()`, `getSDKCompatLevel()`
+- **Deprecation Manager** — Created `deprecation-manager.ts` with `DeprecationRecord` registry, `checkPluginCompatibility()` returning compatible/warnings/errors, `shouldWarn()` based on version proximity to removal, `getMigrationPath()`, version comparison helpers
+- **Plugin Compatibility Tests** — Created `sdk/tests/plugin-compatibility.test.ts` with vitest test suite covering SDK v1 API surface (8 required groups), plugin lifecycle (8 hooks), logger (4 levels), config store (get/set/getAll/onChange with default values), deprecation detection, compat report generation (full/partial/deprecated/removed levels), version comparison (equal/greater/less/cross-major)
+
+#### Database Migration Engine (`engine/migration/`)
+- **Migration Engine** — Created `migration-engine.ts` with `MigrationEngine` class managing lifecycle: register, apply, rollback, validate, backup. Supports topological sorting for dependency-ordered execution, persistent state tracking via `localStorage` (`aetheros.migration.state`), in-progress recovery detection, batched `applyAllPending()` with automatic rollback on failure
+- **Standard Migrations** — Created `migrations.ts` with 5 registered migrations: config-v1-to-v2 (flat→namespaced config with backup/rollback), workspace-index-v1 (workspace index initialization), knowledge-base-init (knowledge base structure), extension-registry-init (extension registry with dependency on config migration), telemetry-prefs-init (telemetry consent state with dependency on config migration)
+- **Config Migration** — Created `backward-compat/config-migration.ts` with format versioning (`_formatVersion`), `migrateConfig()` auto-detecting version gaps, `needsMigration()` predicate, `backupConfig()`/`rollbackConfig()` for safe state transitions, `validateConfig()` for integrity checking
+
+#### Error Reporting (`engine/error-reporting/`)
+- **Error Categorizer** — Created `error-categorizer.ts` with 10 regex-based error patterns (ENOENT, ETIMEDOUT, OOM, permission denied, update failure, plugin error, config invalid, crash/segfault, timeout), `categorizeError()` returning structured `CategorizedError` with severity/category/source/timestamp/suggestion/frequency, `exportDiagnosticBundle()` with platform info and category/severity aggregation
+- **Error Store** — Created `error-store.ts` with persistent error store (last 100 errors in `localStorage`), deduplication by message+category with frequency tracking, `markRecovered()`, filtering by category/severity, `getDiagnosticBundle()`, reactive `onChange()` listener pattern
+
+#### Opt-In Telemetry (`engine/telemetry/`)
+- **Telemetry Manager** — Created `telemetry.ts` with `TelemetryManager` class supporting 11 event types (app_start, app_quit, crash, error, feature_used, update_installed, migration_completed, extension_loaded, extension_failed, performance_metric), event buffer (max 50, flush every 5min), HTTPS POST to `telemetry.aetheros.dev/v1/events`, anonymous client ID generation, session-scoped tracking, `keepalive: true` on app quit
+- **Consent Model** — Created `telemetry-consent.ts` with granular consent (enabled, crashReporting, performanceMetrics, featureUsage), `requestTelemetryConsent()` dialog API, `showTelemetrySettings()` UI hook, `getTelemetrySummary()` for status display, persistent consent state in `localStorage`
+
+#### Performance Monitoring (`engine/performance/`)
+- **Performance Monitor** — Created `performance-monitor.ts` with `PerformanceSnapshot` covering 8 domains (startup, CPU, GPU, memory, disk, extensions, models, automation), configurable collection interval (default 60s), history up to 1000 snapshots, `getAverages()` aggregation, `getSnapshotsInRange()` for time-series analysis, persistent history via `localStorage`, `onChange()` listener pattern
+- **Performance Dashboard** — Created `dashboard-store.ts` with `PerformanceDashboardStore` providing real-time CPU/memory/GPU history extraction (`getCPUHistory()`, `getMemoryHistory()`), startup timeline (`getStartupTimeline()`), start/stop/pause monitoring controls, reactive state updates
+
+#### Dependency Management (`engine/dependency/`)
+- **Dependency Manager** — Created `dependency-manager.ts` with 5 detection types (deprecated, vulnerability, license, unused, duplicate), `DependencyInfo` registry, `audit()` producing score (0-100) and prioritized recommendations, `checkForUpdates()` with major/minor/patch classification, `registerVulnerability()` for CVE tracking
+
+#### Security Maintenance (`engine/security-maintenance/`)
+- **Security Scheduler** — Created `security-maintenance.ts` with 5 security tasks (dependency-update, security-scan, secret-detection, static-analysis, binary-verification), each with configurable frequency (daily/weekly/monthly/on-release) and priority, `runAllTasks()` producing `SecurityReport` with severity-bucketed findings and score (0-100), `isTaskDue()` for scheduling, last-run tracking
+
+#### Release Management (`engine/release/`)
+- **Release Manager** — Created `release-manager.ts` with 5 release types (patch, minor, major, lts, hotfix), `bumpVersion()` with semantic version arithmetic, `generateChangelog()` with categorized entries (Added/Changed/Deprecated/Removed/Fixed/Security) and channel-specific sections, `generateMigrationGuide()` for breaking changes, `validateRelease()` pre-flight checks, `getAffectedModules()` deducing impacted subsystems from change descriptions
+
+#### Continuous Testing (`engine/testing/`)
+- **Testing Engine** — Created `continuous-testing.ts` with 11 registered test definitions across 8 suites (plugins: SDK API surface, compatibility, isolation; marketplace: package format; updates: download/verification, rollback; cloud-sync: connectivity, conflict resolution; automation: workflow execution; voice: input/output; installer: installation verification), `runAllSuites()` producing `ContinuousTestReport` with suite-level pass/fail/total and overall score (0-100)
+
+#### Backward Compatibility (`engine/backward-compat/`)
+- **Compatibility Checker** — Created `compatibility-checker.ts` with 6 compat types (extension, agent, theme, marketplace-package, automation-workflow, configuration-file), `checkAllCompat()` running all checks, `getBackwardCompatScore()` aggregating results, format version validation
+
+#### Project Migration (`engine/project-migration/`)
+- **Project Migrator** — Created `project-migrator.ts` with 6 migration scopes (settings, workspace, knowledge, models, extensions, cloud-sync), each with named steps with execute/rollback, `runAll()` producing `MigrationSummary` (scopes completed/failed, steps completed/failed, duration, errors), per-scope run history tracking
+
+#### New Infrastructure
+- Created 14 new directories: `lts/`, `sdk/`, `sdk/v1/`, `sdk/compat/`, `sdk/tests/`, `engine/migration/`, `engine/error-reporting/`, `engine/telemetry/`, `engine/performance/`, `engine/dependency/`, `engine/security-maintenance/`, `engine/release/`, `engine/testing/`, `engine/backward-compat/`, `engine/project-migration/`
+- Created 20 new TypeScript/JS source files across all engines
+- Created 6 new documentation files: `SDK_STABILITY_REPORT.md`, `MIGRATION_SYSTEM.md`, `PERFORMANCE_MONITORING.md`, `TELEMETRY_DESIGN.md`, `SECURITY_MAINTENANCE.md`, `ARCHITECTURE_LTS.md`
+- Added 12 new npm scripts for LTS, SDK, migration, telemetry, performance, dependency, security, release, testing, backward compat, project migration operations
+- Updated CHANGELOG.md with Phase 16 entry
+
+## v1.0.0 (July 2026)
+
+### Production Release & Enterprise Distribution (Phase 15)
+
+Complete production hardening: CI/CD pipelines, code signing verification, comprehensive documentation, security auditing, dependency auditing, crash recovery enhancement, performance benchmarking, release engineering tools, and enterprise deployment infrastructure.
+
+#### CI/CD & Build
+- **GitHub Actions Pipelines** — Created 5 CI/CD workflows: `desktop-build.yml` (push/PR on main, multi-platform build matrix with lint/test/build/package/validate), `desktop-release.yml` (tag-push triggered, version resolution, parallel builds across 4 targets, artifact consolidation, GitHub Release creation with auto-generated notes), `desktop-nightly.yml` (daily 06:00 UTC scheduled build with auto-versioning), `desktop-test.yml` (unit/Electron/integration test matrix across all 3 OS families), `desktop-security.yml` (weekly npm audit, Snyk scan, Trivy filesystem scan, CodeQL analysis)
+- **Version Management** — Created `scripts/release/bump-version.mjs` with 8 bump types (major/minor/patch/premajor/preminor/prepatch/prerelease), automatically updates `package.json` version
+- **Release Notes Generator** — Created `scripts/release/generate-release-notes.mjs` that produces formatted release notes from CHANGELOG content and git log, writes to `release/RELEASE_NOTES.md`
+
+#### Crash Recovery Enhancement
+- **Enhanced `crash-recovery.ts`** — Added crash event history (last 50 events with timestamp/type/message), safe mode toggle with `setSafeMode()`/`isSafeMode()`/`launchSafeMode()`, crash type tracking (renderer/main/unknown), `getCrashDiagnostics()` for debugging, `logRecoverySuccess()` to reset attempt counter on successful recovery, persistent last crash timestamp via `LAST_CRASH_TIMESTAMP_KEY`
+
+#### Security & Dependency Auditing
+- **Security Audit Framework** — Created `scripts/security/audit-security.mjs` with 23 automated checks across 7 categories (Renderer, IPC, Storage, Crash Recovery, Updates, Code Signing, Build config), produces detailed `docs/SECURITY_AUDIT.md` with per-finding severity, score, and recommendations
+- **Dependency Audit** — Created `scripts/security/audit-dependencies.mjs` that runs npm audit, npm outdated, and license-checker (via npx), produces comprehensive `docs/DEPENDENCY_AUDIT.md` with vulnerability counts by severity, outdated packages table, license summary, health score (0-100), and prioritized recommendations
+- **Secrets Scanner** — Created `scripts/security/check-secrets.mjs` that scans all source files for 9 categories of secret patterns (API keys, passwords, tokens, AWS keys, private keys, etc.), excludes `.git`/`node_modules`/`release`/`coverage`, flags potential leaks
+
+#### Quality Verification
+- **Accessibility Verification** — Created `scripts/quality/verify-a11y.mjs` that checks accessibility store completeness (reduced motion, high contrast, font scaling, screen reader support), verifies ARIA labels in components, produces `docs/ACCESSIBILITY_REPORT.md`
+- **Localization Verification** — Created `scripts/quality/verify-l10n.mjs` that compares all locale JSON files against the base `en` locale, calculates per-locale coverage percentage, identifies missing and extra keys, produces `docs/LOCALIZATION_REPORT.md`
+- **Performance Benchmark Report** — Created `scripts/quality/benchmark-performance.mjs` with target metrics across 7 categories (startup performance, memory usage, CPU usage, bundle size, installer size, GPU performance), produced `docs/PERFORMANCE_REPORT.md`
+- **Verification Suite** — Created `scripts/quality/verify-all.mjs` that runs lint, TypeScript check, unit tests, and build in sequence, reports pass/fail for each step
+
+#### Production Documentation (10 new documents)
+- **README.md** — Comprehensive project readme with features, quick start, system requirements, documentation index, build targets, CI/CD status, project structure, tech stack, security highlights
+- **INSTALL.md** — Platform-specific installation guide covering Windows (NSIS/MSI/Group Policy), macOS (DMG/ZIP/CLI), Linux (AppImage/deb/rpm/AUR), silent installation for all platforms, auto-update channel documentation, uninstallation, troubleshooting
+- **USER_GUIDE.md** — End-user documentation covering first launch, dashboard, agent management, workspace, all 5 Phase 14 features (Resource Manager, Diagnostics Center, Service Manager, Secure Sandbox, Workspace Manager), command palette, notifications, settings (general/account/workspace/agents/privacy/updates), keyboard shortcuts, accessibility, troubleshooting
+- **ADMIN_GUIDE.md** — Enterprise deployment guide covering mass deployment via Group Policy/SCCM/MDM/APT repositories, enterprise policy file specification, environment variable configuration, update management, code signing verification, audit logging, compliance (SOC 2/GDPR/HIPAA), monitoring integration (Prometheus/Datadog/Splunk), troubleshooting, directory layout reference, port/exits code reference
+- **DEVELOPER_GUIDE.md** — Developer setup guide with platform-specific prerequisites, key commands, project structure, architecture overview (process model, IPC, state management), component/store patterns, testing, debugging, release process, code signing, contribution guidelines
+- **API_REFERENCE.md** — Preload bridge API reference covering ~56 exports across 12 categories (process, window, fs, shell, config, dialogs, updater, IPC, diagnostics, notifications), IPC channel documentation, error handling, security constraints
+- **SECURITY.md** — Comprehensive security document covering architecture security (process isolation, IPC, CSP), code signing (macOS notarization, Windows Authenticode, Linux GPG), data security (encrypted storage, sensitive file protection), update verification, crash reporting, vulnerability disclosure policy, deployment security checklist
+- **PRIVACY.md** — Privacy policy covering data collection (required vs optional, never-collected), storage (local, sensitive), sharing policy, user rights (view/export/delete/opt-out), GDPR/CCPA/SOC 2 compliance, third-party services, contact information
+- **ROADMAP.md** — Development roadmap covering completed phases 1-15, future phases 16-20 (Admin Portal, Plugin Ecosystem, Mobile/Web, AI-Assisted Features, Enterprise SSO/Compliance), version history
+- **RELEASE_CHECKLIST.md** — 65-item release checklist across 9 categories (code quality, build verification, security checks, code signing, documentation, localization, accessibility, performance, manual testing, enterprise/deployment), release day procedure, known issues section, sign-off table
+
+#### Production Readiness Automation
+- **Production Readiness Check** — Created `scripts/release/check-production-readiness.mjs` with 20 automated readiness checks (version, electron-builder, code signing, tests, TypeScript strict, ESLint, Prettier, .gitignore, CHANGELOG, README, LICENSE, Code of Conduct, Docker, CI/CD, i18n, crash recovery, auto-updater, security audit, installation guide, user guide), reports pass/fail per check and overall percentage score
+- **Migration Guide Generator** — Created `scripts/release/generate-migration-guide.mjs` that extracts breaking changes from CHANGELOG, produces structured `docs/MIGRATION_GUIDE.md` with overview, breaking changes list, config/data/API migration sections, rollback instructions, and support resources
+- **Integration Test Script** — Created `scripts/test-desktop.mjs` that runs build (optional), TypeScript check, lint, vitest, Electron module tests, and verifies release artifacts — single command for pre-submit/CI validation
+
+#### Production Scripts & Configuration
+- Added 12 new npm scripts: `security:audit`, `security:deps`, `security:secrets`, `release:notes`, `release:migration`, `release:bump`, `release:check`, `quality:a11y`, `quality:l10n`, `quality:benchmark`, `quality:verify`, `validate`
+- Created 3 new script directories: `scripts/release/`, `scripts/security/`, `scripts/quality/`
+- Created `CONTRIBUTING.md` with contribution guidelines, PR checklist, code style, testing/security requirements
+- Created `.github/CODE_OF_CONDUCT.md` with community standards and enforcement
+- Created `docs/` directory for all production documentation
+
+## v0.28.0 (July 2026)
+
+### Universal Operating Environment & Desktop Enhancements (Phase 14)
+
+Complete Phase 14: Universal Command Center, Resource Manager, Diagnostics Center, Service Manager, Secure Sandbox, Workspace Manager, and enhanced Developer Tools.
+
+- **Resource Manager** — Created `ResourceManagerView` with live system resource monitoring (CPU/Memory/GPU/Disk), process table with CPU/Memory/status columns, disk usage visualization with color-coded progress bars, network traffic (download/upload/connections), real-time CPU history chart, active alerts panel with severity indicators, live polling toggle. Store: `store/resource-manager.ts` with ResourceMetric, ProcessInfo, DiskUsage, NetworkTraffic types and alert history tracking.
+- **Diagnostics Center** — Created `DiagnosticsCenterView` with 18 system health checks across 6 categories (system/network/storage/plugins/security/performance), per-check severity labeling (info/warning/error), categorized result display (passed/warning/failed) with color-coded status indicators, aggregate statistics (total/passed/warning/failed), "Run All Checks" with sequential execution, 6 repair actions with completion/failure status, per-repair output display, health report generation. Store: `store/diagnostics-center.ts` with DiagnosticCheck, RepairAction, HealthReport types and full state management.
+- **Service Manager** — Created `ServiceManagerView` with service dashboard (8 managed services with status/uptime/memory/CPU/version), service sidebar navigation with status pulse indicators, detail panel with full service metadata, start/stop/restart controls, auto-restart configuration per-service, log viewer with level filtering (all/debug/info/warn/error) and service filtering, auto-refresh toggle. Store: `store/service-manager.ts` with ManagedService, ServiceLog types.
+- **Secure Sandbox** — Created `SandboxView` with plugin isolation browser (4 sandboxed plugins with status/isolation/memory/CPU info), per-plugin permission matrix (10 resource types: filesystem/network/process/clipboard/notifications/camera/microphone/screen/usb/bluetooth), allow/deny/prompt per-permission toggle, sandbox events timeline with blocking indicators, global policy settings (default policy, isolation level, network block, filesystem restriction). Store: `store/sandbox.ts` with SandboxedPlugin, PermissionRule, SandboxEvent types.
+- **Workspace Manager** — Created `WorkspaceManagerView` with workspace layout browser (3 default layouts: Default/Development/Monitoring with tab configurations and split settings), session group management with color coding, workspace shortcuts with search/filter, shortcut metadata (path/type/last opened), layout activation/deletion, new layout creation. Store: `store/workspace-manager.ts` with WorkspaceLayout, WorkspaceTab, SessionGroup, WorkspaceShortcut types.
+- **Route & Navigation Updates** — Added 5 new routes: `/resource-manager`, `/diagnostics`, `/service-manager`, `/sandbox`, `/workspace-manager`. Updated AppView, AppRouteId, APP_ROUTES, NavSectionId, NAV_SECTIONS with corresponding entries. Lazy-loaded all new views in desktop-controller.tsx.
+- **New/Modified Files**: 10 new files (5 stores + 5 views), 3 modified (routes.ts, desktop-controller.tsx, navigation.ts).
+
+## v0.27.0 (July 2026)
+
+### Voice Assistant, Multimodal AI & Smart Workspace (Phase 13)
+
+Complete voice assistant system with multiple STT/TTS providers, multimodal AI for images/documents/screen/files, screen understanding with OCR, and enhanced smart workspace:
+
+- **Voice Assistant UI** — Created `FloatingAssistant` component with draggable floating window, push-to-talk/wake-word/always-on modes, real-time volume visualization, transcript display, processing state indicators (listening/processing/speaking/error), minimize/expand/close controls, microphone/speaker device selection, noise suppression/echo cancellation/AGC/silence detection configuration. Wired as always-available shell overlay in `desktop-controller.tsx`.
+- **Voice Settings Panel** — Created `VoiceSettingsPanel` with full STT provider selection (OpenAI Whisper, Whisper.cpp, Faster-Whisper, Azure Speech, Google Speech, Deepgram, AssemblyAI, Custom), TTS provider selection (Edge, OpenAI, Azure, Google, ElevenLabs, Custom), voice/speed controls, activation mode configuration, push-to-talk key binding, wake word and sensitivity, audio processing settings, floating assistant display options.
+- **Screen Understanding** — Created `ScreenCapturePanel` with capture mode selection (fullscreen/window/region/browser-tab), screen capture via `getDisplayMedia` API, auto-analyze toggle, OCR extraction toggle, ask-before-capture privacy control, capture history gallery, permission-gated access flow.
+- **File Understanding** — Created `FileAnalyzer` with drag-and-drop file upload zone, file type detection (PDF/Word/Excel/PowerPoint/Markdown/CSV/JSON/XML/ZIP/Image/Video/Audio), configurable extraction methods (text/OCR/vision), max file size settings, recent analyses list, auto-analyze clipboard images support.
+- **Store: `screen-understanding.ts`** — Complete state management for capture mode/status/results/history, OCR settings, window enumeration, region selection, permission and overlay state.
+- **Store: `file-understanding.ts`** — Complete state management for file analysis results, document type detection, processing method selection, auto-analysis settings, recent history.
+- **Store: `voice-logging-store.ts`** — Logging system for voice sessions, speech recognition, OCR, screen analysis, errors, and performance metrics with category/severity filtering and auto-export.
+- **Privacy Consent System** — Created `ConsentDialog` component with per-resource permission dialogs (microphone/camera/screen/clipboard/files), resource-specific icons and descriptions, remember-choice toggle. Created `PrivacySettingsPanel` with processing mode selection (local/hybrid/cloud), per-device permission controls (grant/revoke), encrypted storage toggle, privacy indicators toggle.
+- **Accessibility Settings** — Created `AccessibilitySettings` page with vision settings (screen reader, high contrast, 4 contrast modes, font sizes, custom font size 12-24px, reduce motion, reduce transparency, focus indicator), hearing settings (captions, 3 caption styles, announcement volume), mobility settings (keyboard navigation, voice navigation).
+- **Mind Map Component** — Created `MindMap` component with interactive tree-based node hierarchy, collapsible branches, depth-colored nodes (10 colors), editable labels (double-click), add child/root node, zoom controls. Fills the previously missing mind-map route in SmartWorkspace.
+- **Route & Navigation Updates** — Added 6 new routes: `/voice-assistant`, `/screen-understanding`, `/file-understanding`, `/settings/accessibility`, `/privacy`, `/ai-actions`. Updated `AppView`, `AppRouteId`, `APP_ROUTES` with corresponding entries. Lazy-loaded all new views in `desktop-controller.tsx`.
+- **Documentation** — Created 5 new documentation files: `VOICE_ASSISTANT.md`, `MULTIMODAL_AI.md`, `OCR.md`, `SMART_WORKSPACE.md`, `ACCESSIBILITY.md`. Updated `CHANGELOG.md`, `PROJECT_STATUS.md`.
+- **New/Modified Files**: 18 new files, 2 modified (routes.ts, desktop-controller.tsx).
+
+## v0.26.0 (July 2026)
 
 ### Advanced Agent Intelligence & Autonomous Task Orchestration
 

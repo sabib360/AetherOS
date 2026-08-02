@@ -141,7 +141,7 @@ describe('usePreviewRouting', () => {
       expect($previewTarget.get()?.source).toBe('./dist/index.html')
     })
 
-    expect(window.localStorage.getItem('hermes.desktop.sessionPreviews.v1')).toContain('./dist/index.html')
+    expect(window.localStorage.getItem('aetheros.desktop.sessionPreviews.v1')).toContain('./dist/index.html')
   })
 
   it('registers html previews from edit inline diffs', async () => {

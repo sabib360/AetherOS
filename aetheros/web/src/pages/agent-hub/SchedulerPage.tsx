@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Calendar, Clock, Play, Plus, RefreshCw, Trash2, ToggleLeft, ToggleRight, History, X } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Label } from "@aetheros/ui/ui/components/label";
+import { Select, SelectOption } from "@aetheros/ui/ui/components/select";
 import { Textarea } from "@/components/Textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@nous-research/ui/ui/components/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@aetheros/ui/ui/components/dialog";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { useI18n } from "@/i18n";
 import { useAgentStore } from "@/store/agent-store";
 import { api } from "@/lib/api";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { SchedulerJob, Agent } from "@/lib/api";
 
@@ -247,16 +247,16 @@ export default function SchedulerPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <Button ghost size="icon" onClick={() => handleToggle(job)} title={job.enabled ? "Disable" : "Enable"}>
+                    <Button aria-label={job.enabled ? "Disable" : "Enable"} ghost size="icon" onClick={() => handleToggle(job)} title={job.enabled ? "Disable" : "Enable"}>
                       {job.enabled ? <ToggleRight className="h-4 w-4 text-success" /> : <ToggleLeft className="h-4 w-4 text-muted-foreground" />}
                     </Button>
-                    <Button ghost size="icon" onClick={() => handleTrigger(job)} title="Run now">
+                    <Button aria-label="Run now" ghost size="icon" onClick={() => handleTrigger(job)} title="Run now">
                       <Play className="h-4 w-4" />
                     </Button>
-                    <Button ghost size="icon" onClick={() => openHistory(job)} title="History">
+                    <Button aria-label="History" ghost size="icon" onClick={() => openHistory(job)} title="History">
                       <History className="h-4 w-4" />
                     </Button>
-                    <Button ghost size="icon" destructive onClick={() => setDeleteConfirm(job)} title="Delete">
+                    <Button aria-label="Delete" ghost size="icon" destructive onClick={() => setDeleteConfirm(job)} title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

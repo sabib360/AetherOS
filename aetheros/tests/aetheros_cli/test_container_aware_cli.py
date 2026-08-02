@@ -34,7 +34,7 @@ def container_env(tmp_path, monkeypatch):
         "# Written by NixOS activation script. Do not edit manually.\n"
         "backend=podman\n"
         "container_name=aetheros\n"
-        "exec_user=hermes\n"
+        "exec_user=aetheros\n"
         "aetheros_bin=/data/current-package/bin/aetheros\n"
     )
     return aetheros_home
@@ -121,7 +121,7 @@ def test_get_container_exec_info_docker_backend(container_env):
     """Correctly reads docker backend with custom exec_user."""
     (container_env / ".container-mode").write_text(
         "backend=docker\n"
-        "container_name=hermes-custom\n"
+        "container_name=aetheros-custom\n"
         "exec_user=myuser\n"
         "aetheros_bin=/opt/aetheros/bin/aetheros\n"
     )

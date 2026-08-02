@@ -8,7 +8,7 @@ from providers.base import ProviderProfile
 
 
 class NousProfile(ProviderProfile):
-    """Nous Portal — product tags, reasoning with Nous-specific omission."""
+    """Nous Portal â€” product tags, reasoning with Nous-specific omission."""
 
     def build_extra_body(
         self, *, session_id: str | None = None, **context
@@ -41,7 +41,7 @@ nous = NousProfile(
     aliases=("nous-portal", "aetheros"),
     env_vars=("NOUS_API_KEY",),
     display_name="Nous Research",
-    description="Nous Research — Aetheros model family",
+    description="Nous Research â€” Aetheros model family",
     signup_url="https://aetheros.com/",
     fallback_models=(
         "aetheros-3-405b",

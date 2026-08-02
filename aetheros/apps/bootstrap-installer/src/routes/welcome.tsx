@@ -1,7 +1,7 @@
 import { type CSSProperties } from 'react'
 import { Button } from '../components/button'
-import { startInstall } from '../store'
-import { ArrowRight } from 'lucide-react'
+import { $route } from '../store'
+import { ArrowRight, Info } from 'lucide-react'
 
 /*
  * Welcome screen.
@@ -18,6 +18,15 @@ import { ArrowRight } from 'lucide-react'
 export default function Welcome() {
   return (
     <div className="aetheros-fade-in flex h-full flex-col items-center justify-center gap-10 px-12 py-10">
+      <button
+        type="button"
+        onClick={() => $route.set('about')}
+        className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+      >
+        <Info size={14} />
+        About
+      </button>
+
       {/* Hero — same recipe the desktop's chat/intro.tsx uses */}
       <div className="w-full max-w-2xl min-w-0 text-center">
         <p
@@ -37,17 +46,17 @@ export default function Welcome() {
         </p>
 
         <p className="m-0 text-center text-base leading-normal tracking-tight text-muted-foreground">
-          The agent that grows with you. We&rsquo;ll set things up in the
-          background &mdash; takes a few minutes.
+          The agent that grows with you. We&rsquo;ll check your system, pick a
+          location, and set everything up in the background.
         </p>
       </div>
 
       <Button
-        onClick={() => void startInstall()}
+        onClick={() => $route.set('system-check')}
         size="lg"
         className="group inline-flex items-center gap-2 px-6"
       >
-        Install Aetheros
+        Get Started
         <ArrowRight
           size={18}
           className="transition-transform group-hover:translate-x-0.5"

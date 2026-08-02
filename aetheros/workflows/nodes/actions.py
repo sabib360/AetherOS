@@ -104,7 +104,7 @@ class FileReadNode(BaseNode):
                       workflow: WorkflowConfig, engine=None) -> NodeResult:
         path = node.config.get("path", "")
         try:
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 content = f.read()
             return NodeResult(success=True, output=content,
                               logs=[{"message": f"Read {len(content)}B from {path}"}])
@@ -174,7 +174,7 @@ class CallToolNode(BaseNode):
     type = "action.call_tool"
     category = "action"
     label = "Call Tool"
-    description = "Call a registered Hermes tool"
+    description = "Call a registered AetherOS tool"
     default_config = {"tool": "", "params": {}}
     outputs = [{"id": "output", "label": "Result", "type": "any"}]
 

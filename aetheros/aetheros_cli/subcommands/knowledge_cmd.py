@@ -1,4 +1,4 @@
-"""``hermes knowledge`` subcommand parser for the Aether Intelligence Engine.
+"""``aetheros knowledge`` subcommand parser for the Aether Intelligence Engine.
 
 Extracted from ``aetheros_cli/main.py:main()`` pattern (god-file Phase 2).
 Handler injected to avoid importing ``main``.

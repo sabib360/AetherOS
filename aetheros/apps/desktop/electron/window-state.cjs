@@ -29,9 +29,21 @@ function saveState(state) {
   }
 }
 
+function safeDisplayBounds() {
+  try {
+    const display = screen.getPrimaryDisplay()
+    if (display && display.workArea && typeof display.workArea.width === 'number' && typeof display.workArea.height === 'number') {
+      return display.workArea
+    }
+  } catch {
+    // screen API may return undefined in headless/restricted sessions
+  }
+  return { x: 0, y: 0, width: 1280, height: 800 }
+}
+
 function getValidatedBounds(saved, defaults = { width: 1280, height: 800 }) {
   if (!saved || !saved.x !== undefined || !saved.y !== undefined) {
-    const { bounds } = screen.getPrimaryDisplay().workArea
+    const bounds = safeDisplayBounds()
     return {
       x: Math.round((bounds.width - defaults.width) / 2 + bounds.x),
       y: Math.round((bounds.height - defaults.height) / 2 + bounds.y),
@@ -42,6 +54,7 @@ function getValidatedBounds(saved, defaults = { width: 1280, height: 800 }) {
 
   const displays = screen.getAllDisplays()
   const onDisplay = displays.some(d => {
+    if (!d || !d.workArea) return false
     const { x, y, width, height } = d.workArea
     return (
       saved.x >= x && saved.x < x + width && saved.y >= y && saved.y < y + height
@@ -49,7 +62,7 @@ function getValidatedBounds(saved, defaults = { width: 1280, height: 800 }) {
   })
 
   if (!onDisplay) {
-    const { bounds } = screen.getPrimaryDisplay().workArea
+    const bounds = safeDisplayBounds()
     return {
       x: Math.round((bounds.width - saved.width) / 2 + bounds.x),
       y: Math.round((bounds.height - saved.height) / 2 + bounds.y),
@@ -71,7 +84,7 @@ function createWindowMenuTemplate(appWin) {
         {
           label: 'Settings',
           accelerator: 'CmdOrCtrl+,',
-          click: () => appWin.webContents.send('hermes:open-settings')
+          click: () => appWin.webContents.send('aetheros:open-settings')
         },
         { type: 'separator' },
         { role: 'services' },
@@ -89,23 +102,23 @@ function createWindowMenuTemplate(appWin) {
         {
           label: 'New Chat',
           accelerator: 'CmdOrCtrl+N',
-          click: () => appWin.webContents.send('hermes:new-chat')
+          click: () => appWin.webContents.send('aetheros:new-chat')
         },
         {
           label: 'New Project',
           accelerator: 'CmdOrCtrl+Shift+N',
-          click: () => appWin.webContents.send('hermes:new-project')
+          click: () => appWin.webContents.send('aetheros:new-project')
         },
         { type: 'separator' },
         {
           label: 'Open File...',
           accelerator: 'CmdOrCtrl+O',
-          click: () => appWin.webContents.send('hermes:open-file')
+          click: () => appWin.webContents.send('aetheros:open-file')
         },
         {
           label: 'Open Folder...',
           accelerator: 'CmdOrCtrl+Shift+O',
-          click: () => appWin.webContents.send('hermes:open-folder')
+          click: () => appWin.webContents.send('aetheros:open-folder')
         }
       ]
     },

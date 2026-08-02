@@ -278,7 +278,7 @@ export function DeveloperToolsView() {
                   <Switch checked={autoScroll} onCheckedChange={setAutoScroll} />
                   Auto-scroll
                 </label>
-                <Button className="text-[0.6rem] text-muted-foreground" onClick={handleClearLogs} size="icon-xs" variant="ghost">
+                <Button aria-label="Clear logs" className="text-[0.6rem] text-muted-foreground" onClick={handleClearLogs} size="icon-xs" variant="ghost">
                   <Codicon name="trash" size="0.75rem" />
                 </Button>
               </div>

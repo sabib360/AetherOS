@@ -669,7 +669,7 @@ class CodexAppServerSession:
         elif method == "mcpServer/elicitation/request":
             # Codex's MCP layer asks the user for structured input on
             # behalf of an MCP server (e.g. tool-call confirmation,
-            # OAuth, form data). For our own hermes-tools callback we
+            # OAuth, form data). For our own aetheros-tools callback we
             # auto-accept — the user already approved Aetheros' tools
             # by enabling the runtime, and we never expose anything
             # codex's built-in shell can't already do. For other MCP

@@ -184,8 +184,13 @@ class DistributedScheduler:
             min_cpu, min_memory_mb, require_gpu,
         )
 
-        # Quick decision: single node and local is suitable
-        if len(candidates) == 1 and local_suitable and self._prefer_local:
+        # Quick decision: single node, it IS the local node, and local is suitable
+        if (
+            len(candidates) == 1
+            and candidates[0].node_id == local_node_id
+            and local_suitable
+            and self._prefer_local
+        ):
             decision = SchedulingDecision(
                 task_id=task_id,
                 target=ExecutionTarget.LOCAL,

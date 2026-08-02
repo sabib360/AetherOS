@@ -164,11 +164,11 @@ const config: Config = {
           items: [
             { label: 'Desktop Download', href: 'https://aetheros.aetheros.com/desktop' },
             { label: 'GitHub', href: 'https://github.com/aetheros/aetheros' },
-            { label: 'Nous Research', href: 'https://aetheros.com' },
+            { label: 'AetherOS', href: 'https://aetheros.com' },
           ],
         },
       ],
-      copyright: `Built by <a href="https://aetheros.com">Nous Research</a> · MIT License · ${new Date().getFullYear()}`,
+      copyright: `Built by <a href="https://aetheros.com">AetherOS</a> · MIT License · ${new Date().getFullYear()}`,
     },
     prism: {
       theme: prismThemes.github,

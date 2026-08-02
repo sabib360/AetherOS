@@ -37,16 +37,16 @@ import {
   HardDrive,
   Search as SearchIcon,
 } from "lucide-react";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
-import { Switch } from "@nous-research/ui/ui/components/switch";
-import { Card, CardContent } from "@nous-research/ui/ui/components/card";
-import { ConfirmDialog } from "@nous-research/ui/ui/components/confirm-dialog";
-import { Toast } from "@nous-research/ui/ui/components/toast";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Select, SelectOption } from "@aetheros/ui/ui/components/select";
+import { Switch } from "@aetheros/ui/ui/components/switch";
+import { Card, CardContent } from "@aetheros/ui/ui/components/card";
+import { ConfirmDialog } from "@aetheros/ui/ui/components/confirm-dialog";
+import { Toast } from "@aetheros/ui/ui/components/toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { api } from "@/lib/api";
 import type { PluginMarketEntry } from "@/lib/api";
 import { usePageHeader } from "@/contexts/usePageHeader";

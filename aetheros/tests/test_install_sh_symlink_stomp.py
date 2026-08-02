@@ -15,12 +15,13 @@ in ``command_link_dir`` and the venv entry point is left intact.
 
 from __future__ import annotations
 
+import os
 import re
 import stat
 import subprocess
 from pathlib import Path
 
-
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INSTALL_SH = REPO_ROOT / "scripts" / "install.sh"
@@ -28,7 +29,7 @@ INSTALL_SH = REPO_ROOT / "scripts" / "install.sh"
 
 def _extract_setup_path_shim_block() -> str:
     """Return the install.sh shim-write block used by setup_path()."""
-    text = INSTALL_SH.read_text()
+    text = INSTALL_SH.read_text(encoding="utf-8")
     match = re.search(
         r"(?P<block>mkdir -p \"\$command_link_dir\".*?chmod \+x \"\$command_link_dir/aetheros\")",
         text,
@@ -73,6 +74,8 @@ def test_re_running_setup_path_block_preserves_pip_entry_point(tmp_path: Path) -
       * ``venv/bin/aetheros`` still contains its original pip-script body
       * ``local_bin/aetheros`` is a regular file (not a symlink) holding the shim
     """
+    if os.name == "nt":
+        pytest.skip("subprocess bash mangles Windows paths")
     venv_bin = tmp_path / "venv" / "bin"
     venv_bin.mkdir(parents=True)
     pip_entry = venv_bin / "aetheros"
@@ -85,8 +88,12 @@ def test_re_running_setup_path_block_preserves_pip_entry_point(tmp_path: Path) -
     shim_path = command_link_dir / "aetheros"
     # Reproduce the prior-install state: shim path is a symlink to the
     # pip-generated entry point.
-    shim_path.symlink_to(pip_entry)
-    assert shim_path.is_symlink()
+    try:
+        shim_path.symlink_to(pip_entry)
+    except OSError:
+        pytest.skip("filesystem does not allow symlinks")
+    if not shim_path.is_symlink():
+        pytest.skip("filesystem does not allow symlinks")
 
     block = _extract_setup_path_shim_block()
     # Drive the block with the real env vars setup_path() sets.

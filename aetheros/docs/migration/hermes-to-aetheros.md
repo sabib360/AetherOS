@@ -1,4 +1,4 @@
-# Hermes → AetherOS Migration Guide
+# Aetheros → AetherOS Migration Guide
 
 > **Last updated:** July 12, 2026
 > **Phase:** 4 (Final Cleanup & Production Readiness)
@@ -15,15 +15,15 @@ and how to upgrade existing installations.
 | Area | Before | After |
 |------|--------|-------|
 | Project name | Hermes | AetherOS |
-| CLI command | `hermes` | `aetheros` |
-| Home directory | `~/.hermes/` | `~/.aetheros/` (legacy: `%LOCALAPPDATA%\\hermes`) |
-| Windows path | `%LOCALAPPDATA%\\hermes` | `%LOCALAPPDATA%\\aetheros` |
-| Docker container | `hermes` / `hermes-dashboard` | `aetheros` / `aetheros-dashboard` |
-| Docker image | `hermes/hermes` | `aetheros/aetheros` |
-| GitHub Action | `hermes-smoke-test` | `aetheros-smoke-test` |
-| s6 service | `main-hermes` | `main-aetheros` |
-| Service name | `hermes-gateway` | `aetheros-gateway` (planned) |
-| Launchd label | `ai.hermes.gateway` | `ai.aetheros.gateway` |
+| CLI command | `aetheros` | `aetheros` |
+| Home directory | `~/.aetheros/` | `~/.aetheros/` (legacy: `%LOCALAPPDATA%\\aetheros`) |
+| Windows path | `%LOCALAPPDATA%\\aetheros` | `%LOCALAPPDATA%\\aetheros` |
+| Docker container | `aetheros` / `aetheros-dashboard` | `aetheros` / `aetheros-dashboard` |
+| Docker image | `aetheros/aetheros` | `aetheros/aetheros` |
+| GitHub Action | `aetheros-smoke-test` | `aetheros-smoke-test` |
+| s6 service | `main-aetheros` | `main-aetheros` |
+| Service name | `aetheros-gateway` | `aetheros-gateway` (planned) |
+| Launchd label | `ai.aetheros.gateway` | `ai.aetheros.gateway` |
 
 ## Compatibility — What Stayed the Same
 
@@ -38,12 +38,12 @@ The following **still work** and are actively supported:
 | `HERMES_WEB_DIST` / `HERMES_TUI_DIR` | ✅ Still functional |
 | `HERMES_DASHBOARD_*` env vars | ✅ Still functional |
 | `HERMES_PREFILL_MESSAGES_FILE` | ✅ Still functional |
-| `docker/hermes-exec-shim.sh` | ✅ Kept as compat wrapper |
+| `docker/aetheros-exec-shim.sh` | ✅ Kept as compat wrapper |
 | `_HERMES_CORE_TOOLS` constant | ✅ Backward-compat alias for `_AETHEROS_CORE_TOOLS` |
 | `_HERMES_VERSION` / `HERMES_VERSION` constants | ✅ Backward-compat aliases |
 | `_HERMES_WEBHOOK_SAFE_TOOLS` constant | ✅ Backward-compat alias |
 | `_OPTION_ID_TO_HERMES` constant | ✅ Backward-compat alias for `_OPTION_ID_TO_AETHEROS` |
-| `agent/transports/hermes_tools_mcp_server` | ✅ Import compat shim re-exports from new module |
+| `agent/transports/aetheros_tools_mcp_server` | ✅ Import compat shim re-exports from new module |
 
 ## Deprecation Timeline
 
@@ -51,17 +51,17 @@ The following **still work** and are actively supported:
 |----------------|---------------|-----------------|
 | `HERMES_HOME` env var | Phase 1 | v1.0.0 |
 | `HERMES_GIT_SHA` build-arg | Phase 2 | v1.0.0 |
-| `docker/hermes-exec-shim.sh` | Phase 2 | v2.0.0 |
+| `docker/aetheros-exec-shim.sh` | Phase 2 | v2.0.0 |
 | `HERMES_GATEWAY_*` env vars | TBD | TBD |
-| `SERVICE_NAME = "hermes-gateway"` | Phase 2 | v2.0.0 |
+| `SERVICE_NAME = "aetheros-gateway"` | Phase 2 | v2.0.0 |
 
 ## Upgrade Path
 
 ### Existing Users
 
-1. **CLI / interactive**: No action needed. The `aetheros` command works in place of `hermes`. If you have shell aliases or scripts using `hermes`, update them at your convenience — the old name still works if symlinked.
+1. **CLI / interactive**: No action needed. The `aetheros` command works in place of `aetheros`. If you have shell aliases or scripts using `aetheros`, update them at your convenience — the old name still works if symlinked.
 
-2. **Docker users**: Pull the latest image. Container names have changed from `hermes` to `aetheros`. Update any scripts or compose files that reference the old names.
+2. **Docker users**: Pull the latest image. Container names have changed from `aetheros` to `aetheros`. Update any scripts or compose files that reference the old names.
 
 3. **Systemd / launchd users**: If you installed the gateway as a system service, uninstall and reinstall:
    ```bash
@@ -89,7 +89,7 @@ For users who want to update their personal configs and scripts:
 
 ```bash
 # Update shell aliases
-alias aetheros='aetheros'  # replace any existing 'hermes' alias
+alias aetheros='aetheros'  # replace any existing 'aetheros' alias
 
 # Update environment variables in .env
 # Replace HERMES_HOME with AETHEROS_HOME

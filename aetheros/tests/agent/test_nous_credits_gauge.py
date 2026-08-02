@@ -117,7 +117,7 @@ def test_inf_cap_no_window():
 
 def test_rollover_balance_exceeds_cap_no_window():
     """remaining > cap (rollover spanning the period) makes monthly_credits a
-    nonsensical denominator → suppress the gauge, keep magnitudes."""
+    nonsensical denominator â†’ suppress the gauge, keep magnitudes."""
     snap = build_nous_credits_snapshot(_acct(
         paid_service_access=True,
         subscription=NousPortalSubscriptionInfo(monthly_credits=220, credits_remaining=300, rollover_credits=80),

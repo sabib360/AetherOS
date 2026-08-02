@@ -29,7 +29,7 @@ from aetheros_cli.proxy.adapters.base import UpstreamAdapter, UpstreamCredential
 logger = logging.getLogger(__name__)
 
 # Endpoints inference-api.aetheros.com actually serves. Anything else
-# the proxy will reject with 404 — keeps stray clients from leaking weird
+# the proxy will reject with 404 â€” keeps stray clients from leaking weird
 # requests to the upstream.
 _ALLOWED_PATHS: FrozenSet[str] = frozenset(
     {
@@ -145,7 +145,7 @@ class NousPortalAdapter(UpstreamAdapter):
             )
 
     # ------------------------------------------------------------------
-    # Internal helpers — auth.json access. Kept local rather than added
+    # Internal helpers â€” auth.json access. Kept local rather than added
     # to aetheros_cli.auth to avoid expanding that module's public surface.
     # ------------------------------------------------------------------
 

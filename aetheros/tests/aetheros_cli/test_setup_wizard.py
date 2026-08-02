@@ -1,12 +1,15 @@
 """
-Comprehensive unit tests for aetheros_cli/setup_wizard.py.
+Unit tests for aetheros_cli/setup_wizard.py.
 
 Covers:
 - SetupCheckpoint save/load/delete/completed/skipped/mark_editing
 - SetupStep base class behavior and validation
-- All step implementations (Language, Timezone, UserName, Workspace, Review, Finish, etc.)
-- UI helpers (_render_progress, _render_nav, _icon)
-- AdvancedSetupWizard navigation, skip, save, cancel, resume, edit-any-section
+- All 16 step implementations (Welcome, Profile, Purpose, Experience,
+  AI Providers, Local Detection, API Config, Default Models, Connect
+  Services, Automation, Tools, Memory, Privacy, Workspace, Review, Finish)
+- Shared renderer helpers (icon, make_step_progress, make_nav_bar,
+  make_success_screen, STEP_ICONS)
+- AdvancedSetupWizard step building, navigation, and state management
 - Entry point functions (run_advanced_setup_wizard, backup_config)
 """
 
@@ -17,37 +20,38 @@ import os
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from rich.console import Console
 
 from aetheros_cli.setup_wizard import (
-    _ICONS,
-    _icon,
-    _render_nav,
-    _render_progress,
-    _render_success_bar,
-    _STEP_REGISTRY,
+    STEP_ICONS,
     AdvancedSetupWizard,
     AIProviderStep,
-    AgentSettingsStep,
+    APIConfigStep,
+    AutomationStep,
+    ConnectServicesStep,
+    DefaultModelsStep,
+    ExperienceStep,
     FinishStep,
-    GitHubStep,
-    GmailStep,
-    LanguageStep,
+    LocalDetectionStep,
     MemoryStep,
-    MessagingStep,
+    PrivacyStep,
+    ProfileStep,
+    PurposeStep,
     ReviewStep,
     SetupCheckpoint,
     SetupStep,
-    TerminalBackendStep,
-    TimezoneStep,
     ToolsStep,
-    UserNameStep,
-    VoiceStep,
+    WelcomeStep,
     WorkspaceStep,
     backup_config,
+    icon,
+    make_nav_bar,
+    make_step_progress,
+    make_success_screen,
+    run_advanced_setup_wizard,
 )
 
 
@@ -61,6 +65,15 @@ def _rich_text(renderable) -> str:
     console = Console(file=StringIO(), force_terminal=False, width=200)
     console.print(renderable)
     return console.file.getvalue()
+
+
+def _make_wizard(**kwargs) -> MagicMock:
+    """Build a mock wizard with a usable config/checkpoint surface."""
+    wizard = MagicMock()
+    wizard.config = kwargs.get("config", {})
+    wizard.checkpoint = kwargs.get("checkpoint", SetupCheckpoint())
+    wizard.steps = kwargs.get("steps", [])
+    return wizard
 
 
 # =============================================================================
@@ -77,37 +90,37 @@ class TestSetupCheckpoint:
         assert cp.current_step == 0
         assert cp.state["completed_steps"] == []
         assert cp.state["skipped_steps"] == []
-        assert cp.state["version"] == 2
+        assert cp.state["version"] == 3
 
     def test_load_from_state_dict(self):
         """Load checkpoint from pre-existing state dict."""
         state = {
-            "version": 2,
+            "version": 3,
             "current_step": 5,
-            "completed_steps": ["language", "timezone", "user_name"],
-            "skipped_steps": ["ai_provider"],
-            "step_data": {"language": "en"},
+            "completed_steps": ["profile", "purpose", "experience"],
+            "skipped_steps": ["ai_providers"],
+            "step_data": {"profile": {"name": "Test"}},
             "last_updated": "2026-01-01T00:00:00",
         }
         cp = SetupCheckpoint(state)
         assert cp.current_step == 5
-        assert cp.is_completed("language")
-        assert cp.is_completed("timezone")
-        assert cp.is_skipped("ai_provider")
-        assert not cp.is_skipped("language")
+        assert cp.is_completed("profile")
+        assert cp.is_completed("purpose")
+        assert cp.is_skipped("ai_providers")
+        assert not cp.is_skipped("profile")
 
     def test_save_and_load(self, tmp_path, monkeypatch):
         """Save to disk and load back."""
         monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
         cp = SetupCheckpoint()
-        cp.save(current_step=3, completed=["language", "timezone"])
+        cp.save(current_step=3, completed=["profile", "purpose"])
 
         loaded = SetupCheckpoint.load()
         assert loaded is not None
         assert loaded.current_step == 3
-        assert loaded.is_completed("language")
-        assert loaded.is_completed("timezone")
-        assert not loaded.is_completed("user_name")
+        assert loaded.is_completed("profile")
+        assert loaded.is_completed("purpose")
+        assert not loaded.is_completed("experience")
 
     def test_save_with_skipped(self, tmp_path, monkeypatch):
         """Save with skipped steps."""
@@ -115,15 +128,15 @@ class TestSetupCheckpoint:
         cp = SetupCheckpoint()
         cp.save(
             current_step=2,
-            completed=["language"],
-            skipped=["ai_provider"],
-            step_data={"language": "en"},
+            completed=["profile"],
+            skipped=["ai_providers"],
+            step_data={"profile": {"name": "Test"}},
         )
 
         loaded = SetupCheckpoint.load()
         assert loaded is not None
-        assert loaded.is_completed("language")
-        assert loaded.is_skipped("ai_provider")
+        assert loaded.is_completed("profile")
+        assert loaded.is_skipped("ai_providers")
 
     def test_delete(self, tmp_path, monkeypatch):
         """Delete checkpoint file from disk."""
@@ -156,20 +169,38 @@ class TestSetupCheckpoint:
         """mark_editing removes a step from completed list."""
         monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
         cp = SetupCheckpoint()
-        cp.save(current_step=5, completed=["language", "timezone", "user_name"])
-        cp.mark_editing("timezone")
-        assert not cp.is_completed("timezone")
-        assert cp.is_completed("language")
-        assert cp.is_completed("user_name")
+        cp.save(current_step=5, completed=["profile", "purpose", "experience"])
+        cp.mark_editing("purpose")
+        assert not cp.is_completed("purpose")
+        assert cp.is_completed("profile")
+        assert cp.is_completed("experience")
 
     def test_mark_editing_not_completed(self, tmp_path, monkeypatch):
         """mark_editing on a not-yet-completed step is a no-op."""
         monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
         cp = SetupCheckpoint()
-        cp.save(current_step=3, completed=["language"])
-        cp.mark_editing("gmail")  # never completed
-        assert not cp.is_completed("gmail")
-        assert cp.is_completed("language")
+        cp.save(current_step=3, completed=["profile"])
+        cp.mark_editing("automation")  # never completed
+        assert not cp.is_completed("automation")
+        assert cp.is_completed("profile")
+
+    def test_complete_step_idempotent(self, tmp_path, monkeypatch):
+        """complete_step adds a step once; repeats are ignored."""
+        monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
+        cp = SetupCheckpoint()
+        cp.complete_step("profile")
+        cp.complete_step("profile")
+        assert cp.is_completed("profile")
+        assert cp.state["completed_steps"].count("profile") == 1
+
+    def test_skip_step_idempotent(self, tmp_path, monkeypatch):
+        """skip_step adds a step once; repeats are ignored."""
+        monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
+        cp = SetupCheckpoint()
+        cp.skip_step("ai_providers")
+        cp.skip_step("ai_providers")
+        assert cp.is_skipped("ai_providers")
+        assert cp.state["skipped_steps"].count("ai_providers") == 1
 
     def test_save_updates_last_updated(self, tmp_path, monkeypatch):
         """Save sets last_updated timestamp."""
@@ -183,13 +214,13 @@ class TestSetupCheckpoint:
         """Step data is merged across saves."""
         monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
         cp = SetupCheckpoint()
-        cp.save(current_step=1, completed=["language"], step_data={"language": "en"})
+        cp.save(current_step=1, completed=["profile"], step_data={"profile": {"name": "Test"}})
         cp.save(
-            current_step=2, completed=["language", "timezone"], step_data={"timezone": "UTC"}
+            current_step=2, completed=["profile", "purpose"], step_data={"purpose": {"purposes": ["research"]}}
         )
         loaded = SetupCheckpoint.load()
-        assert loaded.state["step_data"]["language"] == "en"
-        assert loaded.state["step_data"]["timezone"] == "UTC"
+        assert loaded.state["step_data"]["profile"]["name"] == "Test"
+        assert loaded.state["step_data"]["purpose"]["purposes"] == ["research"]
 
 
 # =============================================================================
@@ -252,20 +283,19 @@ class TestSetupStepBase:
         step = SetupStep(wizard)
         assert step.config == {"key": "value"}
 
-    def test_icon_from_name(self):
-        """Icon property returns icon for the step name."""
+    def test_step_icon_from_name(self):
+        """step_icon property returns the icon for the step name."""
         wizard = MagicMock()
         step = SetupStep(wizard)
-        step.name = "language"
-        assert step.icon is not None
-        assert isinstance(step.icon, str)
+        step.name = "welcome"
+        assert step.step_icon == "◆"
 
-    def test_icon_fallback(self):
-        """Icon property returns ◇ for unknown names."""
+    def test_step_icon_fallback(self):
+        """step_icon property returns fallback for unknown names."""
         wizard = MagicMock()
         step = SetupStep(wizard)
         step.name = "nonexistent"
-        assert step.icon == "◇"
+        assert step.step_icon == "◇"
 
     def test_field_index_and_count_defaults(self):
         """Field navigation attributes exist by default."""
@@ -286,673 +316,574 @@ class TestSetupStepBase:
 # =============================================================================
 
 
-class TestLanguageStep:
-    """Test the Language selection step."""
+class TestWelcomeStep:
+    """Test the Welcome step."""
 
     def test_initial_state(self):
-        """LanguageStep starts with first language selected."""
+        """WelcomeStep is valid by default."""
         wizard = MagicMock()
-        step = LanguageStep(wizard)
-        assert step._selected == 0
-        assert step._search == ""
-
-    def test_handle_action_up(self):
-        """Up arrow moves selection up."""
-        wizard = MagicMock()
-        step = LanguageStep(wizard)
-        step._selected = 5
-        step.handle_action("up")
-        assert step._selected == 4
-
-    def test_handle_action_down(self):
-        """Down arrow moves selection down."""
-        wizard = MagicMock()
-        step = LanguageStep(wizard)
-        step._selected = 0
-        step.handle_action("down")
-        assert step._selected == 1
-
-    def test_handle_action_confirm_sets_valid(self):
-        """Confirm action validates the step."""
-        wizard = MagicMock()
-        step = LanguageStep(wizard)
-        step._selected = 2  # French
-        step.handle_action("confirm")
-        assert step._valid
-        assert step._data.get("language") == "fr"
-        assert step._data.get("language_name") == "Français"
-        assert step._done_message is not None
-
-    def test_save_to_config(self):
-        """Save persists selected language to config."""
-        wizard = MagicMock()
-        wizard.config = {}
-        step = LanguageStep(wizard)
-        step._data = {"language": "fr", "language_name": "Français"}
-        step.save_to_config()
-        assert wizard.config.get("language") == "fr"
-
-    def test_filter_languages(self):
-        """Typing filters the language list."""
-        wizard = MagicMock()
-        step = LanguageStep(wizard)
-        step._search = "eng"
-        filtered = step._get_filtered()
-        assert any("eng" in name.lower() for _, name in filtered)
-
-    def test_filter_empty_returns_all(self):
-        """Empty filter returns all languages."""
-        wizard = MagicMock()
-        step = LanguageStep(wizard)
-        step._search = ""
-        filtered = step._get_filtered()
-        assert len(filtered) > 20
-
-    def test_required_by_default(self):
-        """Language is a required step."""
-        wizard = MagicMock()
-        step = LanguageStep(wizard)
+        step = WelcomeStep(wizard)
+        assert step.name == "welcome"
+        assert step.step_number == 1
         assert step.required
+        assert step.validate()
+
+    def test_render_returns_panel(self):
+        """render returns a Rich renderable containing the welcome text."""
+        wizard = MagicMock()
+        step = WelcomeStep(wizard)
+        assert "AetherOS" in _rich_text(step.render())
 
 
-class TestTimezoneStep:
-    """Test the Timezone selection step."""
+class TestProfileStep:
+    """Test the Profile step."""
 
     def test_initial_state(self):
-        """TimezoneStep starts with first timezone."""
+        """ProfileStep starts with empty name and defaults."""
         wizard = MagicMock()
-        step = TimezoneStep(wizard)
-        assert step._selected == 0
-        assert step._filter == ""
-
-    def test_handle_action_confirm_sets_valid(self):
-        """Confirm action validates the step."""
-        wizard = MagicMock()
-        step = TimezoneStep(wizard)
-        step._filtered = ["UTC", "America/New_York", "Europe/London"]
-        step._selected = 1
-        step.handle_action("confirm")
-        assert step._valid
-        assert step._data.get("timezone") == "America/New_York"
-
-    def test_save_to_config(self):
-        """Save persists selected timezone."""
-        wizard = MagicMock()
-        wizard.config = {}
-        step = TimezoneStep(wizard)
-        step._data = {"timezone": "America/New_York"}
-        step.save_to_config()
-        assert wizard.config.get("timezone") == "America/New_York"
-
-    def test_filter_timezones(self):
-        """Filter narrows the timezone list."""
-        wizard = MagicMock()
-        step = TimezoneStep(wizard)
-        step._filter = "urope"
-        filtered = step._get_filtered()
-        assert any("urope" in tz.lower() for tz in filtered)
-
-    def test_required_by_default(self):
-        """Timezone is a required step."""
-        wizard = MagicMock()
-        step = TimezoneStep(wizard)
+        step = ProfileStep(wizard)
+        assert step.name == "profile"
         assert step.required
-
-
-class TestUserNameStep:
-    """Test the User Name step."""
-
-    def test_initial_state(self):
-        """UserNameStep starts with empty name."""
-        wizard = MagicMock()
-        step = UserNameStep(wizard)
         assert step._name == ""
+        assert step._username == ""
+        assert step._language == "en"
+        assert step._timezone == "UTC"
+        assert step._theme == "dark"
+        assert step._field_count == 5
 
-    def test_set_input(self):
-        """set_input updates the name."""
+    def test_invalid_until_name_and_username(self):
+        """on_enter only validates once both name and username are set."""
         wizard = MagicMock()
-        step = UserNameStep(wizard)
+        step = ProfileStep(wizard)
+        step.on_enter()
+        assert not step.validate()
+        step.set_input("Alice")
+        step.on_enter()
+        assert not step.validate()
+        step.set_input("alice")
+        step.on_enter()
+        assert step.validate()
+
+    def test_set_input_advances_fields(self):
+        """set_input fills name then username and advances the field index."""
+        wizard = MagicMock()
+        step = ProfileStep(wizard)
+        assert step._field_index == 0
         step.set_input("Alice")
         assert step._name == "Alice"
+        assert step._field_index == 1
+        step.set_input("alice")
+        assert step._username == "alice"
+        assert step._field_index == 2
 
-    def test_handle_action_confirm_validates(self):
-        """Confirm with non-empty name validates."""
+    def test_on_exit_returns_profile_data(self):
+        """on_exit returns the collected profile fields."""
         wizard = MagicMock()
-        step = UserNameStep(wizard)
-        step._name = "Bob"
-        step.handle_action("confirm")
-        assert step._valid
-        assert step._data.get("user_name") == "Bob"
+        step = ProfileStep(wizard)
+        step._name = "Alice"
+        step._username = "alice"
+        step._language = "fr"
+        step._timezone = "Europe/Paris"
+        step._theme = "light"
+        data = step.on_exit()
+        assert data == {
+            "name": "Alice",
+            "username": "alice",
+            "language": "fr",
+            "timezone": "Europe/Paris",
+            "theme": "light",
+        }
 
-    def test_handle_action_confirm_empty_rejected(self):
-        """Confirm with empty name does NOT validate."""
+    def test_save_to_config_sets_skin(self):
+        """save_to_config writes onboarding + display.skin."""
+        wizard = _make_wizard()
+        step = ProfileStep(wizard)
+        step._theme = "light"
+        step.save_to_config()
+        assert wizard.config["onboarding"]["profile_build"] == "completed"
+        assert wizard.config["display"]["skin"] == "daylight"
+
+    def test_handle_action_language_selection(self):
+        """Confirm on the language field picks the selected language."""
         wizard = MagicMock()
-        step = UserNameStep(wizard)
-        step._name = ""
+        step = ProfileStep(wizard)
+        step._field_index = 2
+        step._lang_selected = 1
         step.handle_action("confirm")
-        assert not step._valid
+        assert step._language == "es"
+
+    def test_handle_action_theme_cycle(self):
+        """Up/down on the theme field cycles the theme."""
+        wizard = MagicMock()
+        step = ProfileStep(wizard)
+        step._field_index = 4
+        step._theme = "dark"
+        step.handle_action("down")
+        assert step._theme == "light"
+
+
+class TestPurposeStep:
+    """Test the Purpose step."""
+
+    def test_initial_state(self):
+        """PurposeStep is optional and valid by default."""
+        wizard = MagicMock()
+        step = PurposeStep(wizard)
+        assert step.name == "purpose"
+        assert not step.required
+        assert step._selected == set()
+        assert step.validate()
+
+    def test_toggle_selection(self):
+        """Space toggles the purpose at the cursor."""
+        wizard = MagicMock()
+        step = PurposeStep(wizard)
+        step._cursor = 0
+        step.handle_action(" ")
+        assert "programming" in step._selected
+        step.handle_action(" ")
+        assert "programming" not in step._selected
+
+    def test_navigate_cursor(self):
+        """Up/down moves the cursor within bounds."""
+        wizard = MagicMock()
+        step = PurposeStep(wizard)
+        step.handle_action("up")
+        assert step._cursor == 0
+        step.handle_action("down")
+        assert step._cursor == 1
+
+    def test_on_exit_returns_purposes(self):
+        """on_exit returns the selected purposes."""
+        wizard = MagicMock()
+        step = PurposeStep(wizard)
+        step._selected = {"research", "programming"}
+        assert sorted(step.on_exit()["purposes"]) == ["programming", "research"]
+
+
+class TestExperienceStep:
+    """Test the Experience Level step."""
+
+    def test_initial_state(self):
+        """ExperienceStep defaults to the intermediate index."""
+        wizard = MagicMock()
+        step = ExperienceStep(wizard)
+        assert not step.required
+        assert step._selected == 1
+        assert step._cursor == 1
+
+    def test_confirm_sets_selected(self):
+        """Confirm sets the experience level from the cursor."""
+        wizard = MagicMock()
+        step = ExperienceStep(wizard)
+        step._cursor = 3
+        step.handle_action("confirm")
+        assert step._selected == "expert"
+
+    def test_on_exit(self):
+        """on_exit returns the experience level."""
+        wizard = MagicMock()
+        step = ExperienceStep(wizard)
+        step._selected = "advanced"
+        assert step.on_exit() == {"experience_level": "advanced"}
+
+
+class TestAIProviderStep:
+    """Test the AI Providers step."""
+
+    def test_initial_state(self):
+        """AIProviderStep starts with no selection and is optional."""
+        wizard = MagicMock()
+        step = AIProviderStep(wizard)
+        assert not step.required
+        assert step._selected == set()
+        assert step.validate()
+
+    def test_toggle_provider(self):
+        """Space toggles the provider at the cursor."""
+        wizard = MagicMock()
+        step = AIProviderStep(wizard)
+        step._cursor = 0
+        step.handle_action(" ")
+        assert "openai" in step._selected
+        step.handle_action(" ")
+        assert "openai" not in step._selected
+
+    def test_on_exit_returns_providers(self):
+        """on_exit returns the selected providers."""
+        wizard = MagicMock()
+        step = AIProviderStep(wizard)
+        step._selected = {"anthropic", "openai"}
+        assert sorted(step.on_exit()["providers"]) == ["anthropic", "openai"]
 
     def test_save_to_config(self):
-        """Save persists user name."""
-        wizard = MagicMock()
-        wizard.config = {}
-        step = UserNameStep(wizard)
-        step._data = {"user_name": "Charlie"}
+        """save_to_config persists selected providers under onboarding."""
+        wizard = _make_wizard()
+        step = AIProviderStep(wizard)
+        step._selected = {"openrouter"}
         step.save_to_config()
-        assert wizard.config.get("user_name") == "Charlie"
+        assert wizard.config["onboarding"]["selected_providers"] == ["openrouter"]
 
-    def test_required_by_default(self):
-        """User Name is a required step."""
+
+class TestLocalDetectionStep:
+    """Test the Local Detection step."""
+
+    def test_initial_state(self):
+        """LocalDetectionStep starts unscanned and valid."""
         wizard = MagicMock()
-        step = UserNameStep(wizard)
-        assert step.required
+        step = LocalDetectionStep(wizard)
+        assert not step.required
+        assert step._scanned is False
+        assert step._scanning is False
+        assert step._scan_results == {}
+        assert step.validate()
+
+    def test_scan_marks_results(self):
+        """_scan records per-provider detection results."""
+        wizard = MagicMock()
+        step = LocalDetectionStep(wizard)
+        with patch("urllib.request.urlopen", side_effect=OSError("no local provider")):
+            step._scan()
+        assert step._scanned is True
+        assert step._scanning is False
+        assert set(step._scan_results) == {"ollama", "lm_studio", "vllm", "open_webui"}
+        assert all(v is False for v in step._scan_results.values())
+
+    def test_on_exit_returns_scan_results(self):
+        """on_exit returns the per-provider detection map."""
+        wizard = MagicMock()
+        step = LocalDetectionStep(wizard)
+        step._scan_results = {"ollama": True}
+        data = step.on_exit()
+        assert data["local_providers"]["ollama"] is True
+        assert data["local_providers"]["vllm"] is False
+        assert set(data["local_providers"]) == {"ollama", "lm_studio", "vllm", "open_webui"}
+
+
+class TestAPIConfigStep:
+    """Test the API Configuration step."""
+
+    def test_initial_state(self):
+        """APIConfigStep is optional and valid by default."""
+        wizard = MagicMock()
+        step = APIConfigStep(wizard)
+        assert not step.required
+        assert step._api_keys == {}
+        assert step.validate()
+
+    def test_navigate_providers(self):
+        """Up/down moves the active provider within bounds."""
+        wizard = MagicMock()
+        step = APIConfigStep(wizard)
+        step.handle_action("down")
+        assert step._active_provider == 1
+        step.handle_action("up")
+        assert step._active_provider == 0
+
+    def test_on_exit_returns_key_names(self):
+        """on_exit returns the names of configured providers."""
+        wizard = MagicMock()
+        step = APIConfigStep(wizard)
+        step._api_keys = {"openai": "sk-test"}
+        assert step.on_exit() == {"api_keys": ["openai"]}
+
+
+class TestDefaultModelsStep:
+    """Test the Default Models step."""
+
+    def test_initial_state(self):
+        """DefaultModelsStep is optional and valid by default."""
+        wizard = MagicMock()
+        step = DefaultModelsStep(wizard)
+        assert not step.required
+        assert step.validate()
+
+    def test_on_exit_returns_categories(self):
+        """on_exit returns the model category list."""
+        wizard = MagicMock()
+        step = DefaultModelsStep(wizard)
+        data = step.on_exit()
+        assert "coding" in data["model_categories"]
+        assert "vision" in data["model_categories"]
+
+
+class TestConnectServicesStep:
+    """Test the Connect Services step."""
+
+    def test_initial_state(self):
+        """ConnectServicesStep starts with nothing connected."""
+        wizard = MagicMock()
+        step = ConnectServicesStep(wizard)
+        assert not step.required
+        assert step._connected == set()
+
+    def test_toggle_service(self):
+        """Space toggles the service at the cursor."""
+        wizard = MagicMock()
+        step = ConnectServicesStep(wizard)
+        step._cursor = 0
+        step.handle_action(" ")
+        assert "telegram" in step._connected
+        step.handle_action(" ")
+        assert "telegram" not in step._connected
+
+    def test_on_exit(self):
+        """on_exit returns the connected services."""
+        wizard = MagicMock()
+        step = ConnectServicesStep(wizard)
+        step._connected = {"github"}
+        assert step.on_exit() == {"connected_services": ["github"]}
+
+
+class TestAutomationStep:
+    """Test the Automation step."""
+
+    def test_defaults_selected(self):
+        """AutomationStep pre-selects background agents and notifications."""
+        wizard = MagicMock()
+        step = AutomationStep(wizard)
+        assert "background_agents" in step._selected
+        assert "notifications" in step._selected
+        assert not step.required
+
+    def test_toggle(self):
+        """Space toggles an automation option."""
+        wizard = MagicMock()
+        step = AutomationStep(wizard)
+        step._cursor = 1  # scheduled_tasks
+        step.handle_action(" ")
+        assert "scheduled_tasks" in step._selected
+
+    def test_on_exit(self):
+        """on_exit returns the automation selection."""
+        wizard = MagicMock()
+        step = AutomationStep(wizard)
+        step._selected = {"cron_jobs"}
+        assert step.on_exit() == {"automation": ["cron_jobs"]}
+
+
+class TestToolsStep:
+    """Test the Tools step."""
+
+    def test_defaults_selected(self):
+        """ToolsStep pre-selects core tools."""
+        wizard = MagicMock()
+        step = ToolsStep(wizard)
+        for tool in ("filesystem", "terminal", "web_search", "browser"):
+            assert tool in step._selected
+        assert not step.required
+
+    def test_toggle(self):
+        """Space toggles a tool."""
+        wizard = MagicMock()
+        step = ToolsStep(wizard)
+        step._cursor = 3  # docker
+        step.handle_action(" ")
+        assert "docker" in step._selected
+
+    def test_on_exit(self):
+        """on_exit returns the tool selection."""
+        wizard = MagicMock()
+        step = ToolsStep(wizard)
+        step._selected = {"filesystem", "python"}
+        result = step.on_exit()
+        assert set(result["tools"]) == {"filesystem", "python"}
+
+
+class TestMemoryStep:
+    """Test the Memory step."""
+
+    def test_defaults_selected(self):
+        """MemoryStep pre-selects personal and workspace memory."""
+        wizard = MagicMock()
+        step = MemoryStep(wizard)
+        assert "personal_memory" in step._selected
+        assert "workspace_memory" in step._selected
+
+    def test_on_exit(self):
+        """on_exit returns the memory selection."""
+        wizard = MagicMock()
+        step = MemoryStep(wizard)
+        step._selected = {"project_memory"}
+        assert step.on_exit() == {"memory": ["project_memory"]}
+
+
+class TestPrivacyStep:
+    """Test the Privacy step."""
+
+    def test_defaults_selected(self):
+        """PrivacyStep pre-selects encrypted storage and auto updates."""
+        wizard = MagicMock()
+        step = PrivacyStep(wizard)
+        assert "encrypted_storage" in step._selected
+        assert "auto_updates" in step._selected
+
+    def test_on_exit(self):
+        """on_exit returns the privacy selection."""
+        wizard = MagicMock()
+        step = PrivacyStep(wizard)
+        step._selected = {"local_only"}
+        assert step.on_exit() == {"privacy": ["local_only"]}
 
 
 class TestWorkspaceStep:
     """Test the Workspace step."""
 
     def test_initial_state(self):
-        """WorkspaceStep starts with default home path."""
+        """WorkspaceStep starts on the projects preset."""
         wizard = MagicMock()
         step = WorkspaceStep(wizard)
-        assert "aetheros-workspace" in step._path
+        assert not step.required
+        assert step._selected == 0
+        assert "aetheros-projects" in step._projects_path
 
-    def test_set_input(self):
-        """set_input updates the path."""
+    def test_navigate_presets(self):
+        """Up/down moves between workspace presets."""
         wizard = MagicMock()
         step = WorkspaceStep(wizard)
-        step.set_input("/custom/path")
-        assert step._path == "/custom/path"
+        step.handle_action("down")
+        assert step._selected == 1
+        step.handle_action("up")
+        assert step._selected == 0
 
-    def test_handle_action_confirm_validates(self):
-        """Confirm with valid path validates."""
+    def test_on_exit_returns_workspace_key(self):
+        """on_exit returns the chosen preset key and path."""
         wizard = MagicMock()
         step = WorkspaceStep(wizard)
-        step._path = "/tmp"
-        step.handle_action("confirm")
-        assert step._valid
+        data = step.on_exit()
+        assert data["workspace"] == "projects"
+        assert "aetheros-projects" in data["workspace_path"]
 
-    def test_handle_action_confirm_empty_rejected(self):
-        """Confirm with empty path does NOT validate."""
-        wizard = MagicMock()
+    def test_save_to_config_sets_terminal_cwd(self):
+        """save_to_config sets terminal.cwd for the projects preset."""
+        wizard = _make_wizard()
         step = WorkspaceStep(wizard)
-        step._path = ""
-        step.handle_action("confirm")
-        assert not step._valid
-
-    def test_save_to_config(self):
-        """Save persists workspace and terminal.cwd."""
-        wizard = MagicMock()
-        wizard.config = {"terminal": {}}
-        step = WorkspaceStep(wizard)
-        step._data = {"workspace": "/home/user/projects"}
         step.save_to_config()
-        assert wizard.config.get("workspace") == "/home/user/projects"
-        assert wizard.config["terminal"].get("cwd") == "/home/user/projects"
-
-    def test_required_by_default(self):
-        """Workspace is a required step."""
-        wizard = MagicMock()
-        step = WorkspaceStep(wizard)
-        assert step.required
-
-
-class TestAIProviderStep:
-    """Test the AI Provider step."""
-
-    def test_initial_skipped_false(self):
-        """AIProviderStep starts with skipped=False."""
-        wizard = MagicMock()
-        step = AIProviderStep(wizard)
-        assert not step._skipped
-
-    def test_handle_action_skip(self):
-        """Skip action marks skipped and validates."""
-        wizard = MagicMock()
-        step = AIProviderStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_handle_action_confirm(self):
-        """Confirm action validates."""
-        wizard = MagicMock()
-        step = AIProviderStep(wizard)
-        step.handle_action("confirm")
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns ai_provider=skipped."""
-        wizard = MagicMock()
-        step = AIProviderStep(wizard)
-        result = step.on_skip()
-        assert result == {"ai_provider": "skipped"}
-
-    def test_not_required(self):
-        """AI Provider is optional."""
-        wizard = MagicMock()
-        step = AIProviderStep(wizard)
-        assert not step.required
-
-
-class TestTerminalBackendStep:
-    """Test the Terminal Backend step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = TerminalBackendStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_handle_action_confirm(self):
-        """Confirm action validates."""
-        wizard = MagicMock()
-        step = TerminalBackendStep(wizard)
-        step.handle_action("confirm")
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns terminal_backend=skipped."""
-        wizard = MagicMock()
-        step = TerminalBackendStep(wizard)
-        result = step.on_skip()
-        assert result == {"terminal_backend": "skipped"}
-
-    def test_not_required(self):
-        """Terminal Backend is optional."""
-        wizard = MagicMock()
-        step = TerminalBackendStep(wizard)
-        assert not step.required
-
-
-class TestMessagingStep:
-    """Test the Messaging Platforms step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = MessagingStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns messaging=skipped."""
-        wizard = MagicMock()
-        step = MessagingStep(wizard)
-        result = step.on_skip()
-        assert result == {"messaging": "skipped"}
-
-    def test_not_required(self):
-        """Messaging is optional."""
-        wizard = MagicMock()
-        step = MessagingStep(wizard)
-        assert not step.required
-
-
-class TestGmailStep:
-    """Test the Gmail step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = GmailStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns gmail=skipped."""
-        wizard = MagicMock()
-        step = GmailStep(wizard)
-        result = step.on_skip()
-        assert result == {"gmail": "skipped"}
-
-    def test_not_required(self):
-        """Gmail is optional."""
-        wizard = MagicMock()
-        step = GmailStep(wizard)
-        assert not step.required
-
-
-class TestGitHubStep:
-    """Test the GitHub step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = GitHubStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns github=skipped."""
-        wizard = MagicMock()
-        step = GitHubStep(wizard)
-        result = step.on_skip()
-        assert result == {"github": "skipped"}
-
-    def test_not_required(self):
-        """GitHub is optional."""
-        wizard = MagicMock()
-        step = GitHubStep(wizard)
-        assert not step.required
-
-
-class TestVoiceStep:
-    """Test the Voice/TTS step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = VoiceStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns voice=skipped."""
-        wizard = MagicMock()
-        step = VoiceStep(wizard)
-        result = step.on_skip()
-        assert result == {"voice": "skipped"}
-
-    def test_not_required(self):
-        """Voice is optional."""
-        wizard = MagicMock()
-        step = VoiceStep(wizard)
-        assert not step.required
-
-
-class TestMemoryStep:
-    """Test the Memory Provider step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = MemoryStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns memory=skipped."""
-        wizard = MagicMock()
-        step = MemoryStep(wizard)
-        result = step.on_skip()
-        assert result == {"memory": "skipped"}
-
-    def test_not_required(self):
-        """Memory is optional."""
-        wizard = MagicMock()
-        step = MemoryStep(wizard)
-        assert not step.required
-
-
-class TestToolsStep:
-    """Test the Tools step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = ToolsStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns tools=skipped."""
-        wizard = MagicMock()
-        step = ToolsStep(wizard)
-        result = step.on_skip()
-        assert result == {"tools": "skipped"}
-
-    def test_not_required(self):
-        """Tools is optional."""
-        wizard = MagicMock()
-        step = ToolsStep(wizard)
-        assert not step.required
-
-
-class TestAgentSettingsStep:
-    """Test the Agent Settings step."""
-
-    def test_handle_action_skip(self):
-        """Skip action validates."""
-        wizard = MagicMock()
-        step = AgentSettingsStep(wizard)
-        step.handle_action("skip")
-        assert step._skipped
-        assert step._valid
-
-    def test_on_skip_returns_skipped(self):
-        """on_skip returns agent_settings=skipped."""
-        wizard = MagicMock()
-        step = AgentSettingsStep(wizard)
-        result = step.on_skip()
-        assert result == {"agent_settings": "skipped"}
-
-    def test_not_required(self):
-        """Agent Settings is optional."""
-        wizard = MagicMock()
-        step = AgentSettingsStep(wizard)
-        assert not step.required
+        assert wizard.config["terminal"]["cwd"] == step._projects_path
 
 
 class TestReviewStep:
-    """Test the Review Configuration step."""
+    """Test the Review step."""
 
     def test_initial_state(self):
-        """ReviewStep starts at first section."""
-        wizard = MagicMock()
-        wizard.config = {}
+        """ReviewStep starts at the first section and is required."""
+        wizard = _make_wizard()
         step = ReviewStep(wizard)
-        assert step._selected_section == 0
+        assert step.required
+        assert step._cursor == 0
+        assert step.validate()
 
     def test_navigate_sections(self):
         """Up/down arrows navigate sections."""
-        wizard = MagicMock()
-        wizard.config = {}
+        wizard = _make_wizard()
         step = ReviewStep(wizard)
         step.handle_action("down")
-        assert step._selected_section == 1
+        assert step._cursor == 1
         step.handle_action("up")
-        assert step._selected_section == 0
+        assert step._cursor == 0
 
-    def test_confirm_finishes(self):
-        """Confirm action sets valid."""
-        wizard = MagicMock()
-        wizard.config = {}
+    def test_edit_returns_edit_directive(self):
+        """Edit returns edit:<section> for the current cursor."""
+        wizard = _make_wizard()
         step = ReviewStep(wizard)
-        step.handle_action("confirm")
-        assert step._valid
+        step._cursor = 0
+        assert step.handle_action("edit") == "edit:profile"
+        step._cursor = 3
+        assert step.handle_action("e") == "edit:ai_providers"
 
-    def test_edit_section_returns_step_name(self):
-        """Edit action returns edit:step_name for going back."""
-        wizard = MagicMock()
-        wizard.config = {
-            "language": "en",
-            "timezone": "UTC",
-            "user_name": "Test",
-            "workspace": "/tmp",
-        }
+    def test_edit_bounds(self):
+        """Edit stays within the section list."""
+        wizard = _make_wizard()
         step = ReviewStep(wizard)
-        step._selected_section = 0  # Language
+        step._cursor = len(step._section_names) - 1
         result = step.handle_action("edit")
-        assert result == "edit:language"
-
-    def test_edit_timezone_section(self):
-        """Edit on timezone returns edit:timezone."""
-        wizard = MagicMock()
-        wizard.config = {
-            "language": "en",
-            "timezone": "UTC",
-            "user_name": "Test",
-            "workspace": "/tmp",
-        }
-        step = ReviewStep(wizard)
-        step._selected_section = 1  # Timezone
-        result = step.handle_action("edit")
-        assert result == "edit:timezone"
-
-    def test_edit_user_name_section(self):
-        """Edit on user_name returns edit:user_name."""
-        wizard = MagicMock()
-        wizard.config = {
-            "language": "en",
-            "timezone": "UTC",
-            "user_name": "Test",
-            "workspace": "/tmp",
-        }
-        step = ReviewStep(wizard)
-        step._selected_section = 2  # User Name
-        result = step.handle_action("edit")
-        assert result == "edit:user_name"
-
-    def test_edit_workspace_section(self):
-        """Edit on workspace returns edit:workspace."""
-        wizard = MagicMock()
-        wizard.config = {
-            "language": "en",
-            "timezone": "UTC",
-            "user_name": "Test",
-            "workspace": "/tmp",
-        }
-        step = ReviewStep(wizard)
-        step._selected_section = 3  # Workspace
-        result = step.handle_action("edit")
-        assert result == "edit:workspace"
-
-    def test_edit_ai_provider_section(self):
-        """Edit on AI Provider returns edit:ai_provider."""
-        wizard = MagicMock()
-        wizard.config = {
-            "language": "en",
-            "timezone": "UTC",
-            "user_name": "Test",
-            "workspace": "/tmp",
-        }
-        step = ReviewStep(wizard)
-        step._selected_section = 4  # AI Provider
-        result = step.handle_action("edit")
-        assert result == "edit:ai_provider"
-
-    def test_sections_with_config_values(self):
-        """Sections display actual config values."""
-        wizard = MagicMock()
-        wizard.config = {
-            "language": "fr",
-            "timezone": "Europe/Paris",
-            "user_name": "Alice",
-            "workspace": "/home/alice/projects",
-        }
-        step = ReviewStep(wizard)
-        sections = step._get_sections()
-        assert ("Language", "fr") in sections
-        assert ("Timezone", "Europe/Paris") in sections
-        assert ("User Name", "Alice") in sections
-        assert ("Workspace", "/home/alice/projects") in sections
+        assert result.startswith("edit:")
+        assert result in {f"edit:{s}" for s in step._section_names}
 
 
 class TestFinishStep:
     """Test the Finish step."""
 
     def test_initial_state(self):
-        """FinishStep starts with no launch choice."""
-        wizard = MagicMock()
-        wizard.config = {}
-        wizard.checkpoint = SetupCheckpoint()
+        """FinishStep defaults to terminal launch and is required."""
+        wizard = _make_wizard()
         step = FinishStep(wizard)
-        assert step._launch_choice is None
-
-    def test_handle_action_1_launches_terminal(self):
-        """Pressing '1' sets terminal launch choice."""
-        wizard = MagicMock()
-        wizard.config = {}
-        wizard.checkpoint = SetupCheckpoint()
-        step = FinishStep(wizard)
-        result = step.handle_action("1")
-        assert result == "launch"
+        assert step.required
         assert step._launch_choice == "1"
 
-    def test_handle_action_2_launches_browser(self):
-        """Pressing '2' sets browser launch choice."""
-        wizard = MagicMock()
-        wizard.config = {}
-        wizard.checkpoint = SetupCheckpoint()
+    def test_handle_action_selects_launch(self):
+        """Pressing a number selects the launch choice."""
+        wizard = _make_wizard()
         step = FinishStep(wizard)
-        result = step.handle_action("2")
-        assert result == "launch"
+        step.handle_action("2")
         assert step._launch_choice == "2"
-
-    def test_handle_action_3_launches_both(self):
-        """Pressing '3' sets both launch choice."""
-        wizard = MagicMock()
-        wizard.config = {}
-        wizard.checkpoint = SetupCheckpoint()
-        step = FinishStep(wizard)
-        result = step.handle_action("3")
-        assert result == "launch"
+        step.handle_action("3")
         assert step._launch_choice == "3"
 
-    def test_unknown_action_returns_none(self):
-        """Unknown key returns None."""
-        wizard = MagicMock()
-        wizard.config = {}
-        wizard.checkpoint = SetupCheckpoint()
+    def test_handle_action_confirm_launches(self):
+        """Confirm returns the launch directive."""
+        wizard = _make_wizard()
         step = FinishStep(wizard)
-        assert step.handle_action("up") is None
+        assert step.handle_action("confirm") == "launch"
+
+    def test_on_exit(self):
+        """on_exit returns the launch choice."""
+        wizard = _make_wizard()
+        step = FinishStep(wizard)
+        step._launch_choice = "2"
+        assert step.on_exit() == {"launch_choice": "2"}
 
 
 # =============================================================================
-# UI Helper Tests
+# Renderer Helper Tests
 # =============================================================================
 
 
 class TestIconHelper:
-    """Test the _icon helper function."""
+    """Test the icon helper."""
 
     def test_returns_emoji_for_known_steps(self):
         """Known step names return emoji strings."""
-        assert _icon("language") is not None
-        assert len(_icon("language")) > 0
+        assert icon("welcome") == "◆"
+        assert len(icon("profile")) > 0
 
     def test_fallback_for_unknown(self):
         """Unknown step names return fallback diamond."""
-        assert _icon("nonexistent") == "◇"
+        assert icon("nonexistent") == "◇"
 
     def test_all_icons_have_values(self):
-        """All icons in _ICONS have non-empty values."""
-        for key, value in _ICONS.items():
+        """All icons in STEP_ICONS have non-empty values."""
+        for key, value in STEP_ICONS.items():
             assert value, f"Icon for {key} is empty"
             assert len(value) > 0, f"Icon for {key} is too short"
+
+    def test_every_registry_step_has_icon(self):
+        """Every wizard step name maps to a non-fallback icon."""
+        from aetheros_cli.setup_wizard import _STEP_REGISTRY
+
+        for name, _, _ in _STEP_REGISTRY:
+            assert icon(name) != "◇", f"No icon registered for step {name}"
 
 
 class TestRenderProgress:
     """Test the progress bar rendering."""
 
     def test_returns_panel(self):
-        """_render_progress returns a Panel."""
-        panel = _render_progress(3, 15, "Test Step")
-        assert "Step 3 of 15" in _rich_text(panel)
+        """make_step_progress returns a Panel with step context."""
+        panel = make_step_progress(3, 15, "Test Step")
+        rendered = _rich_text(panel)
+        assert "Step 3/15" in rendered
+        assert "Test Step" in rendered
 
     def test_first_step_shows_properly(self):
         """First step shows Step 1 of N."""
-        panel = _render_progress(1, 15, "Language")
-        assert "Step 1 of 15" in _rich_text(panel)
+        panel = make_step_progress(1, 15, "Language")
+        assert "Step 1/15" in _rich_text(panel)
 
     def test_last_step(self):
         """Last step shows Step N of N."""
-        panel = _render_progress(15, 15, "Finish")
-        assert "Step 15 of 15" in _rich_text(panel)
-
-    def test_without_label(self):
-        """Progress can be rendered without a label."""
-        panel = _render_progress(1, 15)
-        assert "Step 1 of 15" in _rich_text(panel)
+        panel = make_step_progress(15, 15, "Finish")
+        assert "Step 15/15" in _rich_text(panel)
 
 
 class TestRenderNav:
@@ -960,49 +891,48 @@ class TestRenderNav:
 
     def test_shows_back_when_can_back(self):
         """Back button shown when can_back is True."""
-        panel = _render_nav(can_back=True, can_next=False)
+        panel = make_nav_bar(can_back=True, can_next=False)
         assert "Back" in _rich_text(panel)
-
-    def test_hides_back_when_cannot_back(self):
-        """Back button is dimmed when can_back is False."""
-        panel = _render_nav(can_back=False, can_next=False)
-        rendered = _rich_text(panel)
-        # Back should still appear but dimmed
-        assert "Back" in rendered
-
-    def test_shows_next_when_can_next(self):
-        """Next button shown when can_next is True."""
-        panel = _render_nav(can_back=False, can_next=True)
-        assert "Next" in _rich_text(panel)
-
-    def test_shows_skip_when_can_skip(self):
-        """Skip button shown for optional steps."""
-        panel = _render_nav(can_back=False, can_next=False, can_skip=True)
-        assert "Skip" in _rich_text(panel)
 
     def test_hides_skip_when_not_skip(self):
         """Skip button hidden for required steps."""
-        panel = _render_nav(can_back=False, can_next=False, can_skip=False)
+        panel = make_nav_bar(can_back=False, can_next=False, can_skip=False)
         assert "Skip" not in _rich_text(panel)
 
-    def test_shows_save_and_exit(self):
-        """Save & Exit always shown."""
-        panel = _render_nav(can_back=False, can_next=False)
-        assert "Save & Exit" in _rich_text(panel)
+    def test_shows_skip_when_can_skip(self):
+        """Skip button shown for optional steps."""
+        panel = make_nav_bar(can_back=False, can_next=False, can_skip=True)
+        assert "Skip" in _rich_text(panel)
 
-    def test_shows_cancel(self):
-        """Cancel always shown."""
-        panel = _render_nav(can_back=False, can_next=False)
-        assert "Cancel" in _rich_text(panel)
+    def test_shows_next(self):
+        """Next button always shown."""
+        panel = make_nav_bar(can_back=False, can_next=True)
+        assert "Next" in _rich_text(panel)
+
+    def test_shows_save_and_cancel(self):
+        """Save and Cancel always shown."""
+        panel = make_nav_bar(can_back=False, can_next=False)
+        rendered = _rich_text(panel)
+        assert "Save" in rendered
+        assert "Cancel" in rendered
 
 
-class TestRenderSuccessBar:
-    """Test the success indicator bar."""
+class TestRenderSuccessScreen:
+    """Test the success screen rendering."""
 
-    def test_shows_message(self):
-        """Success bar shows the given message."""
-        panel = _render_success_bar("Language set to English")
-        assert "Language set to English" in _rich_text(panel)
+    def test_shows_title_and_message(self):
+        """make_success_screen shows the title and message."""
+        panel = make_success_screen("Done", "Language set to English")
+        rendered = _rich_text(panel)
+        assert "Done" in rendered
+        assert "Language set to English" in rendered
+
+    def test_shows_details(self):
+        """make_success_screen renders optional detail lines."""
+        panel = make_success_screen("Done", "Setup complete", details=["Step 1", "Step 2"])
+        rendered = _rich_text(panel)
+        assert "Step 1" in rendered
+        assert "Step 2" in rendered
 
 
 # =============================================================================
@@ -1013,33 +943,34 @@ class TestRenderSuccessBar:
 class TestAdvancedSetupWizardBuildSteps:
     """Test the wizard's step building."""
 
-    def test_build_steps_creates_all_steps(self):
-        """_build_steps creates all 15 steps from the registry."""
+    def test_build_steps_matches_registry(self):
+        """_build_steps creates one step per registry entry."""
+        from aetheros_cli.setup_wizard import _STEP_REGISTRY
+
         wizard = AdvancedSetupWizard()
         wizard._build_steps()
-        assert len(wizard.steps) == 15
         assert len(wizard.steps) == len(_STEP_REGISTRY)
+        for i, (name, step_cls, required) in enumerate(_STEP_REGISTRY):
+            step = wizard.steps[i]
+            assert step.name == name
+            assert isinstance(step, step_cls)
+            assert step.required == required
 
     def test_build_steps_correct_order(self):
         """Steps are built in registry order."""
+        from aetheros_cli.setup_wizard import _STEP_REGISTRY
+
         wizard = AdvancedSetupWizard()
         wizard._build_steps()
         step_names = [s.name for s in wizard.steps]
-        assert step_names == [
-            "language", "timezone", "user_name", "workspace",
-            "ai_provider", "terminal_backend", "messaging",
-            "gmail", "github", "voice", "memory", "tools",
-            "agent_settings", "review", "finish",
-        ]
+        assert step_names == [r[0] for r in _STEP_REGISTRY]
 
     def test_steps_have_correct_step_numbers(self):
-        """Each step has the correct step_number."""
+        """Each step has a monotonic step_number."""
         wizard = AdvancedSetupWizard()
         wizard._build_steps()
-        for step in wizard.steps:
-            assert step.step_number >= 1
-            assert step.step_number <= 15
-            assert step.total_steps == 15
+        numbers = [step.step_number for step in wizard.steps]
+        assert numbers == list(range(1, len(numbers) + 1))
 
     def test_steps_have_wizard_reference(self):
         """Each step references back to the wizard."""
@@ -1047,20 +978,6 @@ class TestAdvancedSetupWizardBuildSteps:
         wizard._build_steps()
         for step in wizard.steps:
             assert step.wizard is wizard
-
-    def test_get_step_index_finds_steps(self):
-        """_get_step_index returns correct index by name."""
-        wizard = AdvancedSetupWizard()
-        wizard._build_steps()
-        assert wizard._get_step_index("language") == 0
-        assert wizard._get_step_index("review") == 13
-        assert wizard._get_step_index("finish") == 14
-
-    def test_get_step_index_missing(self):
-        """_get_step_index returns -1 for unknown step."""
-        wizard = AdvancedSetupWizard()
-        wizard._build_steps()
-        assert wizard._get_step_index("nonexistent") == -1
 
 
 class TestAdvancedSetupWizardNavigation:
@@ -1090,7 +1007,7 @@ class TestAdvancedSetupWizardNavigation:
         """Skip action returns 'skip'."""
         wizard = AdvancedSetupWizard()
         wizard._build_steps()
-        step = wizard.steps[4]  # AI Provider (optional)
+        step = wizard.steps[4]  # AI Providers (optional)
         assert wizard._process_action(step, "skip") == "skip"
 
     def test_process_action_save_returns_save(self):
@@ -1118,7 +1035,7 @@ class TestAdvancedSetupWizardNavigation:
         """Launch action returns 'launch'."""
         wizard = AdvancedSetupWizard()
         wizard._build_steps()
-        step = wizard.steps[14]  # Finish
+        step = wizard.steps[-1]  # Finish
         assert wizard._process_action(step, "launch") == "launch"
 
     def test_process_action_unknown_returns_none(self):
@@ -1127,6 +1044,27 @@ class TestAdvancedSetupWizardNavigation:
         wizard._build_steps()
         step = wizard.steps[0]
         assert wizard._process_action(step, "unknown") is None
+
+    def test_handle_back_does_not_underflow(self):
+        """handle_back does not move below step 0."""
+        wizard = AdvancedSetupWizard()
+        wizard._build_steps()
+        wizard._current_index = 0
+        wizard._handle_back()
+        assert wizard._current_index == 0
+
+    def test_handle_next_advances_and_completes(self, tmp_path, monkeypatch):
+        """handle_next completes the step and advances the index."""
+        monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
+        wizard = AdvancedSetupWizard()
+        wizard.config = {}
+        wizard.checkpoint = SetupCheckpoint()
+        wizard._build_steps()
+        with patch("aetheros_cli.setup_wizard.save_config") as mock_save:
+            wizard._handle_next(wizard.steps[0])
+        assert wizard._current_index == 1
+        assert wizard.checkpoint.is_completed("welcome")
+        mock_save.assert_called()
 
 
 class TestAdvancedSetupWizardState:
@@ -1154,53 +1092,24 @@ class TestAdvancedSetupWizardState:
 
 
 # =============================================================================
-# Registry Tests
-# =============================================================================
-
-
-class TestStepRegistry:
-    """Test the _STEP_REGISTRY global."""
-
-    def test_15_steps(self):
-        """Registry has exactly 15 steps."""
-        assert len(_STEP_REGISTRY) == 15
-
-    def test_unique_step_numbers(self):
-        """Each step has a unique number."""
-        numbers = [num for _, _, num in _STEP_REGISTRY]
-        assert len(numbers) == len(set(numbers))
-        assert sorted(numbers) == list(range(1, 16))
-
-    def test_unique_names(self):
-        """Each step has a unique name."""
-        names = [name for name, _, _ in _STEP_REGISTRY]
-        assert len(names) == len(set(names))
-
-    def test_first_step_is_language(self):
-        """First step is language."""
-        assert _STEP_REGISTRY[0][0] == "language"
-
-    def test_last_step_is_finish(self):
-        """Last step is finish."""
-        assert _STEP_REGISTRY[-1][0] == "finish"
-
-    def test_required_steps(self):
-        """Required steps cannot be skipped."""
-        required_names = {"language", "timezone", "user_name", "workspace"}
-        for name, step_cls, _ in _STEP_REGISTRY:
-            # Instantiate to check the required flag
-            wizard = MagicMock()
-            step = step_cls(wizard)
-            step.name = name
-            if name in required_names:
-                assert step.required, f"{name} should be required"
-            else:
-                assert not step.required, f"{name} should be optional"
-
-
-# =============================================================================
 # Entry Point Tests
 # =============================================================================
+
+
+class TestRunAdvancedSetupWizard:
+    """Test the run_advanced_setup_wizard entry point."""
+
+    def test_runs_wizard(self, tmp_path, monkeypatch):
+        """run_advanced_setup_wizard backs up config and runs the wizard."""
+        monkeypatch.setenv("AETHEROS_HOME", str(tmp_path))
+        with (
+            patch("aetheros_cli.setup_wizard.backup_config") as mock_backup,
+            patch("aetheros_cli.setup_wizard.AdvancedSetupWizard") as MockWizard,
+        ):
+            run_advanced_setup_wizard(args=None)
+        mock_backup.assert_called_once()
+        MockWizard.assert_called_once()
+        MockWizard.return_value.run.assert_called_once()
 
 
 class TestBackupConfig:
@@ -1212,7 +1121,6 @@ class TestBackupConfig:
         config_path = tmp_path / "config.yaml"
         config_path.write_text("model: test", encoding="utf-8")
         backup_config()
-        # Should create a backup file
         backups = list(tmp_path.glob("config.yaml.bak.*"))
         assert len(backups) == 1
 

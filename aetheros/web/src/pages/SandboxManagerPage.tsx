@@ -141,7 +141,7 @@ export default function SandboxManagerPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Button ghost size="icon" onClick={fetchData} title="Refresh">
+          <Button aria-label="Refresh" ghost size="icon" onClick={fetchData} title="Refresh">
             <RefreshCw className="h-4 w-4" />
           </Button>
           <Button size="sm" onClick={() => setShowCreate(!showCreate)} prefix={<Plus className="h-3.5 w-3.5" />}>
@@ -221,10 +221,10 @@ export default function SandboxManagerPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button ghost size="icon" onClick={() => { setExecTarget(sb.name); setExecCommand(""); setExecOutput(null); }} title="Execute command">
+                  <Button aria-label="Execute command" ghost size="icon" onClick={() => { setExecTarget(sb.name); setExecCommand(""); setExecOutput(null); }} title="Execute command">
                     <Play className="h-3.5 w-3.5" />
                   </Button>
-                  <Button ghost size="icon" onClick={() => setDestroyTarget(sb.name)} title="Destroy">
+                  <Button aria-label="Destroy" ghost size="icon" onClick={() => setDestroyTarget(sb.name)} title="Destroy">
                     <Trash2 className="h-3.5 w-3.5 text-destructive/70 hover:text-destructive" />
                   </Button>
                 </div>

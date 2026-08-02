@@ -21,48 +21,56 @@ const SYSTEM_MONO =
 
 export const DEFAULT_TYPOGRAPHY: DesktopThemeTypography = { fontSans: SYSTEM_SANS, fontMono: SYSTEM_MONO }
 
-const NOUS_BLUE = '#0053FD'
+const AETHEROS_BLUE_LEGACY = '#0053FD'
 const PSYCHE_BLUE = '#1540B1'
 const PSYCHE_WARM = '#FFE6CB'
 
-const nousTint = (pct: number) => `color-mix(in srgb, ${NOUS_BLUE} ${pct}%, #FFFFFF)`
-const nousTintTransparent = (pct: number) => `color-mix(in srgb, ${NOUS_BLUE} ${pct}%, transparent)`
+// AetherOS Brand Colors
+const AETHEROS_BLUE = '#0066FF'
+const AETHEROS_CYAN = '#00D4FF'
+const AETHEROS_PURPLE = '#9933FF'
+const AETHEROS_BG_DARK = '#060816'
+const AETHEROS_BG_MID = '#0B1020'
+const AETHEROS_BG_LIGHT = '#121826'
+
+const aetherosTint = (pct: number) => `color-mix(in srgb, ${AETHEROS_BLUE_LEGACY} ${pct}%, #FFFFFF)`
+const aetherosTintTransparent = (pct: number) => `color-mix(in srgb, ${AETHEROS_BLUE_LEGACY} ${pct}%, transparent)`
 
 /**
- * Nous — canonical Aetheros desktop identity. The palette keeps the current
+ * AetherOS — canonical Aetheros desktop identity. The palette keeps the current
  * glass geometry neutral, then lets the old bb/gui blue and psyche cream
  * return as accent seeds.
  */
-export const nousTheme: DesktopTheme = {
-  name: 'nous',
-  label: 'Nous',
-  description: 'Glass neutrals with Nous blue accents',
+export const defaultDesktopTheme: DesktopTheme = {
+  name: 'aetheros',
+  label: 'AetherOS',
+  description: 'Glass neutrals with AetherOS blue accents',
   colors: {
     background: '#F8FAFF',
     foreground: '#17171A',
     card: '#FFFFFF',
     cardForeground: '#17171A',
-    muted: nousTint(5),
+    muted: aetherosTint(5),
     mutedForeground: '#666678',
     popover: '#FFFFFF',
     popoverForeground: '#17171A',
-    primary: NOUS_BLUE,
+    primary: AETHEROS_BLUE_LEGACY,
     primaryForeground: '#FCFCFC',
-    secondary: nousTint(7),
+    secondary: aetherosTint(7),
     secondaryForeground: '#242432',
-    accent: nousTint(10),
+    accent: aetherosTint(10),
     accentForeground: '#202030',
-    border: nousTintTransparent(22),
-    input: nousTintTransparent(30),
-    ring: NOUS_BLUE,
-    midground: NOUS_BLUE,
-    composerRing: NOUS_BLUE,
+    border: aetherosTintTransparent(22),
+    input: aetherosTintTransparent(30),
+    ring: AETHEROS_BLUE_LEGACY,
+    midground: AETHEROS_BLUE_LEGACY,
+    composerRing: AETHEROS_BLUE_LEGACY,
     destructive: '#C72E4D',
     destructiveForeground: '#FFFFFF',
     sidebarBackground: '#F3F7FF',
-    sidebarBorder: nousTintTransparent(18),
-    userBubble: nousTint(6),
-    userBubbleBorder: nousTintTransparent(24)
+    sidebarBorder: aetherosTintTransparent(18),
+    userBubble: aetherosTint(6),
+    userBubbleBorder: aetherosTintTransparent(24)
   },
   darkColors: {
     background: '#0D2F86',
@@ -82,7 +90,7 @@ export const nousTheme: DesktopTheme = {
     border: '#3158AD',
     input: '#0B2566',
     ring: PSYCHE_WARM,
-    midground: NOUS_BLUE,
+    midground: AETHEROS_BLUE_LEGACY,
     composerRing: PSYCHE_WARM,
     destructive: '#C0473A',
     destructiveForeground: '#FEF2F2',
@@ -278,16 +286,202 @@ export const slateTheme: DesktopTheme = {
   }
 }
 
+/**
+ * AetherOS — Premium AI Operating System theme.
+ * Dark-first design with Blue → Cyan → Purple gradient accents.
+ * Glassmorphism with soft blur, 16-24px rounded corners.
+ */
+export const aetherosTheme: DesktopTheme = {
+  name: 'aetheros',
+  label: 'AetherOS',
+  description: 'Premium AI Operating System — dark-first with blue/cyan/purple gradients',
+  colors: {
+    // Core surfaces
+    background: AETHEROS_BG_DARK,
+    foreground: '#E8ECF4',
+    card: AETHEROS_BG_MID,
+    cardForeground: '#E8ECF4',
+    muted: AETHEROS_BG_LIGHT,
+    mutedForeground: '#8B95A8',
+    popover: AETHEROS_BG_LIGHT,
+    popoverForeground: '#E8ECF4',
+    
+    // Brand accent colors
+    primary: AETHEROS_BLUE,
+    primaryForeground: '#FFFFFF',
+    secondary: AETHEROS_CYAN,
+    secondaryForeground: AETHEROS_BG_DARK,
+    accent: AETHEROS_PURPLE,
+    accentForeground: '#FFFFFF',
+    
+    // Borders and inputs
+    border: 'rgba(255, 255, 255, 0.08)',
+    input: 'rgba(255, 255, 255, 0.06)',
+    ring: AETHEROS_CYAN,
+    
+    // Midground and composer
+    midground: AETHEROS_BLUE,
+    composerRing: AETHEROS_CYAN,
+    
+    // Destructive
+    destructive: '#FF4D6A',
+    destructiveForeground: '#FFFFFF',
+    
+    // Sidebar
+    sidebarBackground: '#080C18',
+    sidebarBorder: 'rgba(255, 255, 255, 0.06)',
+    
+    // User bubble
+    userBubble: 'rgba(0, 102, 255, 0.12)',
+    userBubbleBorder: 'rgba(0, 212, 255, 0.2)'
+  },
+  darkColors: {
+    // Core surfaces - dark mode
+    background: AETHEROS_BG_DARK,
+    foreground: '#E8ECF4',
+    card: AETHEROS_BG_MID,
+    cardForeground: '#E8ECF4',
+    muted: AETHEROS_BG_LIGHT,
+    mutedForeground: '#8B95A8',
+    popover: AETHEROS_BG_LIGHT,
+    popoverForeground: '#E8ECF4',
+    
+    // Brand accent colors - dark mode
+    primary: AETHEROS_CYAN,
+    primaryForeground: AETHEROS_BG_DARK,
+    secondary: AETHEROS_BLUE,
+    secondaryForeground: '#FFFFFF',
+    accent: AETHEROS_PURPLE,
+    accentForeground: '#FFFFFF',
+    
+    // Borders and inputs - dark mode
+    border: 'rgba(255, 255, 255, 0.08)',
+    input: 'rgba(255, 255, 255, 0.06)',
+    ring: AETHEROS_CYAN,
+    
+    // Midground and composer - dark mode
+    midground: AETHEROS_CYAN,
+    composerRing: AETHEROS_CYAN,
+    
+    // Destructive - dark mode
+    destructive: '#FF4D6A',
+    destructiveForeground: '#FFFFFF',
+    
+    // Sidebar - dark mode
+    sidebarBackground: '#050810',
+    sidebarBorder: 'rgba(255, 255, 255, 0.06)',
+    
+    // User bubble - dark mode
+    userBubble: 'rgba(0, 212, 255, 0.08)',
+    userBubbleBorder: 'rgba(153, 51, 255, 0.2)'
+  },
+  typography: {
+    fontSans: `"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif, ${EMOJI_FALLBACK}`,
+    fontMono: `"JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace, ${EMOJI_FALLBACK}`,
+    fontDisplay: `"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif`,
+    fontUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap'
+  }
+}
+
+/**
+ * High-contrast theme for accessibility. Pure black background with bright
+ * white text and vivid accent colors for maximum readability. Meets WCAG AAA
+ * contrast requirements.
+ */
+export const highContrastTheme: DesktopTheme = {
+  name: 'high-contrast',
+  label: 'High Contrast',
+  description: 'Maximum contrast for accessibility — WCAG AAA compliant',
+  colors: {
+    background: '#000000',
+    foreground: '#FFFFFF',
+    card: '#0A0A0A',
+    cardForeground: '#FFFFFF',
+    popover: '#0A0A0A',
+    popoverForeground: '#FFFFFF',
+    primary: '#64C8FF',
+    primaryForeground: '#000000',
+    secondary: '#1A1A1A',
+    secondaryForeground: '#FFFFFF',
+    muted: '#1A1A1A',
+    mutedForeground: '#B0B0B0',
+    accent: '#64C8FF',
+    accentForeground: '#000000',
+    destructive: '#FF6B6B',
+    destructiveForeground: '#000000',
+    border: '#333333',
+    input: '#333333',
+    ring: '#64C8FF',
+    success: '#69DB7C',
+    warning: '#FFD43B',
+    info: '#64C8FF',
+    sidebarBackground: '#000000',
+    sidebarBorder: '#333333',
+    sidebarForeground: '#FFFFFF',
+    sidebarAccent: '#64C8FF',
+    sidebarAccentForeground: '#000000',
+    sidebarMuted: '#1A1A1A',
+    sidebarMutedForeground: '#B0B0B0',
+    sidebarPrimary: '#64C8FF',
+    sidebarPrimaryForeground: '#000000',
+    sidebarDestructive: '#FF6B6B',
+    sidebarDestructiveForeground: '#000000',
+    sidebarRing: '#64C8FF',
+    userBubble: 'rgba(100, 200, 255, 0.15)',
+    userBubbleBorder: 'rgba(100, 200, 255, 0.3)'
+  },
+  darkColors: {
+    background: '#000000',
+    foreground: '#FFFFFF',
+    card: '#0A0A0A',
+    cardForeground: '#FFFFFF',
+    popover: '#0A0A0A',
+    popoverForeground: '#FFFFFF',
+    primary: '#64C8FF',
+    primaryForeground: '#000000',
+    secondary: '#1A1A1A',
+    secondaryForeground: '#FFFFFF',
+    muted: '#1A1A1A',
+    mutedForeground: '#B0B0B0',
+    accent: '#64C8FF',
+    accentForeground: '#000000',
+    destructive: '#FF6B6B',
+    destructiveForeground: '#000000',
+    border: '#333333',
+    input: '#333333',
+    ring: '#64C8FF',
+    success: '#69DB7C',
+    warning: '#FFD43B',
+    info: '#64C8FF',
+    sidebarBackground: '#000000',
+    sidebarBorder: '#333333',
+    sidebarForeground: '#FFFFFF',
+    sidebarAccent: '#64C8FF',
+    sidebarAccentForeground: '#000000',
+    sidebarMuted: '#1A1A1A',
+    sidebarMutedForeground: '#B0B0B0',
+    sidebarPrimary: '#64C8FF',
+    sidebarPrimaryForeground: '#000000',
+    sidebarDestructive: '#FF6B6B',
+    sidebarDestructiveForeground: '#000000',
+    sidebarRing: '#64C8FF',
+    userBubble: 'rgba(100, 200, 255, 0.15)',
+    userBubbleBorder: 'rgba(100, 200, 255, 0.3)'
+  },
+  typography: DEFAULT_TYPOGRAPHY
+}
+
 export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
-  nous: nousTheme,
+  aetheros: aetherosTheme,
   midnight: midnightTheme,
   ember: emberTheme,
   mono: monoTheme,
   cyberpunk: cyberpunkTheme,
-  slate: slateTheme
+  slate: slateTheme,
+  'high-contrast': highContrastTheme
 }
 
 export const BUILTIN_THEME_LIST = Object.values(BUILTIN_THEMES)
 
 /** Skin used when nothing is persisted or the persisted name is retired. */
-export const DEFAULT_SKIN_NAME = 'nous'
+export const DEFAULT_SKIN_NAME = 'aetheros'

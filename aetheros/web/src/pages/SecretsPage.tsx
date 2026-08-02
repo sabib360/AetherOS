@@ -142,7 +142,7 @@ export default function SecretsPage() {
           <Badge tone="secondary" className="text-xs">{secrets.length} stored</Badge>
         </div>
         <div className="flex items-center gap-2">
-          <Button ghost size="icon" onClick={fetchSecrets} title="Refresh">
+          <Button aria-label="Refresh" ghost size="icon" onClick={fetchSecrets} title="Refresh">
             <RefreshCw className="h-4 w-4" />
           </Button>
           <Button size="sm" onClick={() => setShowForm(!showForm)} prefix={<Plus className="h-3.5 w-3.5" />}>
@@ -217,19 +217,19 @@ export default function SecretsPage() {
               {revealed[secret.name] ? (
                 <>
                   <code className="text-xs font-mono bg-muted px-2 py-1 max-w-[120px] truncate">{revealed[secret.name]}</code>
-                  <Button ghost size="icon" onClick={() => handleCopy(secret.name)} title="Copy">
+                  <Button aria-label="Copy" ghost size="icon" onClick={() => handleCopy(secret.name)} title="Copy">
                     {copiedId === secret.name ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                   </Button>
-                  <Button ghost size="icon" onClick={() => setRevealed((prev) => { const n = { ...prev }; delete n[secret.name]; return n; })} title="Hide">
+                  <Button aria-label="Hide" ghost size="icon" onClick={() => setRevealed((prev) => { const n = { ...prev }; delete n[secret.name]; return n; })} title="Hide">
                     <EyeOff className="h-3.5 w-3.5" />
                   </Button>
                 </>
               ) : (
-                <Button ghost size="icon" onClick={() => handleReveal(secret.name)} title="Reveal">
+                <Button aria-label="Reveal" ghost size="icon" onClick={() => handleReveal(secret.name)} title="Reveal">
                   <Eye className="h-3.5 w-3.5" />
                 </Button>
               )}
-              <Button ghost size="icon" onClick={() => handleDelete(secret.name)} title="Delete">
+              <Button aria-label="Delete" ghost size="icon" onClick={() => handleDelete(secret.name)} title="Delete">
                 <Trash2 className="h-3.5 w-3.5 text-destructive/70 hover:text-destructive" />
               </Button>
             </div>

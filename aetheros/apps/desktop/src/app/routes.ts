@@ -43,6 +43,19 @@ export const REMOTE_AGENT_DASHBOARD_ROUTE = '/remote-agent-dashboard'
 export const SECURITY_CENTER_ROUTE = '/security'
 export const MULTIMODAL_ROUTE = '/settings/multimodal'
 export const TASK_ORCHESTRATOR_ROUTE = '/task-orchestrator'
+export const VOICE_ASSISTANT_ROUTE = '/voice-assistant'
+export const SCREEN_UNDERSTANDING_ROUTE = '/screen-understanding'
+export const FILE_UNDERSTANDING_ROUTE = '/file-understanding'
+export const ACCESSIBILITY_ROUTE = '/settings/accessibility'
+export const PRIVACY_ROUTE = '/privacy'
+export const RESOURCE_MANAGER_ROUTE = '/resource-manager'
+export const DIAGNOSTICS_ROUTE = '/diagnostics'
+export const SERVICE_MANAGER_ROUTE = '/service-manager'
+export const SANDBOX_ROUTE = '/sandbox'
+export const WORKSPACE_MANAGER_ROUTE = '/workspace-manager'
+export const AI_ACTIONS_ROUTE = '/ai-actions'
+export const DASHBOARD_ROUTE = '/dashboard'
+export const JARVIS_MODE_ROUTE = '/jarvis'
 
 export type AppView =
   | 'agents'
@@ -89,6 +102,19 @@ export type AppView =
   | 'remote-agent-dashboard'
   | 'security-center'
   | 'task-orchestrator'
+  | 'voice-assistant'
+  | 'screen-understanding'
+  | 'file-understanding'
+  | 'accessibility'
+  | 'privacy'
+  | 'resource-manager'
+  | 'diagnostics'
+  | 'service-manager'
+  | 'sandbox'
+  | 'workspace-manager'
+  | 'ai-actions'
+  | 'dashboard'
+  | 'jarvis-mode'
 
 export type AppRouteId =
   | 'agents'
@@ -135,6 +161,19 @@ export type AppRouteId =
   | 'remote-agent-dashboard'
   | 'security-center'
   | 'task-orchestrator'
+  | 'voice-assistant'
+  | 'screen-understanding'
+  | 'file-understanding'
+  | 'accessibility'
+  | 'privacy'
+  | 'resource-manager'
+  | 'diagnostics'
+  | 'service-manager'
+  | 'sandbox'
+  | 'workspace-manager'
+  | 'ai-actions'
+  | 'dashboard'
+  | 'jarvis-mode'
 
 export interface AppRoute {
   id: AppRouteId
@@ -186,7 +225,20 @@ export const APP_ROUTES = [
   { id: 'remote-agent-dashboard', path: REMOTE_AGENT_DASHBOARD_ROUTE, view: 'remote-agent-dashboard' },
   { id: 'settings-multimodal', path: MULTIMODAL_ROUTE, view: 'settings-multimodal' },
   { id: 'security-center', path: SECURITY_CENTER_ROUTE, view: 'security-center' },
-  { id: 'task-orchestrator', path: TASK_ORCHESTRATOR_ROUTE, view: 'task-orchestrator' }
+  { id: 'task-orchestrator', path: TASK_ORCHESTRATOR_ROUTE, view: 'task-orchestrator' },
+  { id: 'voice-assistant', path: VOICE_ASSISTANT_ROUTE, view: 'voice-assistant' },
+  { id: 'screen-understanding', path: SCREEN_UNDERSTANDING_ROUTE, view: 'screen-understanding' },
+  { id: 'file-understanding', path: FILE_UNDERSTANDING_ROUTE, view: 'file-understanding' },
+  { id: 'accessibility', path: ACCESSIBILITY_ROUTE, view: 'accessibility' },
+  { id: 'privacy', path: PRIVACY_ROUTE, view: 'privacy' },
+  { id: 'resource-manager', path: RESOURCE_MANAGER_ROUTE, view: 'resource-manager' },
+  { id: 'diagnostics', path: DIAGNOSTICS_ROUTE, view: 'diagnostics' },
+  { id: 'service-manager', path: SERVICE_MANAGER_ROUTE, view: 'service-manager' },
+  { id: 'sandbox', path: SANDBOX_ROUTE, view: 'sandbox' },
+  { id: 'workspace-manager', path: WORKSPACE_MANAGER_ROUTE, view: 'workspace-manager' },
+  { id: 'ai-actions', path: AI_ACTIONS_ROUTE, view: 'ai-actions' },
+  { id: 'dashboard', path: DASHBOARD_ROUTE, view: 'dashboard' },
+  { id: 'jarvis-mode', path: JARVIS_MODE_ROUTE, view: 'jarvis-mode' }
 ] as const satisfies readonly AppRoute[]
 
 const APP_VIEW_BY_PATH = new Map<string, AppView>(APP_ROUTES.map(route => [route.path, route.view]))

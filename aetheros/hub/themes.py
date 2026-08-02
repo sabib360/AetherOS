@@ -86,7 +86,7 @@ class ThemeManager:
                      "version": info.get("version", "1.0.0"),
                      "description": info.get("description", ""),
                      "author": info.get("author", "Aetheros")}
-        with open(theme_dir / "manifest.json", "w") as f:
+        with open(theme_dir / "manifest.json", "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
         self.store.install_item(theme_id, info["name"], "themes",
                                 info.get("version", "1.0.0"),

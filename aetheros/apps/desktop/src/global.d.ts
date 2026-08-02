@@ -84,6 +84,7 @@ declare global {
       onBackendExit: (callback: (payload: BackendExit) => void) => () => void
       onPowerResume?: (callback: () => void) => () => void
       onBootProgress: (callback: (payload: DesktopBootProgress) => void) => () => void
+      focusMainWindow: () => Promise<{ ok: boolean; error?: string }>
       platform?: string
       getSystemStats?: () => Promise<{
         cpu: number
@@ -100,12 +101,7 @@ declare global {
       }>
       restartBackend?: () => Promise<void>
       getServiceLogs?: (serviceId: string) => Promise<string[]>
-      getBootstrapState: () => Promise<DesktopBootstrapState>
-      resetBootstrap: () => Promise<{ ok: boolean }>
-      repairBootstrap: () => Promise<{ ok: boolean }>
-      cancelBootstrap: () => Promise<{ ok: boolean; cancelled: boolean }>
-      onBootstrapEvent: (callback: (payload: DesktopBootstrapEvent) => void) => () => void
-      getVersion: () => Promise<DesktopVersionInfo>
+getVersion: () => Promise<DesktopVersionInfo>
       updates: {
         check: () => Promise<DesktopUpdateStatus>
         apply: (opts?: DesktopUpdateApplyOptions) => Promise<DesktopUpdateApplyResult>
@@ -167,7 +163,7 @@ export interface DesktopVersionInfo {
   electronVersion: string
   nodeVersion: string
   platform: string
-  hermesRoot: string
+  aetherosRoot: string
 }
 
 export type DesktopUninstallMode = 'full' | 'gui' | 'lite'
@@ -231,7 +227,7 @@ export interface DesktopUpdateApplyResult {
    *  `hermes update` themselves. `command` is the exact line to run. */
   manual?: boolean
   command?: string
-  hermesRoot?: string
+  aetherosRoot?: string
 }
 
 export type DesktopUpdateStage = 'idle' | 'prepare' | 'fetch' | 'pull' | 'pydeps' | 'restart' | 'manual' | 'error'
@@ -345,66 +341,6 @@ export interface DesktopBootProgress {
   running: boolean
   timestamp: number
 }
-
-// First-launch install ("bootstrap") event types -- emitted by
-// electron/bootstrap-runner.cjs and observed by the renderer install overlay.
-// Mirrors the event shapes emitted by runBootstrap()'s onEvent callback.
-
-export interface DesktopBootstrapStageDescriptor {
-  name: string
-  title?: string
-  category?: string
-  needs_user_input?: boolean
-}
-
-export type DesktopBootstrapStageState = 'pending' | 'running' | 'succeeded' | 'skipped' | 'failed'
-
-export interface DesktopBootstrapStageResult {
-  state: DesktopBootstrapStageState
-  durationMs: number | null
-  startedAt: number | null
-  json: { ok: boolean; skipped?: boolean; reason?: string | null; stage: string } | null
-  error: string | null
-}
-
-export interface DesktopBootstrapUnsupportedPlatform {
-  platform: string
-  activeRoot: string
-  installCommand: string
-  docsUrl: string
-}
-
-export interface DesktopBootstrapState {
-  active: boolean
-  manifest: { type: 'manifest'; stages: DesktopBootstrapStageDescriptor[]; protocolVersion: number | null } | null
-  stages: Record<string, DesktopBootstrapStageResult>
-  error: string | null
-  log: Array<{ ts: number; stage: string | null; line: string; stream?: 'stdout' | 'stderr' }>
-  startedAt: number | null
-  completedAt: number | null
-  unsupportedPlatform: DesktopBootstrapUnsupportedPlatform | null
-}
-
-export type DesktopBootstrapEvent =
-  | { type: 'manifest'; stages: DesktopBootstrapStageDescriptor[]; protocolVersion: number | null }
-  | {
-      type: 'stage'
-      name: string
-      state: DesktopBootstrapStageState
-      durationMs?: number
-      json?: DesktopBootstrapStageResult['json']
-      error?: string | null
-    }
-  | { type: 'log'; stage?: string | null; line: string; stream?: 'stdout' | 'stderr' }
-  | { type: 'complete'; marker: Record<string, unknown> }
-  | { type: 'failed'; stage?: string | null; error: string }
-  | {
-      type: 'unsupported-platform'
-      platform: string
-      activeRoot: string
-      installCommand: string
-      docsUrl: string
-    }
 
 export interface AetherosApiRequest {
   path: string

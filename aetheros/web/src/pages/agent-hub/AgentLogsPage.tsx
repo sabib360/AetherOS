@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, X, RefreshCw, Trash2, Filter, Clock, Bug, AlertTriangle, Info, AlertCircle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
-import { Switch } from "@nous-research/ui/ui/components/switch";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Label } from "@aetheros/ui/ui/components/label";
+import { Select, SelectOption } from "@aetheros/ui/ui/components/select";
+import { Switch } from "@aetheros/ui/ui/components/switch";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { useI18n } from "@/i18n";
 import { useAgentStore } from "@/store/agent-store";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { AgentLogEntry, Agent } from "@/lib/api";
 
@@ -188,10 +188,10 @@ export default function AgentLogsPage() {
           )}
         </div>
 
-        <Button ghost size="icon" onClick={load} title="Refresh">
+        <Button aria-label="Refresh" ghost size="icon" onClick={load} title="Refresh">
           <RefreshCw className="h-4 w-4" />
         </Button>
-        <Button ghost size="icon" onClick={handleClear} title="Clear logs">
+        <Button aria-label="Clear logs" ghost size="icon" onClick={handleClear} title="Clear logs">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>

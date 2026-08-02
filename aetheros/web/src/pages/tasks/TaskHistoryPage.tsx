@@ -4,11 +4,11 @@ import {
   Clock, CheckCircle2, XCircle, Ban, AlertTriangle, Search,
   ArrowUpDown, FileText,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
 import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { useTaskStore } from "@/store/task-store";

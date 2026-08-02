@@ -1,0 +1,133 @@
+name: Desktop Build
+
+on:
+  push:
+    branches: [main, 'release/*', 'beta/*']
+    paths: ['apps/desktop/**', '.github/workflows/desktop-*']
+  pull_request:
+    branches: [main]
+    paths: ['apps/desktop/**']
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Build type
+        required: true
+        default: beta
+        type: choice
+        options: [debug, beta, release, nightly, enterprise]
+      platform:
+        description: Target platform
+        required: true
+        default: all
+        type: choice
+        options: [all, windows, macos, linux]
+
+concurrency:
+  group: desktop-build-${{ github.ref }}-${{ github.event.inputs.platform || 'all' }}
+  cancel-in-progress: true
+
+env:
+  ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
+  HERMES_DESKTOP_BUILD_SOURCE: ci
+  NODE_OPTIONS: --max-old-space-size=16384
+
+jobs:
+  lint:
+    name: Lint & TypeCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: 'npm', cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+        working-directory: aetheros
+      - run: npm run lint
+        working-directory: aetheros/apps/desktop
+      - run: npm run typecheck
+        working-directory: aetheros/apps/desktop
+
+  test:
+    name: Test
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: 'npm', cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+        working-directory: aetheros
+      - run: npm run test:ui
+        working-directory: aetheros/apps/desktop
+      - run: node --test electron/*.test.cjs
+        working-directory: aetheros/apps/desktop
+
+  build:
+    name: Build ${{ matrix.os }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+            arch: x64
+          - os: macos-13
+            target: mac
+            arch: x64
+          - os: macos-14
+            target: mac
+            arch: arm64
+          - os: windows-latest
+            target: win
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: 'npm', cache-dependency-path: '**/package-lock.json' }
+
+      - name: Install system deps (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - run: npm ci
+        working-directory: aetheros
+
+      - name: Build renderer
+        run: npm run build
+        working-directory: aetheros/apps/desktop
+
+      - name: Package (${{ matrix.target }})
+        run: npm run dist:${{ matrix.target }}
+        working-directory: aetheros/apps/desktop
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_NOTARY_PROFILE: ${{ secrets.APPLE_NOTARY_PROFILE }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_PASSWORD }}
+          GPG_SIGN_KEY: ${{ secrets.GPG_SIGN_KEY }}
+          GPG_SIGN_PASSPHRASE: ${{ secrets.GPG_SIGN_PASSPHRASE }}
+
+      - name: Validate package
+        run: node scripts/test-desktop.mjs --skip-build
+        working-directory: aetheros/apps/desktop
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aetheros-${{ matrix.os }}-${{ matrix.arch }}
+          path: aetheros/apps/desktop/release/*
+          retention-days: 14
+          if-no-files-found: error

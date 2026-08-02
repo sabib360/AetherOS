@@ -18,13 +18,13 @@ type BusyAction = 'local' | 'repair' | 'retry' | 'signin' | null
 
 // A remote gateway whose access cookie has lapsed (e.g. the dashboard
 // restarted on the remote box) boots into this overlay with a reauth-shaped
-// error. The local-recovery buttons (Retry resets the local bootstrap latch;
+// error. The local-recovery buttons (Retry reloads the window;
 // Repair re-runs the installer) are no-ops for that case — the only fix is to
 // re-establish the remote session. The detection + copy helpers live in
 // ./boot-failure-reauth so they're unit-testable without a React render.
 
 // Recovery surface for a hard boot failure (gateway never came up, backend
-// exited during startup, bootstrap latched, …). Without this the app shell
+// exits during startup, hard boot failure (gateway offline, backend crashed), …). Without this the app shell
 // renders dead — "gateway offline", no composer, only a toast — with no way
 // to retry, repair the install, switch the gateway, or find the logs.
 export function BootFailureOverlay() {
@@ -112,13 +112,6 @@ export function BootFailureOverlay() {
 
   const retry = async () => {
     setBusy('retry')
-    await window.aetherosDesktop?.resetBootstrap().catch(() => undefined)
-    window.location.reload()
-  }
-
-  const repair = async () => {
-    setBusy('repair')
-    await window.aetherosDesktop?.repairBootstrap().catch(() => undefined)
     window.location.reload()
   }
 
@@ -174,7 +167,7 @@ export function BootFailureOverlay() {
 
   return (
     <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-(--ui-chat-surface-background) p-6">
-      <div className="w-full max-w-[40rem] overflow-hidden rounded-xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous">
+      <div className="w-full max-w-[40rem] overflow-hidden rounded-xl border border-border bg-(--ui-chat-bubble-background) shadow-md">
         <div className="flex items-start gap-3 px-5 py-4">
           <ErrorIcon className="mt-0.5" size="1.25rem" />
           <div>
@@ -205,12 +198,6 @@ export function BootFailureOverlay() {
                   {copy.retry}
                 </Button>
               )}
-              {!remoteReauth ? (
-                <Button disabled={Boolean(busy)} onClick={() => void repair()} variant="secondary">
-                  {busy === 'repair' ? <Loader2 className="animate-spin" /> : <Wrench />}
-                  {copy.repairInstall}
-                </Button>
-              ) : null}
               <Button disabled={Boolean(busy)} onClick={() => void switchToLocalGateway()} variant="secondary">
                 {busy === 'local' ? <Loader2 className="animate-spin" /> : null}
                 {copy.useLocalGateway}
@@ -221,7 +208,7 @@ export function BootFailureOverlay() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {remoteReauth ? copy.remoteSignInHint : copy.repairHint}
+{remoteReauth ? copy.remoteSignInHint : copy.retryHint}
             </p>
           </div>
 

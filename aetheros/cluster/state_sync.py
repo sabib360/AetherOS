@@ -378,11 +378,19 @@ class StateSynchronizer:
     def flush(self) -> List[StateSnapshot]:
         """Flush all pending snapshots for propagation.
 
-        Returns the list of pending snapshots.
+        Dispatches pending snapshots to registered sync handlers and
+        returns the list of pending snapshots.
         """
         with self._lock:
             snapshots = list(self._pending_snapshots)
             self._pending_snapshots.clear()
+
+        for handler in self._sync_handlers:
+            try:
+                handler(snapshots)
+            except Exception as exc:
+                logger.warning("StateSync: handler failed during flush: %s", exc)
+
         return snapshots
 
     def _flush_pending(self) -> None:

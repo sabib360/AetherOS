@@ -8,9 +8,9 @@ Usage::
 
     python -m acp_adapter.entry
     # or
-    hermes acp
+    aetheros acp
     # or
-    hermes-acp
+    aetheros-acp
 """
 
 # IMPORTANT: aetheros_bootstrap must be the very first import — UTF-8 stdio
@@ -185,7 +185,7 @@ def _run_setup_browser(assume_yes: bool = False) -> int:
     """Bootstrap agent-browser + Chromium.
 
     Routes through dep_ensure -> install.{sh,ps1} --ensure, sharing code
-    with ``hermes postinstall`` and the runtime lazy installer.
+    with ``aetheros postinstall`` and the runtime lazy installer.
 
     Returns 0 on success, 1 on failure.
     """

@@ -1,4 +1,4 @@
-"""``hermes verify`` subcommand parser.
+"""``aetheros verify`` subcommand parser.
 
 Verify the integrity and security of plugins, code, dependencies, and configurations.
 Integrates with aetheros_security for signature verification and security scanning.

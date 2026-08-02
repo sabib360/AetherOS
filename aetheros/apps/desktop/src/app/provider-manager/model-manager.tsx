@@ -165,7 +165,7 @@ export function ModelManager() {
             <SelectItem value="latency">Latency</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="ghost" size="icon" onClick={toggleSortAsc} className="shrink-0">
+        <Button aria-label="Toggle sort order" variant="ghost" size="icon" onClick={toggleSortAsc} className="shrink-0">
           <svg className={cn('h-4 w-4 transition-transform', !state.sortAsc && 'rotate-180')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M8 3v12M12 3l-4 4M8 7l-4-4M16 21V9M16 17l-4 4M20 17l-4-4" />
           </svg>

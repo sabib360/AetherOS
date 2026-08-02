@@ -26,17 +26,12 @@ class MCPCallToolNode(BaseNode):
         tool = node.config.get("tool", "")
         args = node.config.get("args", {})
         try:
-            from tools.hermes_mcp_tool import mcp_call_tool
-            result = mcp_call_tool(server_name=server, tool_name=tool, arguments=args)
+            from tools.mcp_tool import call_tool
+            result = call_tool(server_name=server, tool_name=tool, arguments=args)
             return NodeResult(success=True, output=result,
                               logs=[{"message": f"MCP call: {server}/{tool}"}])
         except ImportError:
-            try:
-                from tools.toolhouse_mcp_tool import mcp_call_tool
-                result = mcp_call_tool(server_name=server, tool_name=tool, arguments=args)
-                return NodeResult(success=True, output=result)
-            except ImportError:
-                pass
+            pass
         except Exception as e:
             return NodeResult(success=False, output={"error": str(e)}, error=str(e))
         return NodeResult(success=False, output={"error": "MCP not available"})
@@ -55,8 +50,8 @@ class MCPReadResourceNode(BaseNode):
         server = node.config.get("server", "")
         resource = node.config.get("resource", "")
         try:
-            from tools.hermes_mcp_tool import mcp_read_resource
-            result = mcp_read_resource(server_name=server, resource_uri=resource)
+            from tools.mcp_tool import read_resource
+            result = read_resource(server_name=server, resource_uri=resource)
             return NodeResult(success=True, output=result,
                               logs=[{"message": f"MCP read: {server}/{resource}"}])
         except Exception as e:

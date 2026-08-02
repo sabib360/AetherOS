@@ -40,7 +40,7 @@ def _parse_reset_seconds(headers: Optional[Mapping[str, str]]) -> Optional[float
     """Extract the best available reset-time estimate from response headers.
 
     Priority:
-      1. x-ratelimit-reset-requests-1h  (hourly RPH window — most useful)
+      1. x-ratelimit-reset-requests-1h  (hourly RPH window â€” most useful)
       2. x-ratelimit-reset-requests     (per-minute RPM window)
       3. retry-after                     (generic HTTP header)
 
@@ -150,7 +150,7 @@ def nous_rate_limit_remaining() -> Optional[float]:
         remaining = reset_at - time.time()
         if remaining > 0:
             return remaining
-        # Expired — clean up
+        # Expired â€” clean up
         try:
             os.unlink(path)
         except OSError:
@@ -200,10 +200,10 @@ def is_genuine_nous_rate_limit(
     MiMo, Aetheros, ...) behind one endpoint.  A 429 can mean either:
 
       (a) The caller's own RPM / RPH / TPM / TPH bucket on Nous is
-          exhausted — a genuine rate limit that will last until the
+          exhausted â€” a genuine rate limit that will last until the
           bucket resets.
       (b) The upstream provider is out of capacity for a specific model
-          — transient, clears in seconds, and has nothing to do with
+          â€” transient, clears in seconds, and has nothing to do with
           the caller's quota on Nous.
 
     Tripping the cross-session breaker on (b) blocks ALL Nous requests

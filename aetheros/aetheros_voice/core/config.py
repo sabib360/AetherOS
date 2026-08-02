@@ -88,7 +88,7 @@ class VoiceConfigManager:
     def _load(self):
         if self._config_path.exists():
             try:
-                with open(self._config_path) as f:
+                with open(self._config_path, encoding="utf-8") as f:
                     raw = json.loads(f.read())
                 for key, val in raw.items():
                     if hasattr(self._config, key):

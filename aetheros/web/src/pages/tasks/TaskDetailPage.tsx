@@ -5,12 +5,12 @@ import {
   Clock, AlertTriangle, CheckCircle2, Bot, GitBranch,
   Layers, ListChecks, FileText,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@nous-research/ui/ui/components/tabs";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@aetheros/ui/ui/components/tabs";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { useTaskStore } from "@/store/task-store";
@@ -97,7 +97,7 @@ export default function TaskDetailPage() {
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/tasks")}>
+        <Button aria-label="Go back" variant="ghost" size="icon" onClick={() => navigate("/tasks")}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="flex-1">

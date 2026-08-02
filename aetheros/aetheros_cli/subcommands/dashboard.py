@@ -1,4 +1,4 @@
-"""``hermes dashboard`` subcommand parser.
+"""``aetheros dashboard`` subcommand parser.
 
 Extracted verbatim from ``aetheros_cli/main.py:main()`` (god-file Phase 2).
 Handler injected to avoid importing ``main``.
@@ -99,7 +99,7 @@ def build_dashboard_parser(
     dashboard_parser.set_defaults(func=cmd_dashboard)
 
     # `hermes dashboard register` — register a self-hosted dashboard OAuth
-    # client with Nous Portal and write the client_id into ~/.aetheros/.env.
+    # client and write the client_id into ~/.aetheros/.env.
     # Nested subparser so bare `hermes dashboard` keeps launching the server
     # (set_defaults(func=cmd_dashboard) above remains the default).
     dashboard_subparsers = dashboard_parser.add_subparsers(
@@ -107,10 +107,10 @@ def build_dashboard_parser(
     )
     dashboard_register_parser = dashboard_subparsers.add_parser(
         "register",
-        help="Register a self-hosted dashboard with Nous Portal (writes the OAuth client ID to .env)",
+        help="Register a self-hosted dashboard (writes the OAuth client ID to .env)",
         description=(
-            "Register this install as a self-hosted dashboard with your Nous "
-            "Portal account. Creates an OAuth client, writes "
+            "Register this install as a self-hosted dashboard. "
+            "Creates an OAuth client, writes "
             "HERMES_DASHBOARD_OAUTH_CLIENT_ID into ~/.aetheros/.env, and prints "
             "how to engage the login gate. Requires being logged in (hermes setup)."
         ),
@@ -134,7 +134,7 @@ def build_dashboard_parser(
         dest="portal_url",
         default=None,
         help=(
-            "Override the Nous Portal base URL for registration (default: the "
+            "Override the OAuth portal base URL for registration (default: the "
             "portal you logged into). The access token must be valid at this "
             "portal. Also settable via HERMES_DASHBOARD_PORTAL_URL. Mainly for "
             "testing against a staging/preview portal."

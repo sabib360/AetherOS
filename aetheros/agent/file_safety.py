@@ -324,7 +324,7 @@ def get_read_block_error(path: str) -> Optional[str]:
 # as the dangerous-command approval flow — the agent is told the boundary
 # exists, and explicit user direction is required to cross it.
 #
-# Reference: May 2026 incident where a hermes-security profile session
+# Reference: May 2026 incident where a aetheros-security profile session
 # edited skills under both ``~/.aetheros/profiles/aetheros-security/skills/``
 # AND ``~/.aetheros/skills/`` (the default profile's skills) without realizing
 # the second path belonged to a different profile.

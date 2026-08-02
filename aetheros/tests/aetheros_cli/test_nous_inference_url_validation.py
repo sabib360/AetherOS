@@ -15,7 +15,7 @@ These tests verify:
    rather than the unrestricted ``_optional_base_url`` helper.
 3. The proxy adapter applies the validator as belt-and-suspenders.
 4. The env-var override path (``NOUS_INFERENCE_BASE_URL``) is NOT
-   gated by the validator — that's the documented dev/staging escape
+   gated by the validator â€” that's the documented dev/staging escape
    hatch.
 """
 
@@ -48,10 +48,10 @@ class TestValidatorRules:
         assert any("attacker.com" in rec.message for rec in caplog.records)
 
     def test_subdomain_of_allowlist_host_rejected(self):
-        """*.aetheros.com is NOT in the allowlist — exact hostname only.
+        """*.aetheros.com is NOT in the allowlist â€” exact hostname only.
 
         A subdomain takeover or DNS hijack of *.aetheros.com would
-        otherwise pass — keep the gate tight.
+        otherwise pass â€” keep the gate tight.
         """
         assert (
             _validate_nous_inference_url_from_network(
@@ -108,7 +108,7 @@ class TestValidatorRules:
 
         If anyone retargets the default away from
         ``inference-api.aetheros.com``, they MUST update the allowlist
-        in the same change — otherwise the allowlist would reject the
+        in the same change â€” otherwise the allowlist would reject the
         Portal's own legitimate default and break every install.
         """
         assert (
@@ -135,7 +135,7 @@ class TestCallSiteWiring:
     Each site lives inside ``resolve_nous_runtime_credentials`` and one
     helper (``_extend_state_from_refresh``). The shape we guard against
     is ``<helper>_url = _optional_base_url(<payload>.get("inference_base_url"))``
-    — that's what the unsafe pre-fix code looked like, and the only
+    â€” that's what the unsafe pre-fix code looked like, and the only
     semantic difference between the safe and unsafe helpers is the
     host-allowlist check.
     """
@@ -189,7 +189,7 @@ class TestEnvOverrideNotGated:
     """The documented dev/staging env-var override must keep working.
 
     ``NOUS_INFERENCE_BASE_URL`` is read by ``resolve_nous_runtime_credentials``
-    via ``os.getenv`` — that path doesn't pass through the validator
+    via ``os.getenv`` â€” that path doesn't pass through the validator
     (env values are trusted because the user set them themselves).
     Verify the env-var read site does NOT consult the validator, so a
     user running against a non-allowlisted staging host via env is not
@@ -209,5 +209,5 @@ class TestEnvOverrideNotGated:
             if "NOUS_INFERENCE_BASE_URL" in line and "os.getenv" in line:
                 assert "_validate_nous_inference_url_from_network" not in line, (
                     "env override path must not gate through the network "
-                    "validator — it would break documented dev/staging use."
+                    "validator â€” it would break documented dev/staging use."
                 )

@@ -232,14 +232,14 @@ def handle_memory_command(args):
         data = api.memory.export_memory()
         print(data)
     elif cmd == "import":
-        with open(args.file, "r") as f:
+        with open(args.file, "r", encoding="utf-8") as f:
             count = api.memory.import_memory(f.read())
         print(f"Imported {count} memories")
     elif cmd == "backup":
         data = api.memory.backup()
         print(data)
     elif cmd == "restore":
-        with open(args.file, "r") as f:
+        with open(args.file, "r", encoding="utf-8") as f:
             count = api.memory.restore(f.read())
         print(f"Restored {count} memories")
     elif cmd == "reset":

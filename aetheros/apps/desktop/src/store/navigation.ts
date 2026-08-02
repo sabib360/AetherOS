@@ -3,6 +3,7 @@ import { atom } from 'nanostores'
 export type NavSectionId =
   | 'home'
   | 'chat'
+  | 'jarvis-mode'
   | 'communications'
   | 'projects'
   | 'agents'
@@ -25,6 +26,11 @@ export type NavSectionId =
   | 'help'
   | 'updates'
   | 'task-orchestrator'
+  | 'resource-manager'
+  | 'diagnostics'
+  | 'service-manager'
+  | 'sandbox'
+  | 'workspace-manager'
 
 export interface NavSection {
   id: NavSectionId
@@ -37,6 +43,7 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   { id: 'home', label: 'Home', icon: 'home', route: '/' },
+  { id: 'jarvis-mode', label: 'Jarvis Mode', icon: 'hubot', route: '/jarvis' },
   { id: 'chat', label: 'Chat', icon: 'comment-discussion', route: '/chat' },
   { id: 'communications', label: 'Communications', icon: 'comment-discussion', route: '/messaging' },
   { id: 'projects', label: 'Projects', icon: 'project', route: '/projects' },
@@ -66,7 +73,12 @@ export const NAV_SECTIONS: NavSection[] = [
   { id: 'logs', label: 'Logs', icon: 'output', route: '/logs' },
   { id: 'settings', label: 'Settings', icon: 'gear', route: '/settings' },
   { id: 'help', label: 'Help', icon: 'question', route: '/help' },
-  { id: 'updates', label: 'Updates', icon: 'refresh', route: '/updates' }
+  { id: 'updates', label: 'Updates', icon: 'refresh', route: '/updates' },
+  { id: 'resource-manager', label: 'Resource Manager', icon: 'dashboard', route: '/resource-manager' },
+  { id: 'diagnostics', label: 'Diagnostics', icon: 'check', route: '/diagnostics' },
+  { id: 'service-manager', label: 'Services Manager', icon: 'server', route: '/service-manager' },
+  { id: 'sandbox', label: 'Sandbox', icon: 'lock', route: '/sandbox' },
+  { id: 'workspace-manager', label: 'Workspaces', icon: 'project', route: '/workspace-manager' }
 ]
 
 export const $activeNavSection = atom<NavSectionId>('home')

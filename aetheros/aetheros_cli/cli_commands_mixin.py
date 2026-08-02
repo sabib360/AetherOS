@@ -2483,3 +2483,65 @@ class CLICommandsMixin:
         parser.add_argument("--action", default="")
         args = parser.parse_args(parts or ["status"])
         plt_handle_desktop(args)
+
+    def _handle_jarvis_command(self, raw: str) -> None:
+        import shlex, argparse, sys, time, threading
+        from core.jarvis.startup import initialize_engine, shutdown_engine
+        from core.jarvis.websocket_server import run_jarvis_server
+        from aetheros_cli.config import load_config
+        from aetheros_constants import get_aetheros_home
+
+        parts = shlex.split(raw)[1:]
+        parser = argparse.ArgumentParser(prog="jarvis")
+        parser.add_argument("command", nargs="?", default="status",
+                            choices=["start", "stop", "status", "restart"])
+        args = parser.parse_args(parts or ["status"])
+
+        if args.command == "start":
+            cfg = load_config()
+            host = cfg.get("jarvis", {}).get("host", "127.0.0.1")
+            port = cfg.get("jarvis", {}).get("port", 9789)
+            storage = get_aetheros_home() / "jarvis"
+
+            t = threading.Thread(
+                target=lambda: run_jarvis_server(
+                    host=host, port=port, storage_dir=str(storage)
+                ),
+                daemon=True,
+            )
+            t.start()
+            time.sleep(1)
+            print(f" Jarvis Engine started on ws://{host}:{port}")
+
+        elif args.command == "stop":
+            shutdown_engine()
+            print(" Jarvis Engine stopped")
+
+        elif args.command == "status":
+            from core.jarvis.startup import get_engine
+            engine = get_engine()
+            if engine and engine.is_running:
+                state = engine.get_state()
+                print(f" Jarvis Engine: Running")
+                print(f"   Phase: {state['phase']}")
+                print(f"   Cycles: {state['cycleCount']}")
+                print(f"   Memory: {engine.memory.get_stats()['total']} entries")
+                print(f"   Notifications: {engine.notifications.unread_count} unread")
+            else:
+                print(" Jarvis Engine: Not running")
+
+        elif args.command == "restart":
+            shutdown_engine()
+            time.sleep(1)
+            cfg = load_config()
+            host = cfg.get("jarvis", {}).get("host", "127.0.0.1")
+            port = cfg.get("jarvis", {}).get("port", 9789)
+            storage = get_aetheros_home() / "jarvis"
+            t = threading.Thread(
+                target=lambda: run_jarvis_server(
+                    host=host, port=port, storage_dir=str(storage)
+                ),
+                daemon=True,
+            )
+            t.start()
+            print(" Jarvis Engine restarted")

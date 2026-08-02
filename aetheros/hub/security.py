@@ -90,7 +90,7 @@ class SecurityManager:
         manifest_path = os.path.join(package_dir, "manifest.json")
         if not os.path.exists(manifest_path):
             return {"valid": False, "error": "manifest.json not found"}
-        with open(manifest_path) as f:
+        with open(manifest_path, encoding="utf-8") as f:
             manifest = json.load(f)
         checksums = {}
         for root, dirs, files in os.walk(package_dir):
@@ -146,11 +146,11 @@ class SecurityManager:
         if os.path.exists(signature_path) and os.path.exists(
                 os.path.join(install_path, "public_key.pem")):
             try:
-                with open(os.path.join(install_path, "manifest.json")) as f:
+                with open(os.path.join(install_path, "manifest.json"), encoding="utf-8") as f:
                     manifest = json.load(f)
-                with open(signature_path) as f:
+                with open(signature_path, encoding="utf-8") as f:
                     sig = f.read()
-                with open(os.path.join(install_path, "public_key.pem")) as f:
+                with open(os.path.join(install_path, "public_key.pem"), encoding="utf-8") as f:
                     pub_key = f.read()
                 report["signature_valid"] = self.verify_signature(
                     manifest, sig, pub_key)

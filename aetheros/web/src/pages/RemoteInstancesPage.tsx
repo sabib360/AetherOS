@@ -181,13 +181,13 @@ export default function RemoteInstancesPage() {
                       >
                         {connecting === instance.id ? <Spinner /> : instance.connected ? <PlugZap className="h-3.5 w-3.5 text-emerald-400" /> : <Plug className="h-3.5 w-3.5" />}
                       </Button>
-                      <Button ghost size="icon" onClick={() => handleReconnect(instance.id)} title="Reconnect">
+                      <Button aria-label="Reconnect" ghost size="icon" onClick={() => handleReconnect(instance.id)} title="Reconnect">
                         <RefreshCw className="h-3.5 w-3.5" />
                       </Button>
-                      <Button ghost size="icon" onClick={() => setExpanded(expanded === instance.id ? null : instance.id)} title="Details">
+                      <Button aria-label="Details" ghost size="icon" onClick={() => setExpanded(expanded === instance.id ? null : instance.id)} title="Details">
                         {expanded === instance.id ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </Button>
-                      <Button ghost destructive size="icon" onClick={() => handleRemove(instance)} title="Remove">
+                      <Button aria-label="Remove" ghost destructive size="icon" onClick={() => handleRemove(instance)} title="Remove">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -303,7 +303,7 @@ function AddInstanceModal({
       aria-modal="true"
     >
       <div className={cn(themedBody, "relative w-full max-w-lg border border-border bg-card shadow-2xl flex flex-col")}>
-        <Button ghost size="icon" onClick={onClose} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
+        <Button aria-label="Close" ghost size="icon" onClick={onClose} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
           <X />
         </Button>
         <header className="p-5 pb-3 border-b border-border">

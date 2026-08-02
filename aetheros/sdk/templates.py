@@ -154,7 +154,7 @@ def hello_handler(args: dict, **kwargs) -> str:
     import json
     name = args.get("name", "World")
     return json.dumps({"greeting": f"Hello, {name}! From {{name}}."})
-""",
+''',
 })
 
 _register_template("agent", {
@@ -197,7 +197,7 @@ def on_session_start(event) -> None:
 def on_session_end(event) -> None:
     """Handle session end."""
     logger.info("Session ended: %s", event.data.get("session_id"))
-""",
+''',
 })
 
 _register_template("workflow", {
@@ -248,7 +248,7 @@ def register(ctx: ExtensionContext) -> None:
         depends_on=["step2"],
     ))
     ctx.workflows.register_workflow(wf)
-""",
+''',
 })
 
 _register_template("memory", {
@@ -308,7 +308,7 @@ def register(ctx: ExtensionContext) -> None:
 
     provider = {{Name}}MemoryProvider()
     register_memory_provider(provider)
-""",
+''',
 })
 
 _register_template("model", {
@@ -354,7 +354,7 @@ def register(ctx: ExtensionContext) -> None:
         features={},
     )
     register_provider(profile)
-""",
+''',
 })
 
 _register_template("voice", {
@@ -396,7 +396,7 @@ class {{Name}}TTSProvider:
         """Synthesize text to speech audio bytes."""
         logger.debug("Synthesizing: %s", text[:50])
         raise NotImplementedError("Implement me!")
-""",
+''',
 })
 
 _register_template("notification", {
@@ -446,7 +446,7 @@ def send_notification(args: dict, **kwargs) -> str:
     message = args.get("message", "")
     logger.info("Notification: [%s] %s", title, message)
     return json.dumps({"success": True, "sent_to": "{{name}}"})
-""",
+''',
 })
 
 _register_template("enterprise", {
@@ -519,5 +519,5 @@ def audit_log_handler(args: dict, **kwargs) -> str:
     details = args.get("details", {})
     logger.info("AUDIT: %s %s", action, details)
     return json.dumps({"logged": True, "action": action})
-""",
+''',
 })

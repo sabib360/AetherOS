@@ -20,6 +20,7 @@ import { SECTIONS } from './constants'
 import { GatewaySettings } from './gateway-settings'
 import { KEYS_VIEWS, KeysSettings, type KeysView } from './keys-settings'
 import { McpSettings } from './mcp-settings'
+import { OnboardingSettings } from './onboarding-settings'
 import { PROVIDER_VIEWS, ProvidersSettings, type ProviderView } from './providers-settings'
 import { SessionsSettings } from './sessions-settings'
 import type { SettingsPageProps, SettingsView as SettingsViewId } from './types'
@@ -30,6 +31,7 @@ const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   'gateway',
   'keys',
   'mcp',
+  'onboarding',
   'sessions',
   'about'
 ]
@@ -61,7 +63,7 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'hermes-config.json'
+      a.download = 'aetheros-config.json'
       a.click()
       URL.revokeObjectURL(url)
       triggerHaptic('success')
@@ -163,6 +165,12 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             onClick={() => setActiveView('mcp')}
           />
           <OverlayNavItem
+            active={activeView === 'onboarding'}
+            icon={Sparkles}
+            label="Onboarding"
+            onClick={() => setActiveView('onboarding')}
+          />
+          <OverlayNavItem
             active={activeView === 'sessions'}
             icon={Archive}
             label={t.settings.nav.archivedChats}
@@ -177,12 +185,13 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
           />
           <div className="mt-auto flex items-center gap-1 pt-2">
             <Tip label={t.settings.exportConfig}>
-              <OverlayIconButton onClick={() => void exportConfig()}>
+              <OverlayIconButton aria-label={t.settings.exportConfig} onClick={() => void exportConfig()}>
                 <IconDownload className="size-3.5" />
               </OverlayIconButton>
             </Tip>
             <Tip label={t.settings.importConfig}>
               <OverlayIconButton
+                aria-label={t.settings.importConfig}
                 onClick={() => {
                   triggerHaptic('open')
                   importInputRef.current?.click()
@@ -193,6 +202,7 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             </Tip>
             <Tip label={t.settings.resetToDefaults}>
               <OverlayIconButton
+                aria-label={t.settings.resetToDefaults}
                 className="hover:text-destructive"
                 onClick={() => {
                   triggerHaptic('warning')
@@ -225,6 +235,8 @@ export function SettingsView({ gateway, onClose, onConfigSaved, onMainModelChang
             <KeysSettings view={keysView} />
           ) : activeView === 'mcp' ? (
             <McpSettings gateway={gateway} onConfigSaved={onConfigSaved} />
+          ) : activeView === 'onboarding' ? (
+            <OnboardingSettings />
           ) : (
             <SessionsSettings />
           )}

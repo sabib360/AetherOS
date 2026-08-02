@@ -1,8 +1,8 @@
 """Remote model catalog fetcher.
 
 The Aetheros docs site hosts a JSON manifest of curated models for providers
-we want to update without shipping a release (currently OpenRouter and
-Nous Portal). This module fetches, validates, and caches that manifest,
+we want to update without shipping a release (currently OpenRouter).
+This module fetches, validates, and caches that manifest,
 falling back to the in-repo hardcoded lists when the network is unavailable.
 
 Pipeline
@@ -13,8 +13,8 @@ Pipeline
    - Fetches the master URL if disk cache is stale or missing.
    - On any fetch failure, keeps using the stale cache (or empty dict).
 
-2. ``get_curated_openrouter_models()`` / ``get_curated_nous_models()`` —
-   thin accessors returning the shapes existing callers expect. Each
+2. ``get_curated_openrouter_models()`` —
+   thin accessor returning the shapes existing callers expect. Each
    falls back to the in-repo hardcoded list on any lookup failure.
 
 Schema (version 1)
@@ -33,7 +33,6 @@ Schema (version 1)
              "metadata": {...}}          # free-form, model-level
           ]
         },
-        "nous": {...}
       }
     }
 
@@ -342,9 +341,10 @@ def get_curated_openrouter_models() -> list[tuple[str, str]] | None:
 
 
 def get_curated_nous_models() -> list[str] | None:
-    """Return Nous Portal's curated list of model ids from the manifest.
+    """Return Nous Portal's curated model-id list from the manifest.
 
-    Returns ``None`` when the manifest is unavailable.
+    Returns ``None`` when the manifest is unavailable, so callers can fall
+    back to their hardcoded list.
     """
     block = _get_provider_block("nous")
     if not block:
@@ -352,9 +352,13 @@ def get_curated_nous_models() -> list[str] | None:
     out: list[str] = []
     for m in block.get("models", []):
         mid = str(m.get("id") or "").strip()
-        if mid:
-            out.append(mid)
+        if not mid:
+            continue
+        out.append(mid)
     return out or None
+
+
+
 
 
 def seed_cache_from_checkout(project_root: "Path | str") -> bool:
@@ -363,8 +367,7 @@ def seed_cache_from_checkout(project_root: "Path | str") -> bool:
     ``aetheros update`` pulls the latest repo, so the freshly-pulled
     ``website/static/api/model-catalog.json`` IS the newest catalog — no
     network round-trip needed. Copying it straight over the disk cache keeps
-    the model picker current even when the remote manifest fetch is bot-gated
-    or the Portal hiccups.
+    the model picker current even when the remote manifest fetch is bot-gated.
 
     Reads the shipped manifest, validates it against the schema, and writes it
     to ``~/.aetheros/cache/model_catalog.json`` via the same atomic writer the

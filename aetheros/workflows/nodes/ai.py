@@ -1,4 +1,4 @@
-"""AI nodes — execute LLM operations through the Hermes agent runtime."""
+"""AI nodes — execute LLM operations through the AetherOS agent runtime."""
 
 from __future__ import annotations
 

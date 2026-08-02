@@ -8,12 +8,12 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import httpx
 
+if TYPE_CHECKING:
+    from typing import TypeGuard
+
 from agent.anthropic_adapter import _is_oauth_token, resolve_anthropic_token
 from aetheros_cli.auth import _read_codex_tokens, resolve_codex_runtime_credentials
 from aetheros_cli.runtime_provider import resolve_runtime_provider
-
-if TYPE_CHECKING:
-    from typing import TypeGuard
 
 logger = logging.getLogger(__name__)
 
@@ -229,14 +229,15 @@ def build_nous_credits_snapshot(account_info) -> Optional[AccountUsageSnapshot]:
         return None
 
 
-def nous_credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list[str]:
-    """Return rendered Nous-credits /usage lines, or [] when there's nothing to show.
+def credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list[str]:
+    """Return rendered credits /usage lines, or [] when there's nothing to show.
 
     Account-independent of any live agent: gated on "a Nous account is logged in"
     (a cheap local auth-state check), then a wall-clock-bounded portal fetch. Shared
-    by the CLI ``_show_usage`` and the TUI ``session.usage`` RPC so both surfaces show
-    the same block regardless of session API-call count or resume state. Fail-open:
-    any auth/portal hiccup or timeout returns [] (the caller shows nothing).
+    by the CLI ``_show_usage``, the TUI ``session.usage`` RPC, and the gateway
+    ``/usage`` command so all surfaces show the same block regardless of session
+    API-call count or resume state. Fail-open: any auth/portal hiccup or timeout
+    returns [] (the caller shows nothing).
 
     Dev override: when AETHEROS_DEV_CREDITS_FIXTURE selects a fixture state, /usage
     renders from that fixture instead of the real portal (so the block + gauge are
@@ -277,6 +278,10 @@ def nous_credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list
         # /usage credits block is diagnosable in agent.log without a dev flag.
         logger.debug("credits ▸ /usage portal fetch/render failed (fail-open)", exc_info=True)
         return []
+
+
+# Back-compat alias: the gateway/TUI import this symbol by the old name.
+nous_credits_lines = credits_lines
 
 
 def _snapshot_from_credits_state(state) -> Optional[AccountUsageSnapshot]:
@@ -335,6 +340,7 @@ def _snapshot_from_credits_state(state) -> Optional[AccountUsageSnapshot]:
         )
     except (AttributeError, TypeError):
         return None
+
 
 
 def _resolve_codex_usage_url(base_url: str) -> str:

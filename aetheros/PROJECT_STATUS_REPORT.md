@@ -1,7 +1,7 @@
 # Aetheros — Project Status Report
 
-**Generated:** July 11, 2026
-**Version:** 0.16.0
+**Generated:** July 23, 2026
+**Version:** 0.28.0
 **Repository:** aetheros/aetheros
 
 ---
@@ -241,6 +241,11 @@ Docker image, Docker Compose, Nix flake, install scripts (bash + PowerShell), Ta
 - TUI gateway backend
 - Chat compositor with rich editing
 - Slash command registration
+- **Resource Manager**: Live CPU/Memory/GPU/Disk monitoring, process table, disk usage, network traffic, real-time charts, alert system (`app/resource-manager/`, `store/resource-manager.ts`)
+- **Diagnostics Center**: 18 system health checks across 6 categories, severity labeling, repair actions with output display, health report generation (`app/diagnostics-center/`, `store/diagnostics-center.ts`)
+- **Service Manager**: 8 managed services with status/uptime/memory/CPU, start/stop/restart controls, auto-restart configuration, log viewer with filtering (`app/service-manager/`, `store/service-manager.ts`)
+- **Secure Sandbox**: Plugin isolation browser, per-plugin permission matrix (10 resource types), sandbox events timeline, global policy settings (`app/sandbox/`, `store/sandbox.ts`)
+- **Workspace Manager**: Workspace layout browser, session group management, workspace shortcuts with search/filter (`app/workspace-manager/`, `store/workspace-manager.ts`)
 
 ### ✅ Localization
 - **16 languages**: Afrikaans, German, English, Spanish, French, Irish, Hungarian, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Ukrainian, Chinese (Traditional), Chinese (Simplified)
@@ -292,7 +297,7 @@ Docker image, Docker Compose, Nix flake, install scripts (bash + PowerShell), Ta
 ## 4. Partially Completed Features
 
 ### 🔶 Desktop App (apps/desktop/)
-- **What's done**: Electron app, chat interface, slash command pipeline, TUI gateway backend connection
+- **What's done**: Electron app, chat interface, slash command pipeline, TUI gateway backend connection, Phase 14 Universal Operating Environment components
 - **What's missing**: Full feature parity with CLI/TUI, may need more polish
 - **Files**: `apps/desktop/`
 

@@ -223,22 +223,22 @@ class ProjectManager:
         path = os.path.join(self._data_dir, "_recent.json")
         if os.path.isfile(path):
             try:
-                with open(path) as f: return json.load(f)
+                with open(path, encoding="utf-8") as f: return json.load(f)
             except Exception: pass
         return []
 
     def _save_recent(self):
-        with open(os.path.join(self._data_dir, "_recent.json"), "w") as f:
+        with open(os.path.join(self._data_dir, "_recent.json"), "w", encoding="utf-8") as f:
             json.dump(self._recent[:50], f)
 
     def _load_favorites(self) -> list[str]:
         path = os.path.join(self._data_dir, "_favorites.json")
         if os.path.isfile(path):
             try:
-                with open(path) as f: return json.load(f)
+                with open(path, encoding="utf-8") as f: return json.load(f)
             except Exception: pass
         return []
 
     def _save_favorites(self):
-        with open(os.path.join(self._data_dir, "_favorites.json"), "w") as f:
+        with open(os.path.join(self._data_dir, "_favorites.json"), "w", encoding="utf-8") as f:
             json.dump(self._favorites, f)

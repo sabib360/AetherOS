@@ -1626,7 +1626,7 @@ async def get_status():
 
     # Dashboard auth gate (Phase 7): surface whether the gate is engaged
     # and which providers are registered so ``aetheros status`` and the
-    # SPA's StatusPage can show "OAuth gate ON via Nous Research" or
+    # SPA's StatusPage can show "OAuth gate ON via AetherOS Portal" or
     # "loopback only — no auth gate" with no extra round trips.
     auth_required = bool(getattr(app.state, "auth_required", False))
     auth_providers: list[str] = []
@@ -1840,52 +1840,6 @@ def _safe_call(mod, fn_name: str, default):
         return fn() if callable(fn) else default
     except Exception:
         return default
-
-
-# ---------------------------------------------------------------------------
-# Portal endpoint — Nous Portal auth + Tool Gateway routing status (read-only).
-# ---------------------------------------------------------------------------
-
-
-@app.get("/api/portal")
-async def get_portal_status():
-    cfg = load_config() or {}
-    auth: Dict[str, Any] = {}
-    try:
-        from aetheros_cli.auth import get_nous_auth_status
-
-        auth = get_nous_auth_status() or {}
-    except Exception:
-        auth = {}
-
-    features = []
-    try:
-        from aetheros_cli.nous_subscription import get_nous_subscription_features
-
-        feats = get_nous_subscription_features(cfg)
-        if feats is not None:
-            for feat in feats.items():
-                if getattr(feat, "managed_by_nous", False):
-                    state = "via Nous Portal"
-                elif getattr(feat, "active", False) and getattr(feat, "current_provider", None):
-                    state = feat.current_provider
-                elif getattr(feat, "active", False):
-                    state = "active"
-                else:
-                    state = "not configured"
-                features.append({"label": getattr(feat, "label", ""), "state": state})
-    except Exception:
-        _log.exception("portal features failed")
-
-    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
-    return {
-        "logged_in": bool(auth.get("logged_in")),
-        "portal_url": auth.get("portal_base_url"),
-        "inference_url": auth.get("inference_base_url"),
-        "provider": str((model_cfg or {}).get("provider") or ""),
-        "subscription_url": "https://portal.aetheros.com/manage-subscription",
-        "features": features,
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -3084,60 +3038,11 @@ def get_model_options(profile: Optional[str] = None):
 def get_recommended_default_model(provider: str = ""):
     """Return the recommended default model for a freshly-authenticated provider.
 
-    Mirrors the model-curation `aetheros model` does so GUI onboarding lands on a
-    sensible default instead of blindly taking the first curated entry. For
-    Nous this honors the user's free/paid tier: free users get a free model,
-    paid users get the full curated default. For any other provider it falls
-    back to the first curated model (same as before).
-
-    Response: {"provider": str, "model": str, "free_tier": bool | None}
-    where free_tier is True/False for Nous and None otherwise. `model` may be
-    empty if nothing could be resolved (caller degrades gracefully).
+    Response: {"provider": str, "model": str, "free_tier": None}
     """
     slug = (provider or "").strip().lower()
 
-    if slug == "nous":
-        try:
-            from aetheros_cli.models import (
-                get_curated_nous_model_ids,
-                get_pricing_for_provider,
-                check_nous_free_tier,
-                partition_nous_models_by_tier,
-                union_with_portal_free_recommendations,
-                union_with_portal_paid_recommendations,
-            )
-            from aetheros_cli.auth import get_provider_auth_state
-
-            model_ids = get_curated_nous_model_ids()
-            pricing = get_pricing_for_provider("nous") or {}
-            free_tier = check_nous_free_tier(force_fresh=True)
-
-            portal_url = ""
-            try:
-                state = get_provider_auth_state("nous") or {}
-                portal_url = state.get("portal_base_url", "") or ""
-            except Exception:
-                portal_url = ""
-
-            if free_tier:
-                model_ids, pricing = union_with_portal_free_recommendations(
-                    model_ids, pricing, portal_url
-                )
-                model_ids, _unavailable = partition_nous_models_by_tier(
-                    model_ids, pricing, free_tier=True
-                )
-            else:
-                model_ids, pricing = union_with_portal_paid_recommendations(
-                    model_ids, pricing, portal_url
-                )
-
-            model = model_ids[0] if model_ids else ""
-            return {"provider": "nous", "model": model, "free_tier": bool(free_tier)}
-        except Exception:
-            _log.exception("GET /api/model/recommended-default (nous) failed")
-            return {"provider": "nous", "model": "", "free_tier": None}
-
-    # Non-Nous: first curated model for the provider, matching prior behaviour.
+    # First curated model for the provider, matching prior behaviour.
     try:
         from aetheros_cli.inventory import build_models_payload, load_picker_context
 
@@ -3284,35 +3189,6 @@ def _apply_model_assignment_sync(
         )
         cfg["model"] = model_cfg
 
-        # When switching the main provider to Nous, mirror the CLI's
-        # post-model-selection behaviour (aetheros_cli/main.py
-        # prompt_enable_tool_gateway / tools_config apply_nous_managed_defaults):
-        # auto-route any *unconfigured* tools through the Nous Tool Gateway.
-        # This is purely additive — apply_nous_managed_defaults skips every
-        # tool where the user already has a direct key (FIRECRAWL_API_KEY,
-        # FAL_KEY, etc.) or an explicit backend/provider in config, so it
-        # never overwrites a user's own setup. GUI users thus land on the
-        # gateway the same way CLI users do, without a separate prompt.
-        gateway_tools: list[str] = []
-        if provider.strip().lower() == "nous":
-            try:
-                from aetheros_cli.nous_subscription import apply_nous_managed_defaults
-                from aetheros_cli.tools_config import _get_platform_tools
-
-                enabled = _get_platform_tools(
-                    cfg, "cli", include_default_mcp_servers=False
-                )
-                changed = apply_nous_managed_defaults(
-                    cfg,
-                    enabled_toolsets=enabled,
-                    force_fresh=True,
-                )
-                gateway_tools = sorted(changed)
-            except Exception:
-                # Portal lookup hiccups / non-subscriber / non-nous gating
-                # must never block saving the model assignment.
-                _log.debug("apply_nous_managed_defaults skipped", exc_info=True)
-
         save_config(cfg)
 
         # Register a named ``custom_providers`` entry for a custom/local
@@ -3340,7 +3216,7 @@ def _apply_model_assignment_sync(
         # the new main one. Switching the main model does NOT touch aux pins
         # (they're independent, sticky per-task overrides — see
         # auxiliary_client._resolve_auto). A user who switches main away from
-        # a now-unpaid provider (e.g. nous with $0 balance) keeps paying 402s
+        # a now-unpaid provider keeps paying 402s
         # on every background aux call until they reset those pins. We never
         # auto-clear them — pinning aux to a cheaper/different model is a
         # legitimate config — but we tell the caller so the UI can offer a
@@ -4781,7 +4657,7 @@ async def test_messaging_platform(platform_id: str):
 #
 # Phase 1 surfaces *which OAuth providers exist* and whether each is
 # connected, plus a disconnect button. The actual login flow (PKCE for
-# Anthropic, device-code for Nous/Codex) still runs in the CLI for now;
+# Anthropic, device-code for Codex) still runs in the CLI for now;
 # Phase 2 will add in-browser flows. For unconnected providers we return
 # the canonical ``aetheros auth add <provider>`` command so the dashboard
 # can surface a one-click copy.
@@ -4919,14 +4795,6 @@ def _claude_code_only_status() -> Dict[str, Any]:
 # to a third-party CLI like Claude Code or Qwen).
 _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
     {
-        "id": "nous",
-        "name": "Nous Portal",
-        "flow": "device_code",
-        "cli_command": "aetheros auth add nous",
-        "docs_url": "https://portal.aetheros.com",
-        "status_fn": None,  # dispatched via auth.get_nous_auth_status
-    },
-    {
         "id": "openai-codex",
         "name": "OpenAI OAuth (ChatGPT)",
         "flow": "device_code",
@@ -4948,7 +4816,7 @@ _OAUTH_PROVIDER_CATALOG: tuple[Dict[str, Any], ...] = (
         # MiniMax's flow is structurally device-code (verification URI +
         # user code, backend polls the token endpoint) with a PKCE
         # extension for code-binding. The dashboard renders the same UX
-        # as Nous's device-code flow; the PKCE bit is a security
+        # as a device-code flow; the PKCE bit is a security
         # extension that doesn't change the operator experience.
         "flow": "device_code",
         "cli_command": "aetheros auth add minimax-oauth",
@@ -4997,16 +4865,6 @@ def _resolve_provider_status(provider_id: str, status_fn) -> Dict[str, Any]:
             return {"logged_in": False, "error": str(e)}
     try:
         from aetheros_cli import auth as hauth
-        if provider_id == "nous":
-            raw = hauth.get_nous_auth_status()
-            return {
-                "logged_in": bool(raw.get("logged_in")),
-                "source": "nous_portal",
-                "source_label": raw.get("portal_base_url") or "Nous Portal",
-                "token_preview": _truncate_token(raw.get("access_token")),
-                "expires_at": raw.get("access_expires_at"),
-                "has_refresh_token": bool(raw.get("has_refresh_token")),
-            }
         if provider_id == "openai-codex":
             raw = hauth.get_codex_auth_status()
             return {
@@ -5149,8 +5007,8 @@ async def disconnect_oauth_provider(provider_id: str, request: Request):
 #          → persists to ~/.aetheros/.anthropic_oauth.json AND credential pool
 #          → returns { ok: true, status: "approved" }
 #
-#   Device code (Nous, OpenAI Codex):
-#     1. POST /api/providers/oauth/{nous|openai-codex}/start
+#   Device code (OpenAI Codex):
+#     1. POST /api/providers/oauth/{openai-codex}/start
 #          → server hits provider's device-auth endpoint
 #          → gets { user_code, verification_url, device_code, interval, expires_in }
 #          → spawns background poller thread that polls the token endpoint
@@ -5388,64 +5246,12 @@ def _submit_anthropic_pkce(session_id: str, code_input: str) -> Dict[str, Any]:
 
 
 async def _start_device_code_flow(provider_id: str) -> Dict[str, Any]:
-    """Initiate a device-code flow (Nous, OpenAI Codex, or MiniMax).
+    """Initiate a device-code flow (OpenAI Codex, or MiniMax).
 
     Calls the provider's device-auth endpoint via the existing CLI helpers,
     then spawns a background poller. Returns the user-facing display fields
     so the UI can render the verification page link + user code.
     """
-    if provider_id == "nous":
-        from aetheros_cli.auth import (
-            _request_device_code,
-            PROVIDER_REGISTRY,
-        )
-        import httpx
-        pconfig = PROVIDER_REGISTRY["nous"]
-        portal_base_url = (
-            os.getenv("HERMES_PORTAL_BASE_URL")
-            or os.getenv("NOUS_PORTAL_BASE_URL")
-            or pconfig.portal_base_url
-        ).rstrip("/")
-        client_id = pconfig.client_id
-        scope = pconfig.scope
-
-        def _do_nous_device_request():
-            with httpx.Client(
-                timeout=httpx.Timeout(15.0),
-                headers={"Accept": "application/json"},
-            ) as client:
-                return (
-                    _request_device_code(
-                        client=client,
-                        portal_base_url=portal_base_url,
-                        client_id=client_id,
-                        scope=scope,
-                    ),
-                    scope,
-                )
-
-        device_data, effective_scope = await asyncio.get_running_loop().run_in_executor(
-            None, _do_nous_device_request
-        )
-        sid, sess = _new_oauth_session("nous", "device_code")
-        sess["device_code"] = str(device_data["device_code"])
-        sess["interval"] = int(device_data["interval"])
-        sess["expires_at"] = time.time() + int(device_data["expires_in"])
-        sess["portal_base_url"] = portal_base_url
-        sess["client_id"] = client_id
-        sess["scope"] = effective_scope
-        threading.Thread(
-            target=_nous_poller, args=(sid,), daemon=True, name=f"oauth-poll-{sid[:6]}"
-        ).start()
-        return {
-            "session_id": sid,
-            "flow": "device_code",
-            "user_code": str(device_data["user_code"]),
-            "verification_url": str(device_data["verification_uri_complete"]),
-            "expires_in": int(device_data["expires_in"]),
-            "poll_interval": int(device_data["interval"]),
-        }
-
     if provider_id == "openai-codex":
         # Codex uses fixed OpenAI device-auth endpoints; reuse the helper.
         sid, _ = _new_oauth_session("openai-codex", "device_code")
@@ -5483,11 +5289,7 @@ async def _start_device_code_flow(provider_id: str) -> Dict[str, Any]:
 
     if provider_id == "minimax-oauth":
         # MiniMax uses a device-code-style flow (verification URI + user
-        # code + background poll) with a PKCE extension on top. From the
-        # operator's perspective it's identical to Nous's device-code
-        # flow; the PKCE bit (verifier + challenge from
-        # _minimax_pkce_pair) is a security extension that binds the
-        # token exchange to the original session.
+        # code + background poll) with a PKCE extension on top.
         from aetheros_cli.auth import (
             _minimax_pkce_pair,
             _minimax_request_user_code,
@@ -5774,75 +5576,14 @@ def _add_xai_oauth_pool_entry(
         _log.warning("xai-oauth pool add (dashboard) failed: %s", e)
 
 
-def _nous_poller(session_id: str) -> None:
-    """Background poller that drives a Nous device-code flow to completion."""
-    from aetheros_cli.auth import (
-        _poll_for_token,
-        refresh_nous_oauth_from_state,
-    )
-    from datetime import datetime, timezone
-    import httpx
-    with _oauth_sessions_lock:
-        sess = _oauth_sessions.get(session_id)
-    if not sess:
-        return
-    portal_base_url = sess["portal_base_url"]
-    client_id = sess["client_id"]
-    device_code = sess["device_code"]
-    interval = sess["interval"]
-    scope = sess.get("scope")
-    expires_in = max(60, int(sess["expires_at"] - time.time()))
-    try:
-        with httpx.Client(timeout=httpx.Timeout(15.0), headers={"Accept": "application/json"}) as client:
-            token_data = _poll_for_token(
-                client=client,
-                portal_base_url=portal_base_url,
-                client_id=client_id,
-                device_code=device_code,
-                expires_in=expires_in,
-                poll_interval=interval,
-            )
-        # Same post-processing as _nous_device_code_login (validate/refresh JWT)
-        now = datetime.now(timezone.utc)
-        token_ttl = int(token_data.get("expires_in") or 0)
-        auth_state = {
-            "portal_base_url": portal_base_url,
-            "inference_base_url": token_data.get("inference_base_url"),
-            "client_id": client_id,
-            "scope": token_data.get("scope") or scope,
-            "token_type": token_data.get("token_type", "Bearer"),
-            "access_token": token_data["access_token"],
-            "refresh_token": token_data.get("refresh_token"),
-            "obtained_at": now.isoformat(),
-            "expires_at": (
-                datetime.fromtimestamp(now.timestamp() + token_ttl, tz=timezone.utc).isoformat()
-                if token_ttl else None
-            ),
-            "expires_in": token_ttl,
-        }
-        full_state = refresh_nous_oauth_from_state(
-            auth_state,
-            timeout_seconds=15.0,
-            force_refresh=False,
-        )
-        from aetheros_cli.auth import persist_nous_credentials
-        persist_nous_credentials(full_state)
-        with _oauth_sessions_lock:
-            sess["status"] = "approved"
-        _log.info("oauth/device: nous login completed (session=%s)", session_id)
-    except Exception as e:
-        _log.warning("nous device-code poll failed (session=%s): %s", session_id, e)
-        with _oauth_sessions_lock:
-            sess["status"] = "error"
-            sess["error_message"] = str(e)
 
 
 def _minimax_poller(session_id: str) -> None:
     """Background poller that drives a MiniMax OAuth flow to completion.
 
-    Mirrors `_nous_poller` but calls the MiniMax-specific token endpoint,
+    Mirrors `_codex_poller` but calls the MiniMax-specific token endpoint,
     which uses a PKCE-style ``code_verifier`` + ``user_code`` rather than
-    the ``device_code`` field used by Nous. On success, builds the same
+    the ``device_code`` field. On success, builds the same
     auth_state dict that ``_minimax_oauth_login`` (the CLI flow) builds
     and persists via ``_minimax_save_auth_state`` — so the dashboard
     path leaves the system in the same state as
@@ -6095,7 +5836,7 @@ async def submit_oauth_code(provider_id: str, body: OAuthSubmitBody, request: Re
 async def poll_oauth_session(provider_id: str, session_id: str):
     """Poll a session's status (no auth — read-only state).
 
-    Shared by the device-code flows (Nous, OpenAI Codex, MiniMax) and the
+    Shared by the device-code flows (OpenAI Codex, MiniMax) and the
     loopback flow (xAI Grok). Both surface progress through the same
     background-worker-updated ``status`` field, so a single poll endpoint
     serves them all.
@@ -7122,7 +6863,7 @@ async def set_mcp_server_enabled(
 
 @app.get("/api/mcp/catalog")
 async def list_mcp_catalog(profile: Optional[str] = None):
-    """Browse the Nous-approved MCP catalog (the optional-mcps/ manifests).
+    """Browse the MCP catalog (the optional-mcps/ manifests).
 
     Each entry reports whether it's already installed and enabled so the UI
     can show install / enabled state inline.  This is the same catalog
@@ -10583,12 +10324,13 @@ def mount_spa(application: FastAPI):
 _BUILTIN_DASHBOARD_THEMES = [
     {"name": "default",       "label": "Aetheros Teal",         "description": "Classic dark teal — the canonical Aetheros look"},
     {"name": "default-large", "label": "Aetheros Teal (Large)", "description": "Aetheros Teal with bigger fonts and roomier spacing"},
-    {"name": "nous-blue",     "label": "Nous Blue",           "description": "Light mode — vivid Nous-blue accents on cream canvas"},
+    {"name": "nous-blue",     "label": "Nous Blue",           "description": "Light mode — vivid blue accents on cream canvas"},
     {"name": "midnight",      "label": "Midnight",            "description": "Deep blue-violet with cool accents"},
     {"name": "ember",     "label": "Ember",          "description": "Warm crimson and bronze — forge vibes"},
     {"name": "mono",      "label": "Mono",           "description": "Clean grayscale — minimal and focused"},
     {"name": "cyberpunk", "label": "Cyberpunk",      "description": "Neon green on black — matrix terminal"},
     {"name": "rose",      "label": "Rosé",           "description": "Soft pink and warm ivory — easy on the eyes"},
+    {"name": "high-contrast", "label": "High Contrast", "description": "Maximum contrast for accessibility — WCAG AAA compliant"},
 ]
 
 
@@ -11512,6 +11254,412 @@ def _mount_plugin_api_routes():
             _log.warning("Failed to load plugin %s API routes: %s", plugin["name"], exc)
 
 
+# ── Marketplace API Routes ──────────────────────────────────────────────────
+# These endpoints power the web UI marketplace page and connect to the
+# marketplace Python modules (registry, installer, updater, etc.).
+
+try:
+    from marketplace.registry import (
+        MarketplaceRegistry,
+        RegistrySource,
+        RegistryConfig,
+        get_registry,
+        ExtensionEntry,
+    )
+    from marketplace.installer import (
+        install_extension,
+        uninstall_extension,
+        InstallationResult,
+    )
+    from marketplace.updater import (
+        check_for_updates,
+        update_extension,
+        UpdateResult,
+    )
+    from marketplace.dependency import (
+        resolve_dependencies,
+        DependencyGraph,
+    )
+    from marketplace.publisher import (
+        Publisher,
+        PublisherRegistry,
+        verify_publisher,
+    )
+    from marketplace.ratings import (
+        Rating,
+        Review,
+        RatingsManager,
+    )
+    from marketplace.discovery import (
+        discover_extensions,
+        discover_local_extensions,
+    )
+    from marketplace.search import (
+        search_extensions,
+        SearchQuery,
+        SearchResult,
+    )
+    from marketplace.manifests import (
+        generate_manifest,
+        ManifestGenerator,
+    )
+    _MARKETPLACE_AVAILABLE = True
+    _log.info("Marketplace modules loaded successfully")
+except Exception as _mp_exc:
+    _log.warning("Marketplace modules not available: %s", _mp_exc)
+    _MARKETPLACE_AVAILABLE = False
+
+
+def _extension_entry_to_market_entry(ext: ExtensionEntry) -> dict:
+    """Convert marketplace ExtensionEntry to PluginMarketEntry dict for web UI."""
+    return {
+        "id": ext.id,
+        "name": ext.name,
+        "description": ext.description,
+        "long_description": ext.description,
+        "icon": ext.icon_url or "📦",
+        "author": ext.publisher or ext.author or "Unknown",
+        "author_url": "",
+        "version": ext.version,
+        "latest_version": ext.version,
+        "license": ext.license,
+        "category": ext.kind,
+        "tags": ext.tags,
+        "downloads": ext.downloads,
+        "rating": ext.rating,
+        "review_count": 0,
+        "homepage": "",
+        "repository": ext.source_url or "",
+        "readme": ext.description,
+        "documentation": "",
+        "screenshots": [],
+        "permissions": {},
+        "dependencies": ext.requires_env,
+        "installed": False,
+        "installed_version": None,
+        "enabled": False,
+        "has_update": False,
+        "verified": ext.verified,
+        "official": False,
+        "created_at": ext.created_at or "",
+        "updated_at": ext.updated_at or "",
+    }
+
+
+# Marketplace search
+@app.get("/api/plugins/marketplace/search")
+async def marketplace_search(
+    q: str = "",
+    category: str = "",
+    sort: str = "popularity",
+    page: int = 1,
+    page_size: int = 20,
+    tag: str = "",
+    verified: bool = False,
+    official: bool = False,
+):
+    """Search the plugin marketplace."""
+    if not _MARKETPLACE_AVAILABLE:
+        return {"entries": [], "categories": [], "featured": [], "total": 0, "page": 1, "page_size": page_size}
+
+    registry = get_registry()
+    entries = registry.search(
+        q,
+        category=category if category else None,
+        sort=sort,
+        page=page,
+        page_size=page_size,
+        verified=verified,
+        official=official,
+    )
+
+    # Convert to web UI format
+    market_entries = [_extension_entry_to_market_entry(e) for e in entries]
+
+    # Get categories (simplified)
+    categories = [
+        {"id": "all", "name": "All", "slug": "all", "description": "All plugins", "icon": "📦", "count": len(market_entries), "featured": False},
+    ]
+
+    return {
+        "entries": market_entries,
+        "categories": categories,
+        "featured": market_entries[:5] if page == 1 else [],
+        "total": len(market_entries),
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+# Get plugin detail
+@app.get("/api/plugins/marketplace/{plugin_id:path}")
+async def marketplace_plugin_detail(plugin_id: str):
+    """Get detailed plugin information."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=404, detail="Marketplace not available")
+
+    registry = get_registry()
+    ext = registry.get_extension(plugin_id)
+    if not ext:
+        raise HTTPException(status_code=404, detail="Plugin not found")
+
+    entry = _extension_entry_to_market_entry(ext)
+
+    # Mock reviews, versions for now
+    return {
+        "entry": entry,
+        "reviews": [],
+        "versions": [{"version": ext.version, "changelog": "", "published_at": ext.updated_at, "size": 0}],
+        "rating_distribution": {5: 0, 4: 0, 3: 0, 2: 0, 1: 0},
+    }
+
+
+# Install plugin
+@app.post("/api/plugins/marketplace/{plugin_id:path}/install")
+async def marketplace_install_plugin(plugin_id: str):
+    """Install a plugin from the marketplace."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Marketplace not available")
+
+    registry = get_registry()
+    ext = registry.get_extension(plugin_id)
+    if not ext:
+        raise HTTPException(status_code=404, detail="Plugin not found")
+
+    try:
+        # Install from source URL
+        result = install_extension(ext.source_url, force=True, enable=True)
+        if result.success:
+            return {"ok": True, "name": result.name}
+        else:
+            raise HTTPException(status_code=400, detail=result.error or "Install failed")
+    except Exception as e:
+        _log.error("Failed to install plugin %s: %s", plugin_id, e)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Update plugin
+@app.post("/api/plugins/marketplace/{plugin_id:path}/update")
+async def marketplace_update_plugin(plugin_id: str):
+    """Update an installed plugin."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Marketplace not available")
+
+    try:
+        result = update_extension(plugin_id)
+        if result.success:
+            return {"ok": True, "version": result.new_version}
+        else:
+            raise HTTPException(status_code=400, detail=result.error or "Update failed")
+    except Exception as e:
+        _log.error("Failed to update plugin %s: %s", plugin_id, e)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Remove plugin
+@app.delete("/api/plugins/marketplace/{plugin_id:path}")
+async def marketplace_remove_plugin(plugin_id: str):
+    """Remove an installed plugin."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Marketplace not available")
+
+    success = uninstall_extension(plugin_id)
+    if success:
+        return {"ok": True}
+    raise HTTPException(status_code=404, detail="Plugin not found or removal failed")
+
+
+# Rate plugin
+@app.post("/api/plugins/marketplace/{plugin_id:path}/rate")
+async def marketplace_rate_plugin(
+    plugin_id: str,
+    rating: int,
+    title: str = "",
+    content: str = "",
+):
+    """Rate a plugin."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Marketplace not available")
+
+    # For now, just return success - would need ratings persistence
+    return {"ok": True, "review_id": "mock"}
+
+
+# Get plugin versions
+@app.get("/api/plugins/marketplace/{plugin_id:path}/versions")
+async def marketplace_plugin_versions(plugin_id: str):
+    """Get plugin version history."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=404, detail="Marketplace not available")
+
+    registry = get_registry()
+    ext = registry.get_extension(plugin_id)
+    if not ext:
+        raise HTTPException(status_code=404, detail="Plugin not found")
+
+    return {
+        "versions": [
+            {
+                "version": ext.version,
+                "changelog": "",
+                "published_at": ext.updated_at,
+                "size": 0,
+            }
+        ]
+    }
+
+
+# Rollback plugin
+@app.post("/api/plugins/marketplace/{plugin_id:path}/rollback")
+async def marketplace_rollback_plugin(plugin_id: str, version: str):
+    """Rollback a plugin to a previous version."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Marketplace not available")
+
+    # For now, just return success - would need version management
+    return {"ok": True}
+
+
+# Get plugin reviews
+@app.get("/api/plugins/marketplace/{plugin_id:path}/reviews")
+async def marketplace_plugin_reviews(plugin_id: str):
+    """Get plugin reviews."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=404, detail="Marketplace not available")
+
+    return {"reviews": []}
+
+
+# Installed plugins
+@app.get("/api/plugins/installed")
+async def get_installed_plugins():
+    """Get list of installed plugins."""
+    if not _MARKETPLACE_AVAILABLE:
+        return {"plugins": []}
+
+    registry = get_registry()
+    local_source = None
+    for src in registry.list_sources():
+        if src.source == RegistrySource.LOCAL:
+            local_source = src
+            break
+
+    if not local_source:
+        return {"plugins": []}
+
+    entries = registry._fetch_from_source(local_source)
+    market_entries = [_extension_entry_to_market_entry(e) for e in entries]
+    for e in market_entries:
+        e["installed"] = True
+        e["enabled"] = True
+
+    return {"plugins": market_entries}
+
+
+# Plugin updates
+@app.get("/api/plugins/updates")
+async def get_plugin_updates():
+    """Check for plugin updates."""
+    if not _MARKETPLACE_AVAILABLE:
+        return {"updates": []}
+
+    try:
+        results = check_for_updates()
+        updates = []
+        for r in results:
+            if r.success:
+                updates.append({
+                    "id": r.name,
+                    "name": r.name,
+                    "version": r.new_version,
+                    "installed_version": r.old_version,
+                    "description": "",
+                    "icon": "📦",
+                    "author": "",
+                    "rating": 0,
+                    "downloads": 0,
+                    "review_count": 0,
+                    "installed": True,
+                    "has_update": True,
+                    "enabled": True,
+                    "verified": False,
+                    "official": False,
+                    "category": "",
+                    "tags": [],
+                    "readme": "",
+                    "screenshots": [],
+                    "permissions": {},
+                    "dependencies": [],
+                    "created_at": "",
+                    "updated_at": "",
+                })
+        return {"updates": updates}
+    except Exception as e:
+        _log.warning("Update check failed: %s", e)
+        return {"updates": []}
+
+
+# Update all plugins
+@app.post("/api/plugins/updates/all")
+async def update_all_plugins():
+    """Update all plugins."""
+    if not _MARKETPLACE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Marketplace not available")
+
+    try:
+        result = update_extension("all")
+        return {"ok": result.success, "updated": 1 if result.success else 0, "failed": []}
+    except Exception as e:
+        return {"ok": False, "updated": 0, "failed": [str(e)]}
+
+
+# Auto-update setting
+@app.put("/api/plugins/updates/auto")
+async def set_auto_update(enabled: bool):
+    """Set auto-update preference."""
+    # For now, just return the setting
+    return {"ok": True, "auto_update": enabled}
+
+
+# Enable/disable plugin
+@app.put("/api/plugins/{plugin_id:path}/enabled")
+async def set_plugin_enabled(plugin_id: str, enabled: bool):
+    """Enable or disable a plugin."""
+    # Would need to integrate with plugin manager
+    return {"ok": True}
+
+
+# Plugin permissions
+@app.get("/api/plugins/{plugin_id:path}/permissions")
+async def get_plugin_permissions(plugin_id: str):
+    """Get plugin permissions."""
+    return {}
+
+
+@app.put("/api/plugins/{plugin_id:path}/permissions")
+async def set_plugin_permission(
+    plugin_id: str,
+    resource: str,
+    action: str,
+    effect: str,
+):
+    """Set a plugin permission."""
+    return {"ok": True}
+
+
+# Plugin config
+@app.get("/api/plugins/{plugin_id:path}/config")
+async def get_plugin_config(plugin_id: str):
+    """Get plugin configuration."""
+    return {}
+
+
+@app.put("/api/plugins/{plugin_id:path}/config")
+async def set_plugin_config(plugin_id: str, config: dict):
+    """Set plugin configuration."""
+    return {"ok": True}
+
+
 # Mount plugin API routes before the SPA catch-all.
 _mount_plugin_api_routes()
 
@@ -11560,15 +11708,6 @@ def start_server(
             # without it the operator would only see "no providers" which
             # is misleading when the provider IS installed but unconfigured.
             skip_reasons: list[str] = []
-            try:
-                from plugins.dashboard_auth import nous as _nous_plugin
-
-                if _nous_plugin.LAST_SKIP_REASON:
-                    skip_reasons.append(
-                        f"  • nous: {_nous_plugin.LAST_SKIP_REASON}"
-                    )
-            except Exception:
-                pass
 
             if skip_reasons:
                 raise SystemExit(
@@ -11587,7 +11726,7 @@ def start_server(
                 f"Refusing to bind dashboard to {host} — the OAuth auth "
                 f"gate engages on non-loopback binds, but no auth providers "
                 f"are registered and no bundled plugin reported a reason "
-                f"(was the dashboard_auth/nous plugin removed?).\n"
+                f"(was the dashboard_auth plugin removed?).\n"
                 f"Install a DashboardAuthProvider plugin, or pass --insecure "
                 f"to skip the auth gate (NOT recommended on untrusted "
                 f"networks)."

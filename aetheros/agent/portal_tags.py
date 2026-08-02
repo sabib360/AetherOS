@@ -1,8 +1,8 @@
 """Centralized Nous Portal request tags.
 
-Every Aetheros request that hits the Nous Portal — main agent loop, auxiliary
+Every Aetheros request that hits the Nous Portal â€” main agent loop, auxiliary
 client (compression / titles / vision / web_extract / session_search / etc.),
-and any future code path — must carry the same product-attribution tags so
+and any future code path â€” must carry the same product-attribution tags so
 Nous can attribute usage to Aetheros and bucket it by client release.
 
 Tag shape (sent in OpenAI-compatible ``extra_body['tags']``):
@@ -19,7 +19,7 @@ request picks up the new tag on the next process start.
 
 Why one helper instead of inlining the literal at each site:
 * Four call sites (main loop profile, aux client, run_agent compression
-  fallback, web_tools fallback) used to drift apart — see PR #24194 which
+  fallback, web_tools fallback) used to drift apart â€” see PR #24194 which
   only got the aux site, leaving the main loop sending a different tag set.
 * Tests should assert the same tag list everywhere; centralizing makes that
   assertion a one-liner against this module.
@@ -38,7 +38,7 @@ def _aetheros_version() -> str:
     """Return the current Aetheros release version, e.g. ``"0.13.0"``.
 
     Falls back to ``"unknown"`` if ``aetheros_cli`` cannot be imported (should
-    never happen in a real install — guarded for defensive testing).
+    never happen in a real install â€” guarded for defensive testing).
     """
     try:
         from aetheros_cli import __version__
@@ -52,7 +52,7 @@ def aetheros_client_tag() -> str:
 
     Format: ``client=hermes-client-v<MAJOR>.<MINOR>.<PATCH>``.
     """
-    return f"client=hermes-client-v{_aetheros_version()}"
+    return f"client=aetheros-client-v{_aetheros_version()}"
 
 
 def nous_portal_tags() -> List[str]:

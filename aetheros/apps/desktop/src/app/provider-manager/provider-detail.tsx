@@ -10,6 +10,7 @@ import { validateProviderCredential } from '@/aetheros'
 import { cn } from '@/lib/utils'
 import type { ManagerModel, ManagerProvider } from '@/store/provider-manager'
 import { updateProvider } from '@/store/provider-manager'
+import { startManualLocalEndpoint, startManualProviderOAuth } from '@/store/onboarding'
 
 const HEALTH_BADGES: Record<string, { label: string; className: string }> = {
   online: { label: 'Online', className: 'bg-green-500/10 text-green-600 border-green-500/30' },
@@ -110,7 +111,7 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
                         placeholder={provider.authenticated ? '••••••••••' : 'sk-...'}
                         className="flex-1 font-mono text-sm"
                       />
-                      <Button variant="outline" size="icon" onClick={() => setShowKey(!showKey)} className="shrink-0">
+                      <Button aria-label={showKey ? 'Hide API key' : 'Show API key'} variant="outline" size="icon" onClick={() => setShowKey(!showKey)} className="shrink-0">
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                           {showKey ? <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" /> : <path d="M1 1l22 22M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" />}
                         </svg>
@@ -131,7 +132,7 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
               ) : provider.authType === 'oauth' ? (
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">This provider uses OAuth authentication.</p>
-                  <Button variant="default" className="w-full">
+                  <Button variant="default" className="w-full" onClick={() => startManualProviderOAuth(provider.slug)}>
                     Sign in with {provider.name}
                   </Button>
                 </div>
@@ -146,7 +147,7 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
                       className="font-mono text-sm"
                     />
                   </div>
-                  <Button className="w-full">Connect</Button>
+                  <Button className="w-full" onClick={() => startManualLocalEndpoint()}>Connect</Button>
                 </div>
               )}
             </div>

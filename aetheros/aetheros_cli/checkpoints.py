@@ -1,20 +1,20 @@
-"""`hermes checkpoints` CLI subcommand.
+"""`aetheros checkpoints` CLI subcommand.
 
 Gives users direct visibility and control over the filesystem checkpoint
 store at ``~/.aetheros/checkpoints/``.  Actions:
 
-    hermes checkpoints               # same as `status`
-    hermes checkpoints status        # total size, project count, breakdown
-    hermes checkpoints list          # per-project checkpoint counts + workdir
-    hermes checkpoints prune [opts]  # force a sweep (ignores the 24h marker)
-    hermes checkpoints clear [-f]    # nuke the entire base (asks first)
-    hermes checkpoints clear-legacy  # delete just the legacy-* archives
+    aetheros checkpoints               # same as `status`
+    aetheros checkpoints status        # total size, project count, breakdown
+    aetheros checkpoints list          # per-project checkpoint counts + workdir
+    aetheros checkpoints prune [opts]  # force a sweep (ignores the 24h marker)
+    aetheros checkpoints clear [-f]    # nuke the entire base (asks first)
+    aetheros checkpoints clear-legacy  # delete just the legacy-* archives
 
 Examples::
 
-    hermes checkpoints
-    hermes checkpoints prune --retention-days 3 --max-size-mb 200
-    hermes checkpoints clear -f
+    aetheros checkpoints
+    aetheros checkpoints prune --retention-days 3 --max-size-mb 200
+    aetheros checkpoints clear -f
 
 None of these require the agent to be running.  Safe to call any time.
 """

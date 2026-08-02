@@ -1,4 +1,4 @@
-"""Tests for agent/nous_rate_guard.py — cross-session Nous Portal rate limit guard."""
+"""Tests for agent/nous_rate_guard.py â€” cross-session Nous Portal rate limit guard."""
 
 import json
 import os
@@ -245,7 +245,7 @@ class TestAuxiliaryClientIntegration:
     def test_try_nous_works_when_not_rate_limited(self, rate_guard_env, monkeypatch):
         import agent.auxiliary_client as aux
 
-        # No rate limit recorded — _try_nous should proceed normally
+        # No rate limit recorded â€” _try_nous should proceed normally
         # (will return None because no real creds, but won't be blocked
         # by the rate guard)
         monkeypatch.setattr(aux, "_read_nous_auth", lambda: None)

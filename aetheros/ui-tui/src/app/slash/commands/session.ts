@@ -549,12 +549,12 @@ export const sessionCommands: SlashCommand[] = [
           })
         }
 
-        // Nous credits block is agent-independent (a portal fetch), so it shows
+        // Credits block is agent-independent (a fetch), so it shows
         // even with zero API calls or on a resumed session. Render it whenever
         // present, before the token panel.
         const creditsLines = r?.credits_lines ?? []
         if (creditsLines.length) {
-          ctx.transcript.panel('Nous credits', [{ text: creditsLines.join('\n') }])
+          ctx.transcript.panel('Credits', [{ text: creditsLines.join('\n') }])
         }
 
         if (!r?.calls) {

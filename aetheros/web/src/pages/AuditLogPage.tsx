@@ -130,7 +130,7 @@ export default function AuditLogPage() {
           <h1 className="text-lg font-bold">Audit Log</h1>
           <Badge tone="secondary" className="text-xs">{stats?.total_entries ?? entries.length} entries</Badge>
         </div>
-        <Button ghost size="icon" onClick={fetchData} title="Refresh">
+        <Button aria-label="Refresh" ghost size="icon" onClick={fetchData} title="Refresh">
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>

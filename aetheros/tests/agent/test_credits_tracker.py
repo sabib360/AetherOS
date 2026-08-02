@@ -1,4 +1,4 @@
-"""Tests for agent.credits_tracker — CreditsState + parse_credits_headers.
+"""Tests for agent.credits_tracker â€” CreditsState + parse_credits_headers.
 
 Covers the 9-state matrix plus validation edge cases.  All header values
 arrive as STRINGS (the producer calls String(...) on every field).
@@ -14,7 +14,7 @@ import pytest
 from agent.credits_tracker import CreditsState, parse_credits_headers
 
 
-# ── Helpers ─────────────────────────────────────────────────────────────────
+# â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def micros(dollars: float) -> str:
@@ -22,7 +22,7 @@ def micros(dollars: float) -> str:
     return str(round(dollars * 1_000_000))
 
 
-# ── 9-State matrix fixtures ──────────────────────────────────────────────────
+# â”€â”€ 9-State matrix fixtures â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def _base_headers(**overrides) -> dict:
@@ -46,7 +46,7 @@ def _base_headers(**overrides) -> dict:
     return h
 
 
-# ── 9 STATES ────────────────────────────────────────────────────────────────
+# â”€â”€ 9 STATES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 HEALTHY_HEADERS = _base_headers(
@@ -107,7 +107,7 @@ PURCHASED_ONLY_HEADERS = _base_headers(
         "x-nous-credits-purchased-usd": "30.00",
         "x-nous-credits-denominator-kind": "none",
         "x-nous-credits-paid-access": "true",
-        # No limit pair — denominator_kind=none
+        # No limit pair â€” denominator_kind=none
     }
 )
 
@@ -147,7 +147,7 @@ DEBT_HEADERS = _base_headers(
 )
 
 
-# ── State 1: healthy ─────────────────────────────────────────────────────────
+# â”€â”€ State 1: healthy â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestHealthyState:
@@ -209,11 +209,11 @@ class TestHealthyState:
 
     def test_age_seconds_reasonable(self):
         state = parse_credits_headers(HEALTHY_HEADERS)
-        # Should be very small — just parsed
+        # Should be very small â€” just parsed
         assert 0 <= state.age_seconds < 5
 
 
-# ── State 2: sub_90pct ───────────────────────────────────────────────────────
+# â”€â”€ State 2: sub_90pct â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestSub90Pct:
@@ -232,14 +232,14 @@ class TestSub90Pct:
         assert state.depleted is False
 
 
-# ── State 3: grant_exhausted ─────────────────────────────────────────────────
+# â”€â”€ State 3: grant_exhausted â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestGrantExhausted:
     def test_used_fraction_100pct(self):
         state = parse_credits_headers(GRANT_EXHAUSTED_HEADERS)
         assert state is not None
-        # subscription_micros=0, limit=20.00 → (20-0)/20 = 1.0
+        # subscription_micros=0, limit=20.00 â†’ (20-0)/20 = 1.0
         assert state.used_fraction == pytest.approx(1.0)
 
     def test_paid_access_still_true(self):
@@ -248,7 +248,7 @@ class TestGrantExhausted:
         assert state.depleted is False
 
 
-# ── State 4: purchased_only ──────────────────────────────────────────────────
+# â”€â”€ State 4: purchased_only â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestPurchasedOnly:
@@ -262,7 +262,7 @@ class TestPurchasedOnly:
 
     def test_used_fraction_is_none_no_limit(self):
         state = parse_credits_headers(PURCHASED_ONLY_HEADERS)
-        # No subscription_limit_micros → used_fraction is None
+        # No subscription_limit_micros â†’ used_fraction is None
         assert state.used_fraction is None
 
     def test_no_limit_pair(self):
@@ -271,7 +271,7 @@ class TestPurchasedOnly:
         assert state.subscription_limit_usd is None
 
 
-# ── State 5: tool_pool_free ──────────────────────────────────────────────────
+# â”€â”€ State 5: tool_pool_free â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestToolPoolFree:
@@ -292,7 +292,7 @@ class TestToolPoolFree:
         assert state.paid_access is True
 
 
-# ── State 6: depleted ────────────────────────────────────────────────────────
+# â”€â”€ State 6: depleted â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestDepleted:
@@ -317,7 +317,7 @@ class TestDepleted:
         assert state.remaining_micros == 0
 
 
-# ── State 7: debt ────────────────────────────────────────────────────────────
+# â”€â”€ State 7: debt â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestDebt:
@@ -340,7 +340,7 @@ class TestDebt:
         assert state.depleted is True
 
 
-# ── State 8: missing ─────────────────────────────────────────────────────────
+# â”€â”€ State 8: missing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestMissing:
@@ -352,7 +352,7 @@ class TestMissing:
         assert parse_credits_headers({}) is None
 
 
-# ── State 9: no_org ──────────────────────────────────────────────────────────
+# â”€â”€ State 9: no_org â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestNoOrg:
@@ -374,7 +374,7 @@ class TestNoOrg:
         assert parse_credits_headers(headers) is None
 
 
-# ── Version validation ───────────────────────────────────────────────────────
+# â”€â”€ Version validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestVersionValidation:
@@ -425,14 +425,14 @@ class TestVersionValidation:
         assert parse_credits_headers(headers) is None
 
 
-# ── Bool-string trap ─────────────────────────────────────────────────────────
+# â”€â”€ Bool-string trap â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestBoolStringTrap:
     """Explicit tests for the bool("false") == True trap."""
 
     def test_paid_access_string_false_means_depleted(self):
-        """paid_access='false' must yield paid_access=False — NOT True."""
+        """paid_access='false' must yield paid_access=False â€” NOT True."""
         headers = _base_headers(**{"x-nous-credits-paid-access": "false"})
         state = parse_credits_headers(headers)
         assert state is not None
@@ -471,11 +471,11 @@ class TestBoolStringTrap:
         assert state.tool_pool_gated_off is True
 
 
-# ── Tool-pool optional headers ────────────────────────────────────────────────
+# â”€â”€ Tool-pool optional headers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestToolPoolOptional:
-    """x-nous-tool-pool-* headers are optional; absent → defaults; present-but-malformed → miss."""
+    """x-nous-tool-pool-* headers are optional; absent â†’ defaults; present-but-malformed â†’ miss."""
 
     def _no_tool_pool_headers(self) -> dict:
         """Base headers with BOTH tool-pool headers removed."""
@@ -485,7 +485,7 @@ class TestToolPoolOptional:
         return h
 
     def test_absent_tool_pool_headers_parse_succeeds(self):
-        """Valid credits headers with no x-nous-tool-pool-* → parse succeeds."""
+        """Valid credits headers with no x-nous-tool-pool-* â†’ parse succeeds."""
         state = parse_credits_headers(self._no_tool_pool_headers())
         assert state is not None
 
@@ -498,17 +498,17 @@ class TestToolPoolOptional:
         assert state.tool_pool_gated_off is False
 
     def test_present_malformed_tool_pool_micros_returns_none(self):
-        """x-nous-tool-pool-micros present but non-int → parse miss (returns None)."""
+        """x-nous-tool-pool-micros present but non-int â†’ parse miss (returns None)."""
         headers = _base_headers(**{"x-nous-tool-pool-micros": "not-a-number"})
         assert parse_credits_headers(headers) is None
 
     def test_present_negative_tool_pool_micros_returns_none(self):
-        """x-nous-tool-pool-micros present but negative → parse miss (returns None)."""
+        """x-nous-tool-pool-micros present but negative â†’ parse miss (returns None)."""
         headers = _base_headers(**{"x-nous-tool-pool-micros": "-1000"})
         assert parse_credits_headers(headers) is None
 
     def test_only_tool_pool_micros_absent_still_succeeds(self):
-        """Only micros absent (gated-off still present) → tool_pool_micros = 0, parse succeeds."""
+        """Only micros absent (gated-off still present) â†’ tool_pool_micros = 0, parse succeeds."""
         h = _base_headers()
         h.pop("x-nous-tool-pool-micros", None)
         state = parse_credits_headers(h)
@@ -516,12 +516,12 @@ class TestToolPoolOptional:
         assert state.tool_pool_micros == 0
 
 
-# ── Half-pair subscription limit ─────────────────────────────────────────────
+# â”€â”€ Half-pair subscription limit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestHalfPairLimit:
     def test_only_limit_micros_present_both_absent(self):
-        """Only -micros present → both None, parse SUCCEEDS."""
+        """Only -micros present â†’ both None, parse SUCCEEDS."""
         headers = _base_headers(
             **{
                 "x-nous-credits-subscription-limit-micros": micros(20.00),
@@ -534,7 +534,7 @@ class TestHalfPairLimit:
         assert state.subscription_limit_usd is None
 
     def test_only_limit_usd_present_both_absent(self):
-        """Only -usd present → both None, parse SUCCEEDS."""
+        """Only -usd present â†’ both None, parse SUCCEEDS."""
         headers = _base_headers(
             **{
                 "x-nous-credits-subscription-limit-usd": "20.00",
@@ -559,7 +559,7 @@ class TestHalfPairLimit:
         assert state.used_fraction is None
 
     def test_full_pair_present_parsed_correctly(self):
-        """Both present → both populated, used_fraction computable."""
+        """Both present â†’ both populated, used_fraction computable."""
         headers = _base_headers(
             **{
                 "x-nous-credits-subscription-micros": micros(10.00),
@@ -576,7 +576,7 @@ class TestHalfPairLimit:
         assert state.used_fraction == pytest.approx(0.50)
 
 
-# ── Negative value validation ─────────────────────────────────────────────────
+# â”€â”€ Negative value validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestNegativeValues:
@@ -611,7 +611,7 @@ class TestNegativeValues:
         assert state.subscription_micros == -5_000_000
 
 
-# ── USD format validation ─────────────────────────────────────────────────────
+# â”€â”€ USD format validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestUsdValidation:
@@ -651,7 +651,7 @@ class TestUsdValidation:
         assert state.subscription_usd == "-5.00"
 
 
-# ── Non-int micros validation ─────────────────────────────────────────────────
+# â”€â”€ Non-int micros validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestMicrosValidation:
@@ -660,7 +660,7 @@ class TestMicrosValidation:
         assert parse_credits_headers(headers) is None
 
     def test_float_string_micros_returns_none(self):
-        """'1.5' is not an integer string — should fail validation."""
+        """'1.5' is not an integer string â€” should fail validation."""
         headers = _base_headers(**{"x-nous-credits-remaining-micros": "1.5"})
         assert parse_credits_headers(headers) is None
 
@@ -669,7 +669,7 @@ class TestMicrosValidation:
         assert parse_credits_headers(headers) is None
 
 
-# ── as_of_ms validation ───────────────────────────────────────────────────────
+# â”€â”€ as_of_ms validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestAsOfMs:
@@ -684,7 +684,7 @@ class TestAsOfMs:
         assert state.as_of_ms == 1717000000000
 
 
-# ── denominator_kind validation ────────────────────────────────────────────────
+# â”€â”€ denominator_kind validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestDenominatorKind:
@@ -711,12 +711,12 @@ class TestDenominatorKind:
         assert parse_credits_headers(headers) is None
 
 
-# ── Zero-division guard ────────────────────────────────────────────────────────
+# â”€â”€ Zero-division guard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestZeroDivisionGuard:
     def test_subscription_limit_zero_used_fraction_is_none(self):
-        """subscription_limit_micros='0' + subscription_cap → used_fraction is None (no ZeroDivisionError)."""
+        """subscription_limit_micros='0' + subscription_cap â†’ used_fraction is None (no ZeroDivisionError)."""
         headers = _base_headers(
             **{
                 "x-nous-credits-subscription-limit-micros": "0",
@@ -730,7 +730,7 @@ class TestZeroDivisionGuard:
         assert state.used_fraction is None
 
 
-# ── Unknown headers ignored ────────────────────────────────────────────────────
+# â”€â”€ Unknown headers ignored â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestUnknownHeaders:
@@ -753,7 +753,7 @@ class TestUnknownHeaders:
         assert state is not None
 
 
-# ── Header normalization ──────────────────────────────────────────────────────
+# â”€â”€ Header normalization â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestHeaderNormalization:
@@ -783,7 +783,7 @@ class TestHeaderNormalization:
         assert state.remaining_micros == round(5.00 * 1_000_000)
 
 
-# ── CreditsState dataclass defaults ──────────────────────────────────────────
+# â”€â”€ CreditsState dataclass defaults â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestCreditsStateDefaults:
@@ -825,7 +825,7 @@ class TestCreditsStateDefaults:
         assert state.used_fraction is None
 
 
-# ── depleted property ─────────────────────────────────────────────────────────
+# â”€â”€ depleted property â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestDepletedProperty:
@@ -836,7 +836,7 @@ class TestDepletedProperty:
 
     def test_not_depleted_when_paid_access_true(self):
         state = CreditsState(paid_access=True, remaining_micros=0, captured_at=time.time())
-        # remaining==0 but paid_access is True → NOT depleted
+        # remaining==0 but paid_access is True â†’ NOT depleted
         assert state.depleted is False
 
     def test_depleted_independent_of_remaining(self):
@@ -845,7 +845,7 @@ class TestDepletedProperty:
         assert state.depleted is True
 
 
-# ── used_fraction edge cases ──────────────────────────────────────────────────
+# â”€â”€ used_fraction edge cases â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class TestUsedFraction:
@@ -888,7 +888,7 @@ class TestUsedFraction:
 
     def test_guarded_by_limit_field_not_denominator(self):
         """used_fraction depends on subscription_limit_micros being truthy, not denominator_kind."""
-        # limit present but denominator_kind="none" — spec says guard on LIMIT FIELD
+        # limit present but denominator_kind="none" â€” spec says guard on LIMIT FIELD
         state = CreditsState(
             denominator_kind="none",
             subscription_limit_micros=20_000_000,
@@ -899,7 +899,7 @@ class TestUsedFraction:
         assert state.used_fraction == pytest.approx(0.50)
 
     def test_none_when_denominator_cap_but_no_limit(self):
-        """denominator_kind=subscription_cap but no limit pair → None."""
+        """denominator_kind=subscription_cap but no limit pair â†’ None."""
         state = CreditsState(
             denominator_kind="subscription_cap",
             subscription_limit_micros=None,

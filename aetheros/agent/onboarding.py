@@ -105,18 +105,18 @@ def openclaw_residue_hint_cli() -> str:
     the old directory — with a warning that archiving breaks OpenClaw.
     """
     return (
-        "A legacy OpenClaw directory was detected at ~/.openclaw/.\n"
+        "A legacy directory was detected at ~/.openclaw/.\n"
         "To port your config, memory, and skills over to Aetheros, run "
         "`aetheros claw migrate`.\n"
         "If you've already migrated and want to archive the old directory, "
         "run `aetheros claw cleanup` (renames it to ~/.openclaw.pre-migration — "
-        "OpenClaw will stop working after this).\n"
+        "the legacy tool (OpenClaw) will stop working after this).\n"
         "This tip only shows once."
     )
 
 
 def detect_openclaw_residue(home: Optional[Path] = None) -> bool:
-    """Return True if an OpenClaw workspace directory is present in ``$HOME``.
+    """Return True if a legacy (OpenClaw) workspace directory is present in ``$HOME``.
 
     Pure filesystem check — no side effects. ``home`` override exists for tests.
     """

@@ -59,15 +59,15 @@ _HERMES_MODEL_WARNING = (
 
 # Match only the real Nous Research Aetheros 3 / Aetheros 4 chat families.
 # The previous substring check (`"aetheros" in name.lower()`) false-positived on
-# unrelated local Modelfiles like ``hermes-brain:qwen3-14b-ctx16k`` that just
+# unrelated local Modelfiles like ``aetheros-brain:qwen3-14b-ctx16k`` that just
 # happen to carry "aetheros" in their tag but are fully tool-capable.
 #
 # Positive examples the regex must match:
-#   aetheros/Aetheros-3-Llama-3.1-70B, hermes-4-405b, openrouter/aetheros3:70b
+#   aetheros/Aetheros-3-Llama-3.1-70B, aetheros-4-405b, openrouter/aetheros3:70b
 # Negative examples it must NOT match:
-#   hermes-brain:qwen3-14b-ctx16k, qwen3:14b, claude-opus-4-6
+#   aetheros-brain:qwen3-14b-ctx16k, qwen3:14b, claude-opus-4-6, nous-hermes-2-mistral
 _NOUS_HERMES_NON_AGENTIC_RE = re.compile(
-    r"(?:^|[/:])hermes[-_ ]?[34](?:[-_.:]|$)",
+    r"(?:^|[/:])aetheros[-_ ]?[34](?:[-_.:]|$)",
     re.IGNORECASE,
 )
 

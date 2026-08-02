@@ -1,4 +1,4 @@
-"""``hermes scan`` subcommand parser.
+"""``aetheros scan`` subcommand parser.
 
 Run security scans on code, plugins, secrets, and dependencies.
 Integrates with aetheros_security AI security, DLP, and threat detection.

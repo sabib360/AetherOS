@@ -79,18 +79,6 @@ PERMISSION_CAMERA = Permission("camera:access")
 PERMISSION_NOTIFICATIONS = Permission("notifications:send")
 PERMISSION_WORKSPACE_READ = Permission("workspace:read")
 
-# Permission groups for common use cases
-PERMISSION_FILESYSTEM_ALL = PermissionSet([
-    PERMISSION_FILESYSTEM_READ,
-    PERMISSION_FILESYSTEM_WRITE,
-])
-
-PERMISSION_CLIPBOARD_ALL = PermissionSet([
-    PERMISSION_CLIPBOARD_READ,
-    PERMISSION_CLIPBOARD_WRITE,
-])
-
-
 class PermissionSet:
     """An immutable set of permissions.
 
@@ -148,6 +136,18 @@ class PermissionSet:
 
     def __bool__(self) -> bool:
         return bool(self._perms)
+
+
+# Permission groups for common use cases
+PERMISSION_FILESYSTEM_ALL = PermissionSet([
+    PERMISSION_FILESYSTEM_READ,
+    PERMISSION_FILESYSTEM_WRITE,
+])
+
+PERMISSION_CLIPBOARD_ALL = PermissionSet([
+    PERMISSION_CLIPBOARD_READ,
+    PERMISSION_CLIPBOARD_WRITE,
+])
 
 
 @dataclass

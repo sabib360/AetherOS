@@ -1,4 +1,4 @@
-"""``hermes sandbox`` subcommand parser.
+"""``aetheros sandbox`` subcommand parser.
 
 Manage isolated sandboxes for running plugins, MCP servers, agents, and tasks.
 Integrates with aetheros_security.sandbox SandboxManager.

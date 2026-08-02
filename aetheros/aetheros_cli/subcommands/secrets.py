@@ -1,4 +1,4 @@
-"""``hermes secrets`` subcommand parser.
+"""``aetheros secrets`` subcommand parser.
 
 Manage secrets through the AetherOS Secrets Manager.
 Integrates with aetheros_security.secrets SecretsManager.

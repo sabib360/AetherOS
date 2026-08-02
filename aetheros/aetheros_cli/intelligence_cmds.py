@@ -1,9 +1,9 @@
 """
 Intelligence command handlers for Phase 14 of AetherOS Intelligence Engine.
 
-These functions implement the ``hermes plan``, ``hermes think``,
-``hermes analyze``, ``hermes agents``, ``hermes memory``,
-``hermes knowledge``, and ``hermes learn`` CLI commands.
+These functions implement the ``aetheros plan``, ``aetheros think``,
+``aetheros analyze``, ``aetheros agents``, ``aetheros memory``,
+``aetheros knowledge``, and ``aetheros learn`` CLI commands.
 """
 
 from __future__ import annotations
@@ -56,11 +56,11 @@ def _get_intelligence() -> "IntelligenceEngine":
 
 
 # ---------------------------------------------------------------------------
-# hermes plan
+# aetheros plan
 # ---------------------------------------------------------------------------
 
 def cmd_plan(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes plan <subcommand>``."""
+    """Dispatch ``aetheros plan <subcommand>``."""
     sub = getattr(args, "plan_command", None)
 
     if sub == "create":
@@ -161,16 +161,16 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown plan subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes plan <create|list|show|execute|status|refine>")
+        print("Usage: aetheros plan <create|list|show|execute|status|refine>")
         return 2
 
 
 # ---------------------------------------------------------------------------
-# hermes think
+# aetheros think
 # ---------------------------------------------------------------------------
 
 def cmd_think(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes think <subcommand>``."""
+    """Dispatch ``aetheros think <subcommand>``."""
     sub = getattr(args, "think_command", None)
 
     if sub in ("reason", "r"):
@@ -244,16 +244,16 @@ def cmd_think(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown think subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes think <reason|reflect|explain|status>")
+        print("Usage: aetheros think <reason|reflect|explain|status>")
         return 2
 
 
 # ---------------------------------------------------------------------------
-# hermes analyze
+# aetheros analyze
 # ---------------------------------------------------------------------------
 
 def cmd_analyze(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes analyze <subcommand>``."""
+    """Dispatch ``aetheros analyze <subcommand>``."""
     sub = getattr(args, "analyze_command", None)
 
     if sub in ("project", "p"):
@@ -371,16 +371,16 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown analyze subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes analyze <project|file|research|knowledge|repository|document|tests|refactor|status>")
+        print("Usage: aetheros analyze <project|file|research|knowledge|repository|document|tests|refactor|status>")
         return 2
 
 
 # ---------------------------------------------------------------------------
-# hermes agents
+# aetheros agents
 # ---------------------------------------------------------------------------
 
 def cmd_agents(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes agents <subcommand>``."""
+    """Dispatch ``aetheros agents <subcommand>``."""
     sub = getattr(args, "agents_command", None)
     engine = _get_intelligence()
 
@@ -422,7 +422,7 @@ def cmd_agents(args: argparse.Namespace) -> int:
     elif sub == "coordinate":
         goal = getattr(args, "goal", "")
         if not goal:
-            print("Usage: hermes agents coordinate <goal>", file=sys.stderr)
+            print("Usage: aetheros agents coordinate <goal>", file=sys.stderr)
             return 2
         result = engine.coordinate(goal)
         if getattr(args, "json", False):
@@ -452,16 +452,16 @@ def cmd_agents(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown agents subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes agents <list|status|coordinate|logs|history>")
+        print("Usage: aetheros agents <list|status|coordinate|logs|history>")
         return 2
 
 
 # ---------------------------------------------------------------------------
-# hermes knowledge
+# aetheros knowledge
 # ---------------------------------------------------------------------------
 
 def cmd_knowledge(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes knowledge <subcommand>``."""
+    """Dispatch ``aetheros knowledge <subcommand>``."""
     sub = getattr(args, "knowledge_command", None)
 
     if sub in ("search", "s"):
@@ -519,16 +519,16 @@ def cmd_knowledge(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown knowledge subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes knowledge <search|graph|entities|stats>")
+        print("Usage: aetheros knowledge <search|graph|entities|stats>")
         return 2
 
 
 # ---------------------------------------------------------------------------
-# hermes learn
+# aetheros learn
 # ---------------------------------------------------------------------------
 
 def cmd_learn(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes learn <subcommand>``."""
+    """Dispatch ``aetheros learn <subcommand>``."""
     sub = getattr(args, "learn_command", None)
     engine = _get_intelligence()
 
@@ -547,7 +547,7 @@ def cmd_learn(args: argparse.Namespace) -> int:
             if result.get("approved"):
                 print("✓ Auto-approved")
             else:
-                print("Pending approval (use: hermes learn approve)")
+                print("Pending approval (use: aetheros learn approve)")
         return 0
 
     elif sub in ("list", "ls"):
@@ -626,5 +626,5 @@ def cmd_learn(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown learn subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes learn <observe|list|approve|reject|learned|summary>")
+        print("Usage: aetheros learn <observe|list|approve|reject|learned|summary>")
         return 2

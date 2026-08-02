@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Network, Search, Circle, ArrowRight, RefreshCw, BookOpen, Globe, FileText, Database, ExternalLink } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Badge } from "@nous-research/ui/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Badge } from "@aetheros/ui/ui/components/badge";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { usePageHeader } from "@/contexts/usePageHeader";

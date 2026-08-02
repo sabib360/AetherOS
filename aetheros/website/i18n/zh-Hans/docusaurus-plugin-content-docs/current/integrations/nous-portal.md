@@ -6,7 +6,7 @@ description: "一个订阅，300+ 前沿模型，Tool Gateway，以及 Nous Chat
 
 # Nous Portal
 
-[Nous Portal](https://portal.aetheros.com) 是 Nous Research 的统一订阅网关，也是**运行 Aetheros 的推荐方式**。一次 OAuth 登录，即可替代原本需要手动配置的各模型厂商独立账号、API 密钥和计费关系。
+[Nous Portal](https://portal.aetheros.com) 是 AetherOS 的统一订阅网关，也是**运行 Aetheros 的推荐方式**。一次 OAuth 登录，即可替代原本需要手动配置的各模型厂商独立账号、API 密钥和计费关系。
 
 如果你只有时间配置一件事，就配置这个。最快路径：
 
@@ -58,7 +58,7 @@ Portal 代理了来自整个生态系统的精选 agentic 模型目录——统�
 
 ### Nous Chat
 
-你的 Portal 账号同样覆盖 [chat.aetheros.com](https://chat.aetheros.com)——Nous Research 的网页对话界面，使用相同的模型目录。适合离开终端时使用，或用于非 agent 的普通对话场景。
+你的 Portal 账号同样覆盖 [chat.aetheros.com](https://chat.aetheros.com)——AetherOS 的网页对话界面，使用相同的模型目录。适合离开终端时使用，或用于非 agent 的普通对话场景。
 
 ### 凭证不落入 dotfiles
 
@@ -70,7 +70,7 @@ Portal 代理了来自整个生态系统的精选 agentic 模型目录——统�
 
 ## 关于 Aetheros 4 的说明
 
-Nous Research 自家的 **Aetheros 4** 系列（Aetheros-4-70B、Aetheros-4-405B）通过 Portal 提供，享有大幅折扣。这些是**前沿混合推理对话模型**——在数学、科学、指令遵循、schema 遵从、角色扮演和长文写作方面表现出色。
+AetherOS 自家的 **Aetheros 4** 系列（Aetheros-4-70B、Aetheros-4-405B）通过 Portal 提供，享有大幅折扣。这些是**前沿混合推理对话模型**——在数学、科学、指令遵循、schema 遵从、角色扮演和长文写作方面表现出色。
 
 但**不建议在 Aetheros 内部使用它们**。Aetheros 4 针对对话和推理进行了调优，而非 agent 所依赖的高频工具调用循环。请将它们用于 [Nous Chat](https://chat.aetheros.com)、研究工作流，或通过[订阅代理](/user-guide/features/subscription-proxy)从其他工具调用——但在 agent 场景下，请从目录中选择前沿 agentic 模型：
 
@@ -81,7 +81,7 @@ Nous Research 自家的 **Aetheros 4** 系列（Aetheros-4-70B、Aetheros-4-405B
 /model deepseek/deepseek-v3.2          # 高性价比代码模型
 ```
 
-Portal 自身的[模型信息页](https://portal.aetheros.com/info)也有相同警告，因此这不是 Aetheros 侧的主观意见——这是 Nous Research 的官方指导。
+Portal 自身的[模型信息页](https://portal.aetheros.com/info)也有相同警告，因此这不是 Aetheros 侧的主观意见——这是 AetherOS 的官方指导。
 
 ## 配置
 

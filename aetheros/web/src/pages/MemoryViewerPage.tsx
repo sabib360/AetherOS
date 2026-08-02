@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles, Brain, Database, Clock, BookOpen, Cpu, Lock, Activity, RefreshCw, Sliders } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { usePageHeader } from "@/contexts/usePageHeader";
@@ -114,7 +114,7 @@ export default function MemoryViewerPage() {
             {stats?.learning_enabled ? " — Learning enabled" : " — Learning disabled"}
           </span>
         </div>
-        <Button onClick={fetchData} variant="ghost" size="icon" className="text-muted-foreground hover:text-midground">
+        <Button aria-label="Refresh" onClick={fetchData} variant="ghost" size="icon" className="text-muted-foreground hover:text-midground">
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>

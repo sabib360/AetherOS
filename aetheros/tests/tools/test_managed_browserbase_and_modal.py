@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from aetheros_cli.nous_account import NousPortalAccountInfo
+from types import SimpleNamespace
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -75,7 +75,7 @@ def _enable_managed_nous_tools(monkeypatch):
     """
     monkeypatch.setattr(
         "aetheros_cli.nous_account.get_nous_portal_account_info",
-        lambda: NousPortalAccountInfo(
+        lambda: SimpleNamespace(
             logged_in=True,
             source="jwt",
             fresh=False,

@@ -254,6 +254,10 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("version", "Show Aetheros version", "Info", aliases=("v",)),
     CommandDef("debug", "Upload debug report (system info + logs) and get shareable links", "Info"),
 
+    # Jarvis / AI Engine
+    CommandDef("jarvis", "Jarvis AI Engine — start, stop, or status", "Tools & Skills",
+               cli_only=True, subcommands=("start", "stop", "status", "restart")),
+
     # Exit
     CommandDef("quit", "Exit the CLI (use --delete to also remove session history)", "Exit",
                cli_only=True, aliases=("exit",), args_hint="[--delete]"),

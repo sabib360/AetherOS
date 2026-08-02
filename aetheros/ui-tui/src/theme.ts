@@ -234,16 +234,16 @@ function normalizeAnsiForeground(color: string): string {
   return `ansi256(${ansi})`
 }
 
-// ── Defaults ─────────────────────────────────────────────────────────
+// ── AetherOS Premium Theme Defaults ──────────────────────────────────
 
 const BRAND: ThemeBrand = {
-  name: 'Aetheros',
-  icon: '◇',
+  name: 'AetherOS',
+  icon: '◆',
   prompt: '❯',
   welcome: 'Type your message or /help for commands.',
-  goodbye: 'Goodbye! ◇',
+  goodbye: 'Goodbye! ◆',
   tool: '┊',
-  helpHeader: '(^_^)? Commands'
+  helpHeader: '◆ AetherOS Commands'
 }
 
 const cleanPromptSymbol = (s: string | undefined, fallback: string) => {
@@ -254,48 +254,43 @@ const cleanPromptSymbol = (s: string | undefined, fallback: string) => {
   return cleaned || fallback
 }
 
+// AetherOS Premium Dark Theme - Blue/Cyan/Purple accents
 export const DARK_THEME: Theme = {
   color: {
-    primary: '#FFD700',
-    accent: '#FFBF00',
-    border: '#CD7F32',
-    text: '#FFF8DC',
-    muted: '#CC9B1F',
-    // Bumped from the old `#B8860B` darkgoldenrod (~53% luminance) which
-    // read as barely-visible on dark terminals for long body text.  The
-    // new value sits ~60% luminance — readable without losing the "muted /
-    // secondary" semantic.  Field labels still use `label` (65%) which
-    // stays brighter so hierarchy holds.
-    completionBg: '#1a1a2e',
-    completionCurrentBg: '#333355',
-    completionMetaBg: '#1a1a2e',
-    completionMetaCurrentBg: '#333355',
+    primary: '#00D4FF',
+    accent: '#0066FF',
+    border: '#1A2233',
+    text: '#E8ECF4',
+    muted: '#8B95A8',
+    // AetherOS premium completion colors
+    completionBg: '#0B1020',
+    completionCurrentBg: 'rgba(0, 212, 255, 0.12)',
+    completionMetaBg: '#0B1020',
+    completionMetaCurrentBg: 'rgba(0, 212, 255, 0.08)',
 
-    label: '#DAA520',
-    ok: '#4caf50',
-    error: '#ef5350',
-    warn: '#ffa726',
+    label: '#00D4FF',
+    ok: '#10B981',
+    error: '#FF4D6A',
+    warn: '#F59E0B',
 
-    prompt: '#FFF8DC',
-    // sessionLabel/sessionBorder intentionally track the `dim` value — they
-    // are "same role, same colour" by design.  fromSkin's banner_dim fallback
-    // relies on this pairing (#11300).
-    sessionLabel: '#CC9B1F',
-    sessionBorder: '#CC9B1F',
+    prompt: '#E8ECF4',
+    // AetherOS session colors
+    sessionLabel: '#8B95A8',
+    sessionBorder: '#1A2233',
 
-    statusBg: '#1a1a2e',
-    statusFg: '#C0C0C0',
-    statusGood: '#8FBC8F',
-    statusWarn: '#FFD700',
-    statusBad: '#FF8C00',
-    statusCritical: '#FF6B6B',
-    selectionBg: '#3a3a55',
+    statusBg: '#0B1020',
+    statusFg: '#E8ECF4',
+    statusGood: '#10B981',
+    statusWarn: '#F59E0B',
+    statusBad: '#FF4D6A',
+    statusCritical: '#EF4444',
+    selectionBg: 'rgba(0, 212, 255, 0.2)',
 
-    diffAdded: 'rgb(220,255,220)',
-    diffRemoved: 'rgb(255,220,220)',
-    diffAddedWord: 'rgb(36,138,61)',
-    diffRemovedWord: 'rgb(207,34,46)',
-    shellDollar: '#4dabf7'
+    diffAdded: 'rgba(16, 185, 129, 0.15)',
+    diffRemoved: 'rgba(255, 77, 106, 0.15)',
+    diffAddedWord: 'rgba(16, 185, 129, 0.3)',
+    diffRemovedWord: 'rgba(255, 77, 106, 0.3)',
+    shellDollar: '#00D4FF'
   },
 
   brand: BRAND,
@@ -304,43 +299,41 @@ export const DARK_THEME: Theme = {
   bannerHero: ''
 }
 
-// Light-terminal palette: darker golds/ambers that stay legible on white
-// backgrounds. Same shape as DARK_THEME so `fromSkin` still layers on top
-// cleanly (#11300).
+// AetherOS Light Terminal palette: Blue/Cyan accents on white backgrounds
 export const LIGHT_THEME: Theme = {
   color: {
-    primary: '#8B6914',
-    accent: '#A0651C',
-    border: '#7A4F1F',
-    text: '#3D2F13',
-    muted: '#7A5A0F',
-    completionBg: '#F5F5F5',
-    completionCurrentBg: mix('#F5F5F5', '#A0651C', 0.25),
-    completionMetaBg: '#F5F5F5',
-    completionMetaCurrentBg: mix('#F5F5F5', '#A0651C', 0.25),
+    primary: '#0066FF',
+    accent: '#00D4FF',
+    border: '#E0E4EC',
+    text: '#1A1A2E',
+    muted: '#6B7280',
+    completionBg: '#F8FAFC',
+    completionCurrentBg: mix('#F8FAFC', '#0066FF', 0.12),
+    completionMetaBg: '#F8FAFC',
+    completionMetaCurrentBg: mix('#F8FAFC', '#0066FF', 0.08),
 
-    label: '#7A5A0F',
-    ok: '#2E7D32',
-    error: '#C62828',
-    warn: '#E65100',
+    label: '#0066FF',
+    ok: '#059669',
+    error: '#DC2626',
+    warn: '#D97706',
 
-    prompt: '#2B2014',
-    sessionLabel: '#7A5A0F',
-    sessionBorder: '#7A5A0F',
+    prompt: '#1A1A2E',
+    sessionLabel: '#6B7280',
+    sessionBorder: '#E0E4EC',
 
-    statusBg: '#F5F5F5',
-    statusFg: '#333333',
-    statusGood: '#2E7D32',
-    statusWarn: '#8B6914',
-    statusBad: '#D84315',
-    statusCritical: '#B71C1C',
-    selectionBg: '#D4E4F7',
+    statusBg: '#F8FAFC',
+    statusFg: '#374151',
+    statusGood: '#059669',
+    statusWarn: '#D97706',
+    statusBad: '#DC2626',
+    statusCritical: '#B91C1C',
+    selectionBg: '#DBEAFE',
 
-    diffAdded: 'rgb(200,240,200)',
-    diffRemoved: 'rgb(240,200,200)',
-    diffAddedWord: 'rgb(27,94,32)',
-    diffRemovedWord: 'rgb(183,28,28)',
-    shellDollar: '#1565C0'
+    diffAdded: 'rgba(5, 150, 105, 0.1)',
+    diffRemoved: 'rgba(220, 38, 38, 0.1)',
+    diffAddedWord: 'rgba(5, 150, 105, 0.2)',
+    diffRemovedWord: 'rgba(220, 38, 38, 0.2)',
+    shellDollar: '#0066FF'
   },
 
   brand: BRAND,

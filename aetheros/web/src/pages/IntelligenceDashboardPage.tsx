@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Brain, Cpu, Lightbulb, Search, Network, Activity, Sparkles, BookOpen, ListChecks, ArrowRight, Bot, FileSearch } from "lucide-react";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Typography } from "@nous-research/ui/ui/components/typography/index";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Typography } from "@aetheros/ui/ui/components/typography/index";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { usePageHeader } from "@/contexts/usePageHeader";

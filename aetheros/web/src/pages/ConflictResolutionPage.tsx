@@ -13,12 +13,12 @@ import {
   ArrowLeftRight,
   Layers,
 } from "lucide-react";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Toast } from "@nous-research/ui/ui/components/toast";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Toast } from "@aetheros/ui/ui/components/toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { api } from "@/lib/api";
 import type { SyncConflict } from "@/lib/api";
 import { cn, isoTimeAgo, themedBody } from "@/lib/utils";
@@ -224,7 +224,7 @@ export default function ConflictResolutionPage() {
                           </p>
                         )}
                       </div>
-                      <Button ghost size="icon" onClick={() => setActive(isActive ? null : conflict.id)} title="Toggle diff">
+                      <Button aria-label="Toggle diff" ghost size="icon" onClick={() => setActive(isActive ? null : conflict.id)} title="Toggle diff">
                         {isActive ? <X className="h-3.5 w-3.5" /> : <Code2 className="h-3.5 w-3.5" />}
                       </Button>
                     </div>

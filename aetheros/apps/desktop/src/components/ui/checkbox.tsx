@@ -8,7 +8,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        'peer size-4 shrink-0 rounded-sm border border-input shadow-xs outline-none transition-shadow focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
+        'peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs outline-none transition-all duration-200 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-[#00D4FF]/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-[#0066FF] data-[state=checked]:bg-gradient-to-br data-[state=checked]:from-[#0066FF] data-[state=checked]:to-[#00D4FF] data-[state=checked]:text-white hover:border-[#00D4FF]/50 hover:shadow-[0_0_8px_rgba(0,212,255,0.2)] aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
         className
       )}
       data-slot="checkbox"

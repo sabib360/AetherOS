@@ -283,7 +283,7 @@ def test_local_browser_unavailable_without_chromium(monkeypatch):
     """agent-browser present but Chromium absent must NOT advertise local browser.
 
     The runtime (``check_browser_requirements``) refuses local mode without a
-    Chromium build, so the setup/status surface must report unavailable too —
+    Chromium build, so the setup/status surface must report unavailable too â€”
     otherwise the user sees "Browser Automation available" and the first real
     call fails. Regression for the false-positive setup bug.
     """
@@ -352,7 +352,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
     monkeypatch.setattr(ns, "resolve_openai_audio_api_key", lambda: "")
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: False)
-    # Chromium absent locally — must not matter for a cloud provider.
+    # Chromium absent locally â€” must not matter for a cloud provider.
     monkeypatch.setattr("tools.browser_tool._chromium_installed", lambda: False)
     monkeypatch.setattr("tools.browser_tool._using_lightpanda_engine", lambda: False)
 
@@ -520,7 +520,7 @@ def test_apply_nous_managed_defaults_writes_image_gen_config(monkeypatch):
 
 def test_apply_nous_managed_defaults_skips_fal_tools_when_key_present(monkeypatch):
     """When FAL_KEY is set, apply_nous_managed_defaults should not touch
-    image_gen or video_gen config — the user's direct key takes precedence."""
+    image_gen or video_gen config â€” the user's direct key takes precedence."""
     monkeypatch.setattr(ns, "managed_nous_tools_enabled", lambda **kw: True)
     monkeypatch.setenv("FAL_KEY", "fal-direct-key")
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: True)
@@ -567,7 +567,7 @@ def test_apply_nous_managed_defaults_preserves_existing_video_gen_section(monkey
 
 
 # ---------------------------------------------------------------------------
-# ensure_nous_portal_access — inline login gate for `aetheros tools`
+# ensure_nous_portal_access â€” inline login gate for `aetheros tools`
 # ---------------------------------------------------------------------------
 
 
@@ -615,7 +615,7 @@ def test_ensure_nous_portal_access_returns_false_when_login_declined(monkeypatch
 
 
 def test_ensure_nous_portal_access_false_when_logged_in_but_unpaid(monkeypatch):
-    """Logged in already but no paid access — no login attempt, returns False."""
+    """Logged in already but no paid access â€” no login attempt, returns False."""
     login_called = {"v": False}
     monkeypatch.setattr(
         ns, "get_nous_portal_account_info",

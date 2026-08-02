@@ -25,10 +25,10 @@ export class CrashRecoveryBoundary extends Component<CrashRecoveryProps, CrashRe
     this.setState(prev => ({ crashCount: prev.crashCount + 1 }))
     console.error('[crash-recovery]', error, info.componentStack)
     try {
-      const record = JSON.parse(localStorage.getItem('hermes.desktop.crashRecovery') || '{}')
+      const record = JSON.parse(localStorage.getItem('aetheros.desktop.crashRecovery') || '{}')
       record.attempts = (record.attempts || 0) + 1
       record.lastCrash = Date.now()
-      localStorage.setItem('hermes.desktop.crashRecovery', JSON.stringify(record))
+      localStorage.setItem('aetheros.desktop.crashRecovery', JSON.stringify(record))
     } catch {
       // Non-fatal
     }

@@ -1,4 +1,4 @@
-"""``aetheros gateway`` and ``hermes proxy`` subcommand parsers.
+"""``aetheros gateway`` and ``aetheros proxy`` subcommand parsers.
 
 Extracted verbatim from ``aetheros_cli/main.py:main()`` (god-file Phase 2).
 Both parsers are built together because they shared one inline block (the
@@ -186,11 +186,11 @@ def build_gateway_parser(subparsers, *, cmd_gateway: Callable, cmd_proxy: Callab
     # gateway migrate-legacy
     gateway_migrate_legacy = gateway_subparsers.add_parser(
         "migrate-legacy",
-        help="Remove legacy hermes.service units from pre-rename installs",
+        help="Remove legacy aetheros.service units from pre-rename installs",
         description=(
             "Stop, disable, and remove legacy Aetheros gateway unit files "
-            "(e.g. hermes.service) left over from older installs. Profile "
-            "units (hermes-gateway-<profile>.service) and unrelated "
+            "(e.g. aetheros.service) left over from older installs. Profile "
+            "units (aetheros-gateway-<profile>.service) and unrelated "
             "third-party services are never touched."
         ),
     )
@@ -219,7 +219,7 @@ def build_gateway_parser(subparsers, *, cmd_gateway: Callable, cmd_proxy: Callab
         help="Local OpenAI-compatible proxy to OAuth providers",
         description=(
             "Run a local HTTP server that forwards OpenAI-compatible requests "
-            "to an OAuth-authenticated provider (e.g. Nous Portal). External "
+            "to an OAuth-authenticated provider. External "
             "apps can point at the proxy with any bearer token; the proxy "
             "attaches your real credentials."
         ),
@@ -232,7 +232,7 @@ def build_gateway_parser(subparsers, *, cmd_gateway: Callable, cmd_proxy: Callab
     proxy_start.add_argument(
         "--provider",
         default="nous",
-        help="Upstream provider: nous or xai (default: nous). See `hermes proxy providers`.",
+        help="Upstream provider: nous or xai (default: nous). See `aetheros proxy providers`.",
     )
     proxy_start.add_argument(
         "--host",

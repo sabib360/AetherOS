@@ -5,7 +5,7 @@ Covers four shapes from Phase 4 of ``.aetheros/plans/2026-05-21-dashboard-oauth-
 1. Plugin entry-point registration gating (env var checks).
 2. ``start_login`` shape (PKCE/state, authorize URL parameters).
 3. ``complete_login`` httpx-mocked happy path + error mapping.
-4. ``verify_session`` JWT verification — RSA keypair, audience/issuer pinning,
+4. ``verify_session`` JWT verification â€” RSA keypair, audience/issuer pinning,
    ``agent_instance_id`` cross-check, ``oauth_contract_version`` tolerance.
 
 Also exercises ``revoke_session`` (no-op) and ``refresh_session``
@@ -42,7 +42,7 @@ from aetheros_cli.dashboard_auth import (
 
 
 # ---------------------------------------------------------------------------
-# RSA keypair fixture (module-scope — keygen is slow)
+# RSA keypair fixture (module-scope â€” keygen is slow)
 # ---------------------------------------------------------------------------
 
 
@@ -181,7 +181,7 @@ class TestPluginRegister:
     def test_registers_with_default_portal_url_when_only_client_id_set(
         self, monkeypatch
     ):
-        """Phase 7 follow-up: HERMES_DASHBOARD_PORTAL_URL is optional —
+        """Phase 7 follow-up: HERMES_DASHBOARD_PORTAL_URL is optional â€”
         defaults to the production Nous Portal. The user shouldn't have
         to set it for the common production deployment path."""
         monkeypatch.setenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", "agent:inst1")
@@ -224,7 +224,7 @@ class TestPluginRegister:
 
     def test_empty_portal_url_env_uses_default(self, monkeypatch):
         """Explicit empty string still falls back to the production
-        default — same handling as 'unset' so an empty Fly secret can't
+        default â€” same handling as 'unset' so an empty Fly secret can't
         accidentally point the dashboard at nowhere."""
         monkeypatch.setenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", "agent:inst1")
         monkeypatch.setenv("HERMES_DASHBOARD_PORTAL_URL", "")
@@ -243,7 +243,7 @@ class TestConfigYamlSource:
     """``dashboard.oauth.{client_id,portal_url}`` in ``config.yaml`` is the
     canonical surface for these settings. ``HERMES_DASHBOARD_OAUTH_CLIENT_ID``
     and ``HERMES_DASHBOARD_PORTAL_URL`` are operator overrides that win when
-    set — this is the contract Fly.io's platform-secret injection relies on,
+    set â€” this is the contract Fly.io's platform-secret injection relies on,
     and the contract that lets local devs experiment without setting env
     vars.
 
@@ -270,7 +270,7 @@ class TestConfigYamlSource:
         return _set
 
     def test_config_yaml_only_client_id_registers(self, patch_config, monkeypatch):
-        """No env var, only config.yaml — plugin reads from config and
+        """No env var, only config.yaml â€” plugin reads from config and
         registers successfully. This is the path Teknium's review pushed
         for (".env is for secrets only")."""
         monkeypatch.delenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", raising=False)
@@ -308,7 +308,7 @@ class TestConfigYamlSource:
         nous_plugin.register(ctx)
         registered = ctx.register_dashboard_auth_provider.call_args.args[0]
         assert registered._client_id == "agent:from-env", (
-            "env var must override config.yaml — Fly secret injection "
+            "env var must override config.yaml â€” Fly secret injection "
             "depends on this precedence"
         )
 
@@ -332,7 +332,7 @@ class TestConfigYamlSource:
         """``HERMES_DASHBOARD_OAUTH_CLIENT_ID=`` (set but empty) is
         common in CI/Fly when a secret is provisioned-but-not-populated.
         It MUST NOT shadow a valid config.yaml value with an empty
-        string — operators would lose the gate."""
+        string â€” operators would lose the gate."""
         monkeypatch.setenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", "")
         patch_config({"client_id": "agent:from-config"})
         ctx = MagicMock()
@@ -344,7 +344,7 @@ class TestConfigYamlSource:
     def test_neither_source_skips_with_helpful_reason(
         self, patch_config, monkeypatch
     ):
-        """Neither env nor config.yaml set — skip with a reason that
+        """Neither env nor config.yaml set â€” skip with a reason that
         mentions BOTH surfaces so operators don't guess wrong about
         which one to populate."""
         monkeypatch.delenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", raising=False)
@@ -357,7 +357,7 @@ class TestConfigYamlSource:
         # New behaviour: skip reason ALSO mentions the config.yaml path
         # so the user knows it's a valid alternative.
         assert "dashboard.oauth.client_id" in nous_plugin.LAST_SKIP_REASON, (
-            f"skip reason omits the config.yaml surface — operators "
+            f"skip reason omits the config.yaml surface â€” operators "
             f"won't know it exists. got: {nous_plugin.LAST_SKIP_REASON!r}"
         )
 
@@ -365,7 +365,7 @@ class TestConfigYamlSource:
         self, monkeypatch
     ):
         """If load_config() raises (e.g. malformed YAML, IOError), the
-        plugin must not crash — it falls through to the env-only path
+        plugin must not crash â€” it falls through to the env-only path
         and either succeeds (if env is set) or surfaces the standard
         'not set' skip reason."""
         monkeypatch.delenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", raising=False)
@@ -444,11 +444,11 @@ class TestStartLogin:
         )
         assert "aetheros_session_pkce" in result.cookie_payload
         pkce = result.cookie_payload["aetheros_session_pkce"]
-        # Shape: ``state=…;verifier=…`` (matches stub-provider convention so
+        # Shape: ``state=â€¦;verifier=â€¦`` (matches stub-provider convention so
         # the auth-route layer's parser works uniformly across providers).
         parts = dict(seg.split("=", 1) for seg in pkce.split(";") if "=" in seg)
         verifier = parts["verifier"]
-        # RFC 7636 §4.1
+        # RFC 7636 Â§4.1
         assert 43 <= len(verifier) <= 128
 
     def test_state_in_cookie_payload_matches_url_param(self, provider):
@@ -495,7 +495,7 @@ class TestStartLogin:
             provider.start_login(redirect_uri="ftp://x/auth/callback")
 
     def test_allows_http_with_arbitrary_host(self, provider):
-        # http:// is permitted for any host now, not just localhost — the
+        # http:// is permitted for any host now, not just localhost â€” the
         # Portal-side check is authoritative on which redirect_uris are
         # accepted; this client-side fast-fail must not reject self-hosted
         # dashboards reached over plain HTTP (LAN IPs, internal hostnames,
@@ -710,7 +710,7 @@ class TestVerifySession:
 
     def test_missing_sub_raises(self, provider, rsa_keypair):
         # PyJWT's "require" set includes sub, so this surfaces as
-        # InvalidTokenError → ProviderError before we ever touch _session_from_claims.
+        # InvalidTokenError â†’ ProviderError before we ever touch _session_from_claims.
         token = _mint_token(rsa_keypair, sub="")
         # Empty sub still encodes successfully; PyJWT's require check only
         # asserts presence. Our own _session_from_claims rejects empty.
@@ -815,14 +815,14 @@ class TestRefreshAndRevoke:
         assert kwargs["headers"]["x-nous-refresh-token"] == "rt_old_value"
 
     def test_refresh_400_raises_refresh_expired(self, provider):
-        # Expired / revoked / reuse-detected RT → Portal 400 → force re-login.
+        # Expired / revoked / reuse-detected RT â†’ Portal 400 â†’ force re-login.
         mock_resp = self._mock_post(400, {"error": "invalid_grant"})
         with patch("plugins.dashboard_auth.nous.httpx.post", return_value=mock_resp):
             with pytest.raises(RefreshExpiredError, match="invalid_grant"):
                 provider.refresh_session(refresh_token="rt_dead")
 
     def test_refresh_empty_token_raises_refresh_expired_without_network(self, provider):
-        # No RT present — fail fast as a dead session, never hit the network.
+        # No RT present â€” fail fast as a dead session, never hit the network.
         with patch("plugins.dashboard_auth.nous.httpx.post") as mock_post:
             with pytest.raises(RefreshExpiredError):
                 provider.refresh_session(refresh_token="")

@@ -27,7 +27,7 @@ const tone: Record<NotificationKind, { icon: IconComponent; iconClass: string; v
   success: { icon: CheckCircle2, iconClass: 'text-primary', variant: 'success' }
 }
 
-const STACK_SURFACE = 'pointer-events-auto border border-(--stroke-nous) bg-popover/95 shadow-nous backdrop-blur-md'
+const STACK_SURFACE = 'pointer-events-auto border border-border bg-popover/95 shadow-md backdrop-blur-md'
 
 export function NotificationStack() {
   const notifications = useStore($notifications)

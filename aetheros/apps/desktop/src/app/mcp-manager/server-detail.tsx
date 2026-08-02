@@ -137,7 +137,7 @@ export function ServerDetailView({ onBack, onDelete, onSave, server }: ServerDet
       header={
         <PageHeader className="w-full">
           <div className="flex items-center gap-3">
-            <Button className="text-muted-foreground hover:text-foreground" onClick={onBack} size="icon-xs" variant="ghost">
+            <Button aria-label="Go back" className="text-muted-foreground hover:text-foreground" onClick={onBack} size="icon-xs" variant="ghost">
               <Codicon name="arrow-left" size="1rem" />
             </Button>
             <div>

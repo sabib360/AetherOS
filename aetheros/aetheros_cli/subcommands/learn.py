@@ -1,4 +1,4 @@
-"""``hermes learn`` subcommand parser for the Aether Intelligence Engine.
+"""``aetheros learn`` subcommand parser for the Aether Intelligence Engine.
 
 Handles user-approved learning of coding style, workflow, tools,
 commands, workspace habits, and frequently used prompts.

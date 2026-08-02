@@ -1,4 +1,4 @@
-"""``hermes gui`` subcommand parser.
+"""``aetheros gui`` subcommand parser.
 
 Extracted verbatim from ``aetheros_cli/main.py:main()`` (god-file Phase 2).
 Handler injected to avoid importing ``main``.

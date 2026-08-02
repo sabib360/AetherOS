@@ -327,7 +327,7 @@ def _normalize_string_set(values) -> Set[str]:
 # (config_path_str, mtime_ns) -> resolved external dirs list.  Keyed by
 # mtime_ns so a config.yaml edit mid-run is picked up automatically;
 # otherwise every call would re-read + re-YAML-parse the 15KB config,
-# which becomes the dominant cost of ``hermes`` startup when ~120 skills
+# which becomes the dominant cost of ``aetheros`` startup when ~120 skills
 # each trigger a category lookup during banner construction (10+ seconds
 # of pure waste).
 _EXTERNAL_DIRS_CACHE: Dict[Tuple[str, int], List[Path]] = {}
@@ -347,7 +347,7 @@ def get_external_skills_dirs() -> List[Path]:
 
     Cached in-process, keyed on ``config.yaml`` mtime — the function is
     called once per skill during banner / tool-registry scans, and YAML
-    parsing a non-trivial config dominates ``hermes`` cold-start time
+    parsing a non-trivial config dominates ``aetheros`` cold-start time
     when the cache is absent.
     """
     config_path = get_config_path()
@@ -444,14 +444,14 @@ def extract_skill_conditions(frontmatter: Dict[str, Any]) -> Dict[str, List]:
     # Handle cases where metadata is not a dict (e.g., a string from malformed YAML)
     if not isinstance(metadata, dict):
         metadata = {}
-    hermes = metadata.get("aetheros") or {}
-    if not isinstance(hermes, dict):
-        hermes = {}
+    aetheros_meta = metadata.get("aetheros") or {}
+    if not isinstance(aetheros_meta, dict):
+        aetheros_meta = {}
     return {
-        "fallback_for_toolsets": hermes.get("fallback_for_toolsets", []),
-        "requires_toolsets": hermes.get("requires_toolsets", []),
-        "fallback_for_tools": hermes.get("fallback_for_tools", []),
-        "requires_tools": hermes.get("requires_tools", []),
+        "fallback_for_toolsets": aetheros_meta.get("fallback_for_toolsets", []),
+        "requires_toolsets": aetheros_meta.get("requires_toolsets", []),
+        "fallback_for_tools": aetheros_meta.get("fallback_for_tools", []),
+        "requires_tools": aetheros_meta.get("requires_tools", []),
     }
 
 
@@ -464,7 +464,7 @@ def extract_skill_config_vars(frontmatter: Dict[str, Any]) -> List[Dict[str, Any
     Skills declare config.yaml settings they need via::
 
         metadata:
-          hermes:
+          aetheros:
             config:
               - key: wiki.path
                 description: Path to the LLM Wiki knowledge base directory
@@ -477,10 +477,10 @@ def extract_skill_config_vars(frontmatter: Dict[str, Any]) -> List[Dict[str, Any
     metadata = frontmatter.get("metadata")
     if not isinstance(metadata, dict):
         return []
-    hermes = metadata.get("aetheros")
-    if not isinstance(hermes, dict):
+    aetheros_meta = metadata.get("aetheros")
+    if not isinstance(aetheros_meta, dict):
         return []
-    raw = hermes.get("config")
+    raw = aetheros_meta.get("config")
     if not raw:
         return []
     if isinstance(raw, dict):

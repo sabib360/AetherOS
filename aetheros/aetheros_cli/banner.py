@@ -1,4 +1,4 @@
-"""AetherOS minimal startup banner — clean, premium, no ASCII art.
+"""AetherOS minimal startup banner — clean, premium, with ASCII art wolf logo.
 
 Pure display functions with no AetherosCLI state dependency.
 """
@@ -14,6 +14,25 @@ from pathlib import Path
 from urllib.parse import urlparse
 from aetheros_constants import get_aetheros_home
 from typing import TYPE_CHECKING, Dict, List, Optional
+
+# Import ASCII art logo
+try:
+    from aetheros_cli.ascii_logo import (
+        WOLF_LOGO_DETAILED,
+        WOLF_LOGO_COMPACT,
+        get_brand_text,
+        get_tagline,
+        get_full_banner,
+        get_compact_banner,
+    )
+except ImportError:
+    # Fallback if ascii_logo module not available
+    WOLF_LOGO_DETAILED = ""
+    WOLF_LOGO_COMPACT = ""
+    get_brand_text = lambda: "AetherOS"
+    get_tagline = lambda: "AI Operating System"
+    get_full_banner = lambda **kwargs: "AetherOS"
+    get_compact_banner = lambda: "AetherOS"
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -341,8 +360,18 @@ def get_latest_release_tag(repo_dir: Optional[Path] = None) -> Optional[tuple]:
 
 def format_banner_version_label() -> str:
     """Return the version label for the startup display."""
-    base = f"v{VERSION} ({RELEASE_DATE})"
-    return base
+    base = f"Aetheros v{VERSION} ({RELEASE_DATE})"
+    state = get_git_banner_state()
+    if not state:
+        return base
+    upstream = state.get("upstream")
+    local = state.get("local")
+    ahead = state.get("ahead", 0)
+    if not upstream:
+        return base
+    if ahead == 0:
+        return f"{base} · upstream {upstream}"
+    return f"{base} · upstream {upstream} · local {local} · +{ahead} carried commits"
 
 
 _update_result: Optional[int] = None
@@ -391,10 +420,12 @@ def build_welcome_banner(console: "Console", model: str, cwd: str,
                          session_id: str = None,
                          get_toolset_for_tool=None,
                          context_length: int = None):
-    """Print a minimal, premium startup banner.
+    """Print a minimal, premium startup banner with ASCII art wolf logo.
+
+    [ASCII ART WOLF LOGO]
 
     AetherOS
-    Autonomous AI Operating System
+    AI Operating System
 
     Project
     /path/to/project
@@ -419,10 +450,15 @@ def build_welcome_banner(console: "Console", model: str, cwd: str,
 
     ctx_str = str(context_length) if context_length else "?"
 
-    # Clean vertical rhythm: title block, sections, footer
+    # Print ASCII art wolf logo
     console.print()
+    if WOLF_LOGO_DETAILED:
+        console.print(WOLF_LOGO_DETAILED)
+    console.print()
+    
+    # Brand name with gradient
     console.print(f"[bold {text}]AetherOS[/]")
-    console.print(f"[dim {dim}]Autonomous AI Operating System[/]")
+    console.print(f"[dim {dim}]AI Operating System[/]")
     console.print()
     b_sec_accent = f"[{accent}]"
     r_sec_reset = f"[/]"

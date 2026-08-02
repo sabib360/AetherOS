@@ -180,13 +180,13 @@ export default function AgentSecurityPage() {
                 {settings.allowedDomains.map((d) => (
                   <Badge key={d} tone="success" className="text-[10px] flex items-center gap-1">
                     {d}
-                    <button type="button" onClick={() => updateField("allowedDomains", settings.allowedDomains.filter((x: string) => x !== d))}><X className="h-2.5 w-2.5" /></button>
+                    <button aria-label={`Remove ${d}`} type="button" onClick={() => updateField("allowedDomains", settings.allowedDomains.filter((x: string) => x !== d))}><X className="h-2.5 w-2.5" /></button>
                   </Badge>
                 ))}
               </div>
               <div className="flex gap-2">
                 <Input value={newDomain} onChange={(e) => setNewDomain(e.target.value)} placeholder="example.com" className="text-xs font-mono" onKeyDown={(e) => { if (e.key === "Enter" && newDomain.trim()) { updateField("allowedDomains", [...settings.allowedDomains, newDomain.trim()]); setNewDomain(""); } }} />
-                <Button ghost size="icon" onClick={() => { if (newDomain.trim()) { updateField("allowedDomains", [...settings.allowedDomains, newDomain.trim()]); setNewDomain(""); } }}><Plus className="h-3.5 w-3.5" /></Button>
+                <Button aria-label="Add allowed domain" ghost size="icon" onClick={() => { if (newDomain.trim()) { updateField("allowedDomains", [...settings.allowedDomains, newDomain.trim()]); setNewDomain(""); } }}><Plus className="h-3.5 w-3.5" /></Button>
               </div>
             </div>
             <div>
@@ -196,13 +196,13 @@ export default function AgentSecurityPage() {
                 {settings.blockedDomains.map((d) => (
                   <Badge key={d} tone="destructive" className="text-[10px] flex items-center gap-1">
                     {d}
-                    <button type="button" onClick={() => updateField("blockedDomains", settings.blockedDomains.filter((x: string) => x !== d))}><X className="h-2.5 w-2.5" /></button>
+                    <button aria-label={`Remove ${d}`} type="button" onClick={() => updateField("blockedDomains", settings.blockedDomains.filter((x: string) => x !== d))}><X className="h-2.5 w-2.5" /></button>
                   </Badge>
                 ))}
               </div>
               <div className="flex gap-2">
                 <Input value={newBlockDomain} onChange={(e) => setNewBlockDomain(e.target.value)} placeholder="malware.com" className="text-xs font-mono" onKeyDown={(e) => { if (e.key === "Enter" && newBlockDomain.trim()) { updateField("blockedDomains", [...settings.blockedDomains, newBlockDomain.trim()]); setNewBlockDomain(""); } }} />
-                <Button ghost size="icon" onClick={() => { if (newBlockDomain.trim()) { updateField("blockedDomains", [...settings.blockedDomains, newBlockDomain.trim()]); setNewBlockDomain(""); } }}><Plus className="h-3.5 w-3.5" /></Button>
+                <Button aria-label="Add blocked domain" ghost size="icon" onClick={() => { if (newBlockDomain.trim()) { updateField("blockedDomains", [...settings.blockedDomains, newBlockDomain.trim()]); setNewBlockDomain(""); } }}><Plus className="h-3.5 w-3.5" /></Button>
               </div>
             </div>
           </div>

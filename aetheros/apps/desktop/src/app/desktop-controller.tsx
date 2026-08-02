@@ -6,8 +6,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 're
 import { BootFailureOverlay } from '@/components/boot-failure-overlay'
 import { CrashRecoveryBoundary } from '@/components/crash-recovery-overlay'
 import { PrivacyIndicators, PrivacyBanner } from '@/components/ui/privacy-indicator'
-import { DesktopInstallOverlay } from '@/components/desktop-install-overlay'
-import { DesktopOnboardingOverlay } from '@/components/desktop-onboarding-overlay'
+import { OnboardingWizard } from '@/components/onboarding-wizard'
 import { GatewayConnectingOverlay } from '@/components/gateway-connecting-overlay'
 import { Pane, PaneMain } from '@/components/pane-shell'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -26,7 +25,7 @@ import {
   normalizeSessionSource
 } from '../lib/session-source'
 import { setCronFocusJobId, setCronJobs } from '../store/cron'
-import { $desktopOnboarding } from '../store/onboarding'
+import { $desktopOnboarding, refreshOnboarding } from '../store/onboarding'
 import { $setupWizard } from '../store/setup-wizard'
 import {
   $panesFlipped,
@@ -104,7 +103,7 @@ import { ModelVisibilityOverlay } from './model-visibility-overlay'
 import { RightSidebarPane } from './right-sidebar'
 import { $terminalTakeover } from './right-sidebar/store'
 import { PersistentTerminal, TerminalSlot } from './right-sidebar/terminal/persistent'
-import { CRON_ROUTE, NEW_CHAT_ROUTE, routeSessionId, sessionRoute, SETTINGS_ROUTE } from './routes'
+import { CRON_ROUTE, NEW_CHAT_ROUTE, routeSessionId, sessionRoute, SETTINGS_ROUTE, JARVIS_MODE_ROUTE } from './routes'
 import { SessionPickerOverlay } from './session-picker-overlay'
 import { SessionSwitcher } from './session-switcher'
 import { useContextSuggestions } from './session/hooks/use-context-suggestions'
@@ -129,6 +128,8 @@ import type { StatusbarItem } from './shell/statusbar-controls'
 import type { TitlebarTool } from './shell/titlebar-controls'
 import { useGroupRegistry } from './shell/use-group-registry'
 import { UpdatesOverlay } from './updates-overlay'
+import { FloatingAssistant } from './voice-assistant/floating-assistant'
+import { ConsentDialog } from './privacy/consent-dialog'
 
 const AgentHubView = lazy(async () => ({ default: (await import('./agent-hub')).AgentHubView }))
 const AgentsView = lazy(async () => ({ default: (await import('./agents')).AgentsView }))
@@ -173,6 +174,19 @@ const SyncHistoryView = lazy(async () => ({ default: (await import('./sync-histo
 const RemoteAgentDashboardView = lazy(async () => ({ default: (await import('./remote-agent-dashboard')).RemoteAgentDashboardView }))
 const SecurityCenterView = lazy(async () => ({ default: (await import('./security-center')).SecurityCenterView }))
 const TaskOrchestratorView = lazy(async () => ({ default: (await import('./task-orchestrator')).TaskOrchestrator }))
+const VoiceAssistantSettingsView = lazy(async () => ({ default: (await import('./voice-assistant')).VoiceSettingsPanel }))
+const ScreenCapturePanelView = lazy(async () => ({ default: (await import('./screen-understanding')).ScreenCapturePanel }))
+const FileAnalyzerView = lazy(async () => ({ default: (await import('./file-understanding')).FileAnalyzer }))
+const AccessibilitySettingsViewFull = lazy(async () => ({ default: (await import('./settings/accessibility-settings')).AccessibilitySettings }))
+const PrivacySettingsPanelView = lazy(async () => ({ default: (await import('./privacy')).PrivacySettingsPanel }))
+const ResourceManagerView = lazy(async () => ({ default: (await import('./resource-manager')).ResourceManagerView }))
+const DiagnosticsCenterView = lazy(async () => ({ default: (await import('./diagnostics-center')).DiagnosticsCenterView }))
+const ServiceManagerView = lazy(async () => ({ default: (await import('./service-manager')).ServiceManagerView }))
+const SandboxView = lazy(async () => ({ default: (await import('./sandbox')).SandboxView }))
+const WorkspaceManagerView = lazy(async () => ({ default: (await import('./workspace-manager')).WorkspaceManagerView }))
+const DashboardView = lazy(async () => ({ default: (await import('./dashboard')).DashboardView }))
+const AiActionsView = lazy(async () => ({ default: (await import('./ai-actions')).AiActionsView }))
+const JarvisModeView = lazy(async () => ({ default: (await import('./jarvis-mode')).JarvisModeView }))
 
 // Latest cron-job sessions surfaced in the collapsed "Cron jobs" section. The
 // Cron sessions are written by a background scheduler tick (the desktop
@@ -245,6 +259,7 @@ export function DesktopController() {
   const terminalTakeover = useStore($terminalTakeover)
   const panesFlipped = useStore($panesFlipped)
   const profileScope = useStore($profileScope)
+  const desktopOnboarding = useStore($desktopOnboarding)
   // Below SIDEBAR_COLLAPSE_BREAKPOINT_PX there's no room for a docked rail —
   // collapse both sidebars (without touching their stored open state) so the
   // hover-reveal overlay becomes the way in. Restores once it's wide again.
@@ -792,17 +807,12 @@ export function DesktopController() {
       void refreshCurrentModel()
       void refreshActiveProfile()
       void refreshSessions().catch(() => undefined)
-
-      const onboarding = $desktopOnboarding.get()
-      const wizard = $setupWizard.get()
-      if (!wizard.started && !wizard.completed && !wizard.needed && onboarding.configured === false && !onboarding.firstRunSkipped) {
-        $setupWizard.set({ ...wizard, needed: true })
-      }
+      void refreshOnboarding({ requestGateway }).catch(() => undefined)
     } else {
       stopBackgroundServices()
     }
     return () => stopBackgroundServices()
-  }, [gatewayState, refreshCurrentModel, refreshSessions])
+  }, [gatewayState, refreshCurrentModel, refreshSessions, requestGateway])
 
   // Keep the cron jobs section live without a user action: the scheduler ticks
   // in the background (advancing next-run/state and creating runs), so poll the
@@ -900,19 +910,26 @@ export function DesktopController() {
 
   const overlays = (
     <>
-      <SetupWizardOverlay />
-      {!isSecondaryWindow() && <DesktopInstallOverlay />}
-      {!isSecondaryWindow() && (
-        <DesktopOnboardingOverlay
-          enabled={gatewayState === 'open'}
-          onCompleted={() => {
-            void refreshAetherosConfig()
-            void refreshCurrentModel()
-            void queryClient.invalidateQueries({ queryKey: ['model-options'] })
-          }}
-          requestGateway={requestGateway}
-        />
-      )}
+<SetupWizardOverlay />
+       {!isSecondaryWindow() && (() => {
+            const showOnboarding = gatewayState === 'open'
+              && (
+                (desktopOnboarding.configured === false && !desktopOnboarding.firstRunSkipped)
+                || desktopOnboarding.manual
+              )
+
+            return (
+              <OnboardingWizard
+                enabled={showOnboarding}
+                onCompleted={() => {
+                  void refreshAetherosConfig()
+                  void refreshCurrentModel()
+                  void queryClient.invalidateQueries({ queryKey: ['model-options'] })
+                }}
+                requestGateway={requestGateway}
+              />
+            )
+          })()}
       <ModelPickerOverlay gateway={gatewayRef.current || undefined} onSelect={selectModel} />
       <SessionPickerOverlay onResume={resumeSession} />
       <ModelVisibilityOverlay gateway={gatewayRef.current || undefined} onOpenProviders={openProviderSettings} />
@@ -922,6 +939,7 @@ export function DesktopController() {
       <CommandPalette />
       <SessionSwitcher />
 
+      <FloatingAssistant />
       <div className="pointer-events-none fixed bottom-4 right-4 z-50">
         <PrivacyIndicators />
       </div>
@@ -1416,6 +1434,110 @@ export function DesktopController() {
               </Suspense>
             }
             path="settings/multimodal"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <VoiceAssistantSettingsView />
+              </Suspense>
+            }
+            path="voice-assistant"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <ScreenCapturePanelView />
+              </Suspense>
+            }
+            path="screen-understanding"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <FileAnalyzerView />
+              </Suspense>
+            }
+            path="file-understanding"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <AccessibilitySettingsViewFull />
+              </Suspense>
+            }
+            path="settings/accessibility"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <PrivacySettingsPanelView />
+              </Suspense>
+            }
+            path="privacy"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <ResourceManagerView />
+              </Suspense>
+            }
+            path="resource-manager"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <DiagnosticsCenterView />
+              </Suspense>
+            }
+            path="diagnostics"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <ServiceManagerView />
+              </Suspense>
+            }
+            path="service-manager"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <SandboxView />
+              </Suspense>
+            }
+            path="sandbox"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <WorkspaceManagerView />
+              </Suspense>
+            }
+            path="workspace-manager"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <DashboardView />
+              </Suspense>
+            }
+            path="dashboard"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <AiActionsView />
+              </Suspense>
+            }
+            path="ai-actions"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <JarvisModeView />
+              </Suspense>
+            }
+            path="jarvis"
           />
           <Route element={<Navigate replace to={NEW_CHAT_ROUTE} />} path="new" />
           <Route element={<LegacySessionRedirect />} path="sessions/:sessionId" />

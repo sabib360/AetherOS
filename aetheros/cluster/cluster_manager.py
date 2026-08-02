@@ -274,6 +274,7 @@ class ClusterManager:
                 "start_time": time.time(),
             },
         )
+        self.node_registry.mark_healthy(self.config.node_id)
 
     def _get_memory_mb(self) -> int:
         """Get total system memory in MB."""

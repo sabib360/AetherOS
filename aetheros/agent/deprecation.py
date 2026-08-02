@@ -1,5 +1,5 @@
 """
-Centralized deprecation framework for the Hermes → Aetheros migration.
+Centralized deprecation framework for the Legacy (Hermes) → Aetheros migration.
 
 Provides warn-once semantics, structured messages with version targets for
 removal, and easy bulk cleanup when the migration window closes.
@@ -124,7 +124,7 @@ def reset_warnings() -> None:
 def get_env_var_preferred(
     *,
     aetheros_name: str,
-    hermes_name: str,
+    legacy_name: str,
     default: str = "",
     remove_at: str = "1.0.0",
 ) -> str:
@@ -135,7 +135,7 @@ def get_env_var_preferred(
     """
     return deprecate_env_var(
         preferred=aetheros_name,
-        legacy=hermes_name,
+        legacy=legacy_name,
         default=default,
         remove_at=remove_at,
     )
@@ -144,12 +144,12 @@ def get_env_var_preferred(
 def get_env_flag_preferred(
     *,
     aetheros_name: str,
-    hermes_name: str,
+    legacy_name: str,
     remove_at: str = "1.0.0",
 ) -> bool:
     """Convenience: resolve a boolean env var preferring AETHEROS_* over HERMES_*."""
     return deprecate_env_flag(
         preferred=aetheros_name,
-        legacy=hermes_name,
+        legacy=legacy_name,
         remove_at=remove_at,
     )

@@ -6,6 +6,7 @@ import { getEnvVars, getGlobalModelOptions, listOAuthProviders } from '@/aethero
 import { getAuxiliaryModels } from '@/aetheros'
 import { cn } from '@/lib/utils'
 import { $providerManager, setProviders, setModels, setSelectedProvider, type ManagerModel, type ManagerProvider } from '@/store/provider-manager'
+import { setCurrentModel, setCurrentProvider } from '@/store/session'
 
 import { HealthMonitor } from './health-monitor'
 import { ModelManager } from './model-manager'
@@ -132,6 +133,20 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
       }
     }
     setModels(allModels)
+
+    if (modelOptions?.provider && modelOptions?.model) {
+      setCurrentProvider(modelOptions.provider)
+      setCurrentModel(modelOptions.model)
+    } else {
+      const currentProv = providers.find(p => p.authenticated)
+      if (currentProv) {
+        setCurrentProvider(currentProv.slug)
+        if (currentProv.modelCount > 0) {
+          const firstModel = allModels.find(m => m.provider === currentProv.slug)
+          if (firstModel) setCurrentModel(firstModel.name)
+        }
+      }
+    }
   }, [modelOptions, envVars, oauthProviders])
 
   const selectedProvider = state.providers.find(p => p.slug === state.selectedProvider)

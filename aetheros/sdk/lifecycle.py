@@ -227,21 +227,66 @@ class PluginLifecycle:
         """Attempt to roll back to the previous state.
 
         Returns True if rollback succeeded, False if there's no prior state
-        or the reverse transition is not allowed.
+        or no legal path back to it exists.
+
+        The direct reverse edge may not be in ``_ALLOWED_TRANSITIONS``
+        (e.g. ``ENABLED → INSTALLED`` is not a legal one-hop transition;
+        rollback must route ``ENABLED → DISABLED → INSTALLED``).  We BFS
+        through the allowed-transition graph to find a legal path back to
+        the previous state and walk it.
+
+        Note: rollback steps are themselves recorded in the audit trail, so
+        a second consecutive ``rollback()`` targets the *last rollback hop*
+        (e.g. ``DISABLED``) rather than the state before the original
+        transition.
         """
         if len(self._transitions) < 1:
             return False
         last = self._transitions[-1]
-        # Reverse the last transition
-        try:
+        target = last.from_state
+        path = _find_transition_path(self._state, target)
+        if path is None:
+            return False
+        # Every step in *path* is a legal edge by construction (BFS over
+        # _ALLOWED_TRANSITIONS), so transition_to() cannot raise ValueError.
+        for step in path:
             self.transition_to(
-                last.from_state,
-                reason=f"rollback from {last.to_state.value}",
+                step,
+                reason=f"rollback to {target.value}",
                 actor="system",
             )
-            return True
-        except ValueError:
-            return False
+        return True
+
+
+def _find_transition_path(
+    start: LifecycleState, goal: LifecycleState
+) -> Optional[List[LifecycleState]]:
+    """Return a legal transition path from *start* to *goal*, or None.
+
+    BFS over ``_ALLOWED_TRANSITIONS``.  The returned list is the sequence
+    of intermediate states to pass through, excluding *start* itself and
+    including *goal*.  ``[]`` is returned when ``start == goal``.
+    """
+    if start == goal:
+        return []
+    from collections import deque
+
+    queue: deque = deque([(start, [])])
+    seen = {start}
+    while queue:
+        current, path = queue.popleft()
+        for nxt in sorted(
+            _ALLOWED_TRANSITIONS.get(current, set()),
+            key=lambda s: s.value,  # plain Enum members have no __lt__
+        ):
+            if nxt in seen:
+                continue
+            next_path = path + [nxt]
+            if nxt == goal:
+                return next_path
+            seen.add(nxt)
+            queue.append((nxt, next_path))
+    return None
 
 
 # ---------------------------------------------------------------------------

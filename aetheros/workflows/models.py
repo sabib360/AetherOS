@@ -162,10 +162,10 @@ class NodePosition:
 @dataclass
 class Connection:
     id: str = ""
-    source_node: str = ""
-    source_port: str = "output"
-    target_node: str = ""
-    target_port: str = "input"
+    source_id: str = ""
+    source_output: str = "output"
+    target_id: str = ""
+    target_input: str = "input"
     label: str = ""
 
     def __post_init__(self):
@@ -173,16 +173,16 @@ class Connection:
             self.id = str(uuid.uuid4())
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "source_node": self.source_node,
-                "source_port": self.source_port, "target_node": self.target_node,
-                "target_port": self.target_port, "label": self.label}
+        return {"id": self.id, "source_id": self.source_id,
+                "source_output": self.source_output, "target_id": self.target_id,
+                "target_input": self.target_input, "label": self.label}
 
     @classmethod
     def from_dict(cls, d: dict) -> Connection:
-        return cls(id=d.get("id", ""), source_node=d.get("source_node", ""),
-                   source_port=d.get("source_port", "output"),
-                   target_node=d.get("target_node", ""),
-                   target_port=d.get("target_port", "input"),
+        return cls(id=d.get("id", ""), source_id=d.get("source_id", ""),
+                   source_output=d.get("source_output", "output"),
+                   target_id=d.get("target_id", ""),
+                   target_input=d.get("target_input", "input"),
                    label=d.get("label", ""))
 
 

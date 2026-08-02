@@ -35,9 +35,9 @@
     "active": true,
     "category": "DeveloperTool",
     "shortDescription": "Aetheros",
-    "longDescription": "Installs Aetheros on your machine. Drives scripts/install.ps1 (Windows) and scripts/install.sh (macOS/Linux).",
-    "publisher": "Nous Research",
-    "copyright": "Copyright © 2026 Nous Research",
+    "longDescription": "Installs AetherOS on your machine. Self-contained installer, no external scripts required.",
+    "publisher": "AetherOS",
+    "copyright": "Copyright © 2026 AetherOS",
     "targets": [
       "app",
       "dmg",

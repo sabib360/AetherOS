@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Cpu, HardDrive, Play, Square, RefreshCw, RotateCcw, X, Server, AlertCircle, CheckCircle2, Pause } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@nous-research/ui/ui/components/card";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Switch } from "@nous-research/ui/ui/components/switch";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@nous-research/ui/ui/components/dialog";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@aetheros/ui/ui/components/card";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Switch } from "@aetheros/ui/ui/components/switch";
+import { Label } from "@aetheros/ui/ui/components/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@aetheros/ui/ui/components/dialog";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { useI18n } from "@/i18n";
 import { useAgentStore } from "@/store/agent-store";
 import { api } from "@/lib/api";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { BackgroundService, Agent } from "@/lib/api";
 
@@ -217,15 +217,15 @@ export default function BackgroundServicesPage() {
                       <Switch id={`ar-${svc.id}`} checked={svc.auto_restart} onCheckedChange={(v) => handleAutoRestart(svc, v)} />
                     </div>
                     {svc.status === "running" ? (
-                      <Button ghost size="icon" disabled={isLoading} onClick={() => handleStop(svc.id)} title="Stop">
+                      <Button aria-label="Stop" ghost size="icon" disabled={isLoading} onClick={() => handleStop(svc.id)} title="Stop">
                         {isLoading ? <Spinner /> : <Square className="h-4 w-4" />}
                       </Button>
                     ) : (
-                      <Button ghost size="icon" disabled={isLoading} onClick={() => handleStart(svc.id)} title="Start">
+                      <Button aria-label="Start" ghost size="icon" disabled={isLoading} onClick={() => handleStart(svc.id)} title="Start">
                         {isLoading ? <Spinner /> : <Play className="h-4 w-4" />}
                       </Button>
                     )}
-                    <Button ghost size="icon" disabled={isRestarting} onClick={() => handleRestart(svc)} title="Restart">
+                    <Button aria-label="Restart" ghost size="icon" disabled={isRestarting} onClick={() => handleRestart(svc)} title="Restart">
                       {isRestarting ? <Spinner /> : <RotateCcw className="h-4 w-4" />}
                     </Button>
                   </div>

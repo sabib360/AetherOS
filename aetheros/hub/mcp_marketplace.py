@@ -154,7 +154,7 @@ class MCPMarketplace:
             "description": info.get("description", ""), "server_id": server_id,
             "install_command": install_cmd, "config": merged_config,
         }
-        with open(manifest_path, "w") as f:
+        with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
 
         permissions_needed = [Permission(p) for p in info.get("permissions", [])

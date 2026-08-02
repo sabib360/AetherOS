@@ -492,7 +492,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         }
         output = getattr(args, "output", None)
         if output:
-            with open(output, "w") as f:
+            with open(output, "w", encoding="utf-8") as f:
                 json.dump(sbom, f, indent=2)
             print(f"SBOM written to {output}")
         else:
@@ -519,7 +519,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         path = args.path
         ai_mgr = get_ai_security_manager()
         if os.path.isfile(path):
-            with open(path, "r", errors="ignore") as f:
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
                 content = f.read()
             result = ai_mgr.scan_code(content)
             if json_mode:

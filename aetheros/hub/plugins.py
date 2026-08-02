@@ -75,7 +75,7 @@ class PluginManager:
             if not manifest_path.exists():
                 shutil.rmtree(plugin_dir, ignore_errors=True)
                 return {"success": False, "error": "manifest.json not found in package"}
-            with open(manifest_path) as f:
+            with open(manifest_path, encoding="utf-8") as f:
                 manifest = json.load(f)
             integrity = self.security.verify_package_integrity(str(plugin_dir))
             if not integrity.get("valid"):
@@ -95,7 +95,7 @@ class PluginManager:
         plugin_dir = self.plugins_dir / plugin_id
         os.makedirs(str(plugin_dir), exist_ok=True)
         manifest_path = plugin_dir / "manifest.json"
-        with open(manifest_path, "w") as f:
+        with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
         permissions = [Permission(p) for p in manifest.get("permissions", [])
                        if p in Permission.__members__.values()]

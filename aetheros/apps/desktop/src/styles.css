@@ -14,7 +14,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../../../node_modules/@nous-research/ui/dist/fonts/Collapse-Bold.woff2') format('woff2');
+  src: url('../../../node_modules/@aetheros/ui/dist/fonts/Collapse-Bold.woff2') format('woff2');
 }
 
 @theme inline {
@@ -77,14 +77,14 @@
      spread that grows with the blur so each layer is pulled horizontally inward
      — the shadow pools below the panel instead of bleeding out every side.
      Layered (contact → ambient) for a smooth, natural falloff. */
-  --shadow-nous:
+  --shadow-aetheros:
     0 0.125rem 0.25rem -0.125rem color-mix(in srgb, #000 7%, transparent),
     0 0.5rem 0.75rem -0.375rem color-mix(in srgb, #000 6%, transparent),
     0 1.25rem 1.75rem -0.875rem color-mix(in srgb, #000 6%, transparent),
     0 2.25rem 3rem -1.75rem color-mix(in srgb, #000 0%, transparent);
-  /* Hairline border paired with --shadow-nous on borderless overlays.
+  /* Hairline border paired with --shadow-aetheros on borderless overlays.
      currentColor resolves per-element, so it adapts to text color/theme. */
-  --stroke-nous: color-mix(in srgb, currentColor 3%, transparent);
+  --stroke-aetheros: color-mix(in srgb, currentColor 3%, transparent);
   --shadow-lg:
     inset 0 0.0625rem 0 color-mix(in srgb, #fff 28%, transparent),
     0 0 0 0.0625rem color-mix(in srgb, var(--dt-foreground) 8%, transparent),
@@ -355,6 +355,63 @@
     /* `--noise-opacity-mul` is set per-mode by `applyTheme()`. */
     --noise-opacity-mul: 1;
     --backdrop-invert-mul: 1;
+
+    /* ═══════════════════════════════════════════════════════════════════
+       AetherOS Premium Design System
+       ═══════════════════════════════════════════════════════════════════ */
+    
+    /* Brand Colors */
+    --brand-blue: #0066FF;
+    --brand-cyan: #00D4FF;
+    --brand-purple: #9933FF;
+    --brand-gradient: linear-gradient(135deg, #0066FF 0%, #00D4FF 50%, #9933FF 100%);
+    --brand-gradient-subtle: linear-gradient(135deg, rgba(0,102,255,0.1) 0%, rgba(0,212,255,0.05) 50%, rgba(153,51,255,0.1) 100%);
+    
+    /* Glassmorphism */
+    --glass-blur: 16px;
+    --glass-blur-heavy: 24px;
+    --glass-blur-light: 8px;
+    --glass-bg: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --glass-gradient: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+    
+    /* Premium Border Radius */
+    --radius-premium-sm: 12px;
+    --radius-premium-md: 16px;
+    --radius-premium-lg: 20px;
+    --radius-premium-xl: 24px;
+    
+    /* Shadows */
+    --shadow-premium: 0 4px 24px rgba(0, 0, 0, 0.25);
+    --shadow-premium-lg: 0 8px 48px rgba(0, 0, 0, 0.35);
+    --shadow-glow-blue: 0 0 20px rgba(0, 102, 255, 0.3);
+    --shadow-glow-cyan: 0 0 20px rgba(0, 212, 255, 0.3);
+    --shadow-glow-purple: 0 0 20px rgba(153, 51, 255, 0.3);
+    
+    /* Animations */
+    --anim-scale-hover: scale(1.02);
+    --anim-scale-active: scale(0.98);
+    --anim-fade-in: fadeIn 200ms ease-out;
+    --anim-slide-up: slideUp 250ms ease-out;
+    --anim-slide-down: slideDown 250ms ease-out;
+    --anim-blur-in: blurIn 300ms ease-out;
+    
+    /* Focus States */
+    --focus-ring-color: rgba(0, 212, 255, 0.5);
+    --focus-ring-shadow: 0 0 0 2px rgba(0, 212, 255, 0.3);
+    
+    /* Spacing (8pt grid) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
   }
 
   :root.dark {
@@ -509,20 +566,20 @@
 }
 
 /* Quest-style "needs you" pulse for a clarify-blocked session's dot —
-   a soft amber glow that breathes so the row draws the eye without a toast. */
+   a soft cyan glow that breathes so the row draws the eye without a toast. */
 @keyframes quest-glow {
   0%,
   100% {
     transform: scale(1);
     box-shadow:
-      0 0 0.1875rem color-mix(in srgb, var(--color-amber-500, #f59e0b) 70%, transparent),
-      0 0 0.5rem color-mix(in srgb, var(--color-amber-500, #f59e0b) 45%, transparent);
+      0 0 0.1875rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 70%, transparent),
+      0 0 0.5rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 45%, transparent);
   }
   50% {
     transform: scale(1.18);
     box-shadow:
-      0 0 0.3125rem color-mix(in srgb, var(--color-amber-500, #f59e0b) 90%, transparent),
-      0 0 0.875rem color-mix(in srgb, var(--color-amber-500, #f59e0b) 65%, transparent);
+      0 0 0.3125rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 90%, transparent),
+      0 0 0.875rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 65%, transparent);
   }
 }
 
@@ -534,15 +591,15 @@
   .quest-glow {
     animation: none;
     box-shadow:
-      0 0 0.25rem color-mix(in srgb, var(--color-amber-500, #f59e0b) 80%, transparent),
-      0 0 0.625rem color-mix(in srgb, var(--color-amber-500, #f59e0b) 55%, transparent);
+      0 0 0.25rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 80%, transparent),
+      0 0 0.625rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 55%, transparent);
   }
 }
 
 /* Command-palette deep-link: briefly flash the targeted settings row. */
 @keyframes setting-field-flash {
   0% {
-    background-color: color-mix(in srgb, var(--dt-primary, #f59e0b) 22%, transparent);
+    background-color: color-mix(in srgb, var(--brand-cyan, #00D4FF) 22%, transparent);
   }
   100% {
     background-color: transparent;
@@ -584,14 +641,14 @@
   animation: arc-border var(--arc-duration) linear infinite;
 }
 
-/* Flip the arc's travel direction (e.g. the Nous Portal hero row). */
+/* Flip the arc's travel direction (e.g. the hero row). */
 .arc-border.arc-reverse::before {
   animation-direction: reverse;
 }
 
-/* Nous Portal hero: slower, blue → orange arc. */
-.arc-border.arc-nous,
-:root.dark .arc-border.arc-nous {
+/* Hero arc: slower, blue → orange arc. */
+.arc-border.arc-aetheros,
+:root.dark .arc-border.arc-aetheros {
   --arc-c1: #4f8cff;
   --arc-c2: #ff8c42;
   --arc-duration: 3.27s;
@@ -1263,4 +1320,201 @@ canvas {
   border-style: solid;
   background: color-mix(in srgb, var(--theme-primary) 9%, var(--ui-bg-elevated));
   box-shadow: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AetherOS Premium Animations
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { 
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from { 
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes blurIn {
+  from { 
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to { 
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+  }
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* AetherOS Animation Classes */
+.animate-fade-in {
+  animation: fadeIn 200ms ease-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 250ms ease-out;
+}
+
+.animate-slide-down {
+  animation: slideDown 250ms ease-out;
+}
+
+.animate-blur-in {
+  animation: blurIn 300ms ease-out;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradientShift 3s ease infinite;
+}
+
+/* AetherOS Glassmorphism Classes */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+}
+
+.glass-heavy {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur-heavy));
+  -webkit-backdrop-filter: blur(var(--glass-blur-heavy));
+  border: 1px solid var(--glass-border);
+}
+
+.glass-light {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur-light));
+  -webkit-backdrop-filter: blur(var(--glass-blur-light));
+  border: 1px solid var(--glass-border);
+}
+
+/* AetherOS Premium Card */
+.aetheros-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-premium-md);
+  box-shadow: var(--shadow-premium);
+  transition: all 200ms ease-out;
+}
+
+.aetheros-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-premium-lg);
+  transform: translateY(-2px);
+}
+
+/* AetherOS Gradient Border */
+.gradient-border {
+  position: relative;
+  background: var(--glass-bg);
+  border-radius: var(--radius-premium-md);
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--brand-gradient);
+  -webkit-mask: 
+    linear-gradient(#fff 0 0) content-box, 
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* AetherOS Focus States */
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  box-shadow: var(--focus-ring-shadow);
+  border-color: var(--focus-ring-color);
+}
+
+/* AetherOS Button Hover Effects */
+.hover-lift {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.hover-lift:active {
+  transform: translateY(0);
+}
+
+/* AetherOS Glow Effects */
+.glow-blue {
+  box-shadow: var(--shadow-glow-blue);
+}
+
+.glow-cyan {
+  box-shadow: var(--shadow-glow-cyan);
+}
+
+.glow-purple {
+  box-shadow: var(--shadow-glow-purple);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-slide-down,
+  .animate-blur-in,
+  .animate-pulse-glow,
+  .animate-gradient {
+    animation: none;
+  }
+  
+  .hover-lift:hover {
+    transform: none;
+  }
 }

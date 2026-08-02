@@ -20,8 +20,11 @@ class TestGetDefaultAetherosRoot:
     """Tests for get_default_aetheros_root() — Docker/custom deployment awareness."""
 
     def test_no_aetheros_home_returns_native(self, tmp_path, monkeypatch):
-        """When AETHEROS_HOME is not set, returns ~/.aetheros."""
+        """When AETHEROS_HOME is not set, returns ~/.aetheros (POSIX branch)."""
         monkeypatch.delenv("AETHEROS_HOME", raising=False)
+        monkeypatch.delenv("HERMES_HOME", raising=False)
+        monkeypatch.delenv("LOCALAPPDATA", raising=False)
+        monkeypatch.setattr(aetheros_constants.sys, "platform", "linux")
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
         assert get_default_aetheros_root() == tmp_path / ".aetheros"
@@ -70,9 +73,10 @@ class TestGetDefaultAetherosRoot:
         assert get_default_aetheros_root() == docker_root
 
     def test_no_aetheros_home_returns_localappdata_root_on_windows(self, tmp_path, monkeypatch):
-        """Native Windows falls back to %LOCALAPPDATA%\\hermes, not ~/.aetheros."""
+        """Native Windows falls back to %LOCALAPPDATA%\\aetheros, not ~/.aetheros."""
         local_appdata = tmp_path / "LocalAppData"
         monkeypatch.delenv("AETHEROS_HOME", raising=False)
+        monkeypatch.delenv("HERMES_HOME", raising=False)
         monkeypatch.setenv("LOCALAPPDATA", str(local_appdata))
         monkeypatch.setattr(Path, "home", lambda: tmp_path / "Home")
         monkeypatch.setattr(aetheros_constants.sys, "platform", "win32")
@@ -83,6 +87,7 @@ class TestGetDefaultAetherosRoot:
         """Windows fallback still uses AppData/Local/aetheros without LOCALAPPDATA."""
         home = tmp_path / "Home"
         monkeypatch.delenv("AETHEROS_HOME", raising=False)
+        monkeypatch.delenv("HERMES_HOME", raising=False)
         monkeypatch.delenv("LOCALAPPDATA", raising=False)
         monkeypatch.setattr(Path, "home", lambda: home)
         monkeypatch.setattr(aetheros_constants.sys, "platform", "win32")
@@ -94,9 +99,10 @@ class TestGetAetherosHome:
     """Tests for get_aetheros_home() platform-aware fallback."""
 
     def test_windows_fallback_uses_localappdata(self, tmp_path, monkeypatch):
-        """When AETHEROS_HOME is unset on Windows, use %LOCALAPPDATA%\\hermes."""
+        """When AETHEROS_HOME is unset on Windows, use %LOCALAPPDATA%\\aetheros."""
         local_appdata = tmp_path / "LocalAppData"
         monkeypatch.delenv("AETHEROS_HOME", raising=False)
+        monkeypatch.delenv("HERMES_HOME", raising=False)
         monkeypatch.setenv("LOCALAPPDATA", str(local_appdata))
         monkeypatch.setattr(Path, "home", lambda: tmp_path / "Home")
         monkeypatch.setattr(aetheros_constants.sys, "platform", "win32")

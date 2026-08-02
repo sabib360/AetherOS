@@ -25,8 +25,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 INSTALL_SH = REPO_ROOT / "scripts" / "install.sh"
 INSTALL_PS1 = REPO_ROOT / "scripts" / "install.ps1"
 
+# Resolve once at import time: on Windows, a bare ``"bash"`` argv can be
+# picked up from System32 (the WSL launcher) ahead of the Git Bash that
+# ``shutil.which`` finds, and that WSL bash cannot see native Windows temp
+# paths at all.
+BASH = shutil.which("bash")
+
 pytestmark = pytest.mark.skipif(
-    shutil.which("git") is None or shutil.which("bash") is None,
+    shutil.which("git") is None or BASH is None,
     reason="needs git and bash",
 )
 
@@ -42,7 +48,7 @@ def _git(cwd: Path, *args: str) -> None:
 
 def _extract_no_commit_guard() -> str:
     """Pull the clone_repo() guard that drops a commit-less checkout."""
-    text = INSTALL_SH.read_text()
+    text = INSTALL_SH.read_text(encoding="utf-8")
     m = re.search(
         r'if \[ -d "\$INSTALL_DIR/\.git" \] && ! git -C "\$INSTALL_DIR" '
         r"rev-parse --verify HEAD.*?\n    fi",
@@ -55,12 +61,16 @@ def _extract_no_commit_guard() -> str:
 
 def _run_guard(install_dir: Path) -> None:
     block = _extract_no_commit_guard()
+    # Normalise to forward slashes: Git Bash's builtin `test -d` cannot
+    # resolve native Windows paths with backslashes.
+    bash_dir = install_dir.as_posix()
+    assert BASH is not None, "bash required (see module-level skip)"
     script = (
         "log_warn() { echo \"WARN: $*\"; }\n"
-        f"INSTALL_DIR={shlex.quote(str(install_dir))}\n"
+        f"INSTALL_DIR={shlex.quote(bash_dir)}\n"
         f"{block}\n"
     )
-    res = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+    res = subprocess.run([BASH, "-c", script], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
 
 
@@ -116,7 +126,7 @@ def test_install_sh_guard_ignores_non_repo_dir(tmp_path: Path) -> None:
 
 def test_install_ps1_validity_requires_initial_commit() -> None:
     """The PowerShell repo-validity gate must also require a resolvable HEAD."""
-    text = INSTALL_PS1.read_text()
+    text = INSTALL_PS1.read_text(encoding="utf-8")
     assert "rev-parse --verify HEAD" in text, (
         "install.ps1 must probe for an initial commit (#40998)"
     )

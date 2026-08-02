@@ -16,13 +16,13 @@ def load_unified_config(config_path: str | Path | None = None) -> dict:
         if isinstance(config_path, str):
             config_path = Path(config_path).expanduser().resolve()
         if config_path.exists():
-            with open(config_path) as f:
+            with open(config_path, encoding="utf-8") as f:
                 file_cfg = json.loads(f.read())
             cfg = merge_configs(cfg, file_cfg)
 
     env_path = Path.cwd() / "aetheros.json"
     if env_path.exists():
-        with open(env_path) as f:
+        with open(env_path, encoding="utf-8") as f:
             env_cfg = json.loads(f.read())
         cfg = merge_configs(cfg, env_cfg)
 

@@ -42,7 +42,7 @@ class TestResolveVerifyFallback:
         ca_file = tmp_path / "ca-bundle.pem"
         ca_file.write_text("fake cert")
 
-        # Avoid loading actual PEM — just verify the return type
+        # Avoid loading actual PEM â€” just verify the return type
         mock_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         monkeypatch.setattr(ssl, "create_default_context", lambda **kw: mock_ctx)
 
@@ -113,7 +113,7 @@ class TestResolveVerifyFallback:
         ca_file = tmp_path / "explicit-ca.pem"
         ca_file.write_text("fake cert")
 
-        # Avoid loading actual PEM — just verify the return type
+        # Avoid loading actual PEM â€” just verify the return type
         mock_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         monkeypatch.setattr(ssl, "create_default_context", lambda **kw: mock_ctx)
 
@@ -570,7 +570,7 @@ def test_nous_inference_auth_logs_do_not_include_secret_values(
 
 def test_get_nous_auth_status_checks_credential_pool(tmp_path, monkeypatch):
     """get_nous_auth_status() should find Nous credentials in the pool
-    even when the auth store has no Nous provider entry — this is the
+    even when the auth store has no Nous provider entry â€” this is the
     case when login happened via the dashboard device-code flow which
     saves to the pool only.
     """
@@ -578,7 +578,7 @@ def test_get_nous_auth_status_checks_credential_pool(tmp_path, monkeypatch):
 
     aetheros_home = tmp_path / "aetheros"
     aetheros_home.mkdir(parents=True, exist_ok=True)
-    # Empty auth store — no Nous provider entry
+    # Empty auth store â€” no Nous provider entry
     (aetheros_home / "auth.json").write_text(json.dumps({
         "version": 1, "providers": {},
     }))
@@ -959,7 +959,7 @@ def test_unusable_access_token_refresh_uses_latest_rotated_refresh_token(tmp_pat
 
 
 class TestLoginNousSkipKeepsCurrent:
-    """When a user runs `aetheros model` → Nous Portal → Skip (keep current) after
+    """When a user runs `aetheros model` â†’ Nous Portal â†’ Skip (keep current) after
     a successful OAuth login, the prior provider and model MUST be preserved.
 
     Regression: previously, _update_config_for_provider was called
@@ -1028,7 +1028,7 @@ class TestLoginNousSkipKeepsCurrent:
         return free_tier_calls
 
     def test_skip_keep_current_preserves_provider_and_model(self, tmp_path, monkeypatch):
-        """User picks Skip → config.yaml untouched, Nous creds still saved."""
+        """User picks Skip â†’ config.yaml untouched, Nous creds still saved."""
         import argparse
         import yaml
         from aetheros_cli.auth import PROVIDER_REGISTRY, _login_nous
@@ -1059,7 +1059,7 @@ class TestLoginNousSkipKeepsCurrent:
         assert auth_after["providers"]["openrouter"]["api_key"] == "sk-or-fake"
 
     def test_picking_model_switches_to_nous(self, tmp_path, monkeypatch):
-        """User picks a Nous model → provider flips to nous with that model."""
+        """User picks a Nous model â†’ provider flips to nous with that model."""
         import argparse
         import yaml
         from aetheros_cli.auth import PROVIDER_REGISTRY, _login_nous
@@ -1086,7 +1086,7 @@ class TestLoginNousSkipKeepsCurrent:
         assert auth_after["active_provider"] == "nous"
 
     def test_skip_with_no_prior_active_provider_clears_it(self, tmp_path, monkeypatch):
-        """Fresh install (no prior active_provider) → Skip clears active_provider
+        """Fresh install (no prior active_provider) â†’ Skip clears active_provider
         instead of leaving it as nous."""
         import argparse
         import yaml
@@ -1099,7 +1099,7 @@ class TestLoginNousSkipKeepsCurrent:
         config_path = aetheros_home / "config.yaml"
         config_path.write_text(yaml.safe_dump({"model": {}}, sort_keys=False))
 
-        # No auth.json yet — simulates first-run before any OAuth
+        # No auth.json yet â€” simulates first-run before any OAuth
         self._patch_login_internals(monkeypatch, prompt_returns=None)
 
         args = argparse.Namespace(
@@ -1196,7 +1196,7 @@ def test_persist_nous_credentials_allows_recovery_from_401(tmp_path, monkeypatch
     must succeed (not raise "Aetheros is not logged into Nous Portal").
 
     This is the exact path that run_agent.py's `_try_refresh_nous_client_credentials`
-    calls after a Nous 401 — before the fix it would raise AuthError because
+    calls after a Nous 401 â€” before the fix it would raise AuthError because
     providers.nous was empty.
     """
     from aetheros_cli.auth import (
@@ -1215,7 +1215,7 @@ def test_persist_nous_credentials_allows_recovery_from_401(tmp_path, monkeypatch
     new_jwt = _invoke_jwt(seconds=3600)
 
     # Stub the network-touching steps so we don't actually contact the
-    # portal — the point of this test is that state lookup succeeds and
+    # portal â€” the point of this test is that state lookup succeeds and
     # doesn't raise "Aetheros is not logged into Nous Portal".
     def _fake_refresh_access_token(*, client, portal_base_url, client_id, refresh_token):
         return {
@@ -1235,7 +1235,7 @@ def test_persist_nous_credentials_allows_recovery_from_401(tmp_path, monkeypatch
 
 
 def test_persist_nous_credentials_idempotent_no_duplicate_pool_entries(tmp_path, monkeypatch):
-    """Re-running persist must upsert — not accumulate duplicate device_code rows.
+    """Re-running persist must upsert â€” not accumulate duplicate device_code rows.
 
     Regression guard for the review comment on PR #11858: before normalisation,
     the helper wrote `manual:device_code` while `_seed_from_singletons` wrote
@@ -1358,7 +1358,7 @@ def test_persist_nous_credentials_custom_label_survives_reseed(tmp_path, monkeyp
 
 def test_persist_nous_credentials_no_label_uses_auto_derived(tmp_path, monkeypatch):
     """When the caller doesn't pass ``label``, the auto-derived fingerprint
-    is used (unchanged default behaviour — regression guard).
+    is used (unchanged default behaviour â€” regression guard).
     """
     from aetheros_cli.auth import persist_nous_credentials
 
@@ -1533,7 +1533,7 @@ def test_refresh_non_reuse_error_keeps_original_description():
 
 
 # =============================================================================
-# Shared Nous token store — cross-profile persistence (Codex-style auto-import)
+# Shared Nous token store â€” cross-profile persistence (Codex-style auto-import)
 # =============================================================================
 
 
@@ -1541,7 +1541,7 @@ def test_refresh_non_reuse_error_keeps_original_description():
 def shared_store_env(tmp_path, monkeypatch):
     """Redirect HERMES_SHARED_AUTH_DIR to a tmp_path.
 
-    Required for every test that exercises the shared Nous store — the
+    Required for every test that exercises the shared Nous store â€” the
     in-auth.py seat belt refuses to touch the real user's shared store
     under pytest, so tests that forget this fixture fail loudly instead
     of corrupting real state.
@@ -1578,14 +1578,14 @@ def test_shared_store_honors_env_override(tmp_path, monkeypatch):
 
 
 def test_shared_store_read_missing_returns_none(shared_store_env):
-    """Missing file → ``_read_shared_nous_state()`` returns None."""
+    """Missing file â†’ ``_read_shared_nous_state()`` returns None."""
     from aetheros_cli.auth import _read_shared_nous_state
 
     assert _read_shared_nous_state() is None
 
 
 def test_shared_store_read_malformed_returns_none(shared_store_env):
-    """Unreadable / non-JSON file → None, not an exception."""
+    """Unreadable / non-JSON file â†’ None, not an exception."""
     from aetheros_cli.auth import _nous_shared_store_path, _read_shared_nous_state
 
     path = _nous_shared_store_path()
@@ -1596,7 +1596,7 @@ def test_shared_store_read_malformed_returns_none(shared_store_env):
 
 
 def test_shared_store_read_missing_required_fields_returns_none(shared_store_env):
-    """Payload without refresh_token → None (nothing worth importing)."""
+    """Payload without refresh_token â†’ None (nothing worth importing)."""
     from aetheros_cli.auth import _nous_shared_store_path, _read_shared_nous_state
 
     path = _nous_shared_store_path()
@@ -1607,7 +1607,7 @@ def test_shared_store_read_missing_required_fields_returns_none(shared_store_env
 
 
 def test_shared_store_write_and_read_roundtrip(shared_store_env):
-    """Write → read must preserve refresh_token + OAuth URLs."""
+    """Write â†’ read must preserve refresh_token + OAuth URLs."""
     from aetheros_cli.auth import (
         _nous_shared_store_path,
         _read_shared_nous_state,
@@ -1631,7 +1631,7 @@ def test_shared_store_write_and_read_roundtrip(shared_store_env):
     assert loaded["portal_base_url"] == "https://portal.example.com"
     assert loaded["inference_base_url"] == "https://inference.example.com/v1"
     # Volatile agent_key MUST NOT be persisted to the shared store
-    # (24h TTL, profile-specific — only long-lived OAuth tokens are
+    # (24h TTL, profile-specific â€” only long-lived OAuth tokens are
     # cross-profile useful).
     assert "agent_key" not in loaded
 
@@ -1684,7 +1684,7 @@ def test_persist_nous_credentials_mirrors_to_shared_store(
 
 
 def test_try_import_shared_returns_none_when_store_missing(shared_store_env):
-    """No shared store → no rehydrate (fall through to device-code)."""
+    """No shared store â†’ no rehydrate (fall through to device-code)."""
     from aetheros_cli.auth import _try_import_shared_nous_state
 
     assert _try_import_shared_nous_state() is None
@@ -1789,7 +1789,7 @@ def test_try_import_shared_rehydrates_on_success(shared_store_env, monkeypatch):
 def test_shared_store_survives_across_profile_switch(
     tmp_path, monkeypatch, shared_store_env,
 ):
-    """End-to-end: profile A logs in → shared store populated → profile B
+    """End-to-end: profile A logs in â†’ shared store populated â†’ profile B
     (different AETHEROS_HOME) sees the same shared state and can rehydrate
     without re-running device-code.
     """
@@ -1809,7 +1809,7 @@ def test_shared_store_survives_across_profile_switch(
     assert "nous" in a_payload.get("providers", {})
 
     # Profile B: fresh AETHEROS_HOME, no auth yet, but the shared store
-    # persists — _read_shared_nous_state() must still return the tokens.
+    # persists â€” _read_shared_nous_state() must still return the tokens.
     profile_b = tmp_path / "profile_b"
     profile_b.mkdir(parents=True, exist_ok=True)
     (profile_b / "auth.json").write_text(

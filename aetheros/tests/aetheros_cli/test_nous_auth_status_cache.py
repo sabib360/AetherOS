@@ -1,7 +1,7 @@
 """Tests for the get_nous_auth_status() process-level cache.
 
-The cache avoids re-validating Nous credentials on every menu paint —
-`aetheros tools` → "All Platforms" used to fire ~31 OAuth refresh POSTs
+The cache avoids re-validating Nous credentials on every menu paint â€”
+`aetheros tools` â†’ "All Platforms" used to fire ~31 OAuth refresh POSTs
 against portal.aetheros.com during one render. The cache is keyed
 on auth.json mtime so login/logout flows invalidate naturally; tests
 and other writers can also call invalidate_nous_auth_status_cache().
@@ -17,7 +17,7 @@ from unittest.mock import patch
 def _seed_auth_file(tmp_path):
     """Drop a placeholder auth.json into the test AETHEROS_HOME.
 
-    The exact content doesn't matter for cache-key purposes — only that
+    The exact content doesn't matter for cache-key purposes â€” only that
     the file exists and we can mutate it to bump mtime.
     """
     auth = tmp_path / "auth.json"
@@ -46,7 +46,7 @@ def test_get_nous_auth_status_caches_consecutive_calls(tmp_path, monkeypatch):
         third = auth_mod.get_nous_auth_status()
 
     assert call_count["n"] == 1, (
-        f"_compute_nous_auth_status was called {call_count['n']}× — "
+        f"_compute_nous_auth_status was called {call_count['n']}Ã— â€” "
         "cache is not deduplicating within TTL."
     )
     # Each call returns a copy so callers can't mutate the cached dict.
@@ -114,7 +114,7 @@ def test_invalidate_nous_auth_status_cache_forces_recompute(tmp_path, monkeypatc
 
 
 def test_get_nous_auth_status_caches_failure_path(tmp_path, monkeypatch):
-    """Logged-out snapshots are cached too — that's where the cost was.
+    """Logged-out snapshots are cached too â€” that's where the cost was.
 
     Teknium's case: ~31 cache misses per `aetheros tools` "All Platforms"
     menu paint, all returning logged_in=False after a failed refresh POST.

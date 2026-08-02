@@ -93,13 +93,24 @@ export function AboutSettings() {
 
   return (
     <SettingsContent>
-      <div className="flex flex-col items-center gap-3 pt-6 pb-2 text-center">
-        <BrandMark className="size-16" />
+      <div className="flex flex-col items-center gap-4 pt-8 pb-4 text-center">
+        {/* AetherOS Premium Logo Container */}
+        <div className="relative">
+          <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#0066FF] via-[#00D4FF] to-[#9933FF] opacity-20 blur-xl" />
+          <div className="relative rounded-[20px] border border-white/10 bg-[rgba(11,16,32,0.8)] p-4 backdrop-blur-md">
+            <BrandMark className="size-20" />
+          </div>
+        </div>
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">{a.heading}</h2>
+          <h2 className="text-xl font-bold tracking-tight">
+            <span className="bg-gradient-to-r from-[#0066FF] via-[#00D4FF] to-[#9933FF] bg-clip-text text-transparent">
+              {a.heading}
+            </span>
+          </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {version?.appVersion ? a.version(version.appVersion) : a.versionUnavailable}
           </p>
+          <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground/60">AI Operating System</p>
         </div>
       </div>
 
@@ -108,10 +119,10 @@ export function AboutSettings() {
 
         <div
           className={cn(
-            'rounded-xl border px-4 py-3 text-sm',
-            statusTone === 'available' && 'border-primary/30 bg-primary/5 text-foreground',
+            'rounded-[12px] border px-4 py-3 text-sm backdrop-blur-sm',
+            statusTone === 'available' && 'border-[#00D4FF]/30 bg-[rgba(0,212,255,0.05)] text-foreground',
             statusTone === 'error' && 'border-destructive/35 bg-destructive/5 text-destructive',
-            statusTone === 'idle' && 'border-border/70 bg-muted/20 text-foreground'
+            statusTone === 'idle' && 'border-white/5 bg-white/[0.02] text-foreground'
           )}
         >
           <div className="flex items-start gap-2">

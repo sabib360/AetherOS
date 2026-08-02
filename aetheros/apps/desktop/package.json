@@ -1,10 +1,10 @@
 {
   "name": "aetheros",
-  "productName": "Aetheros",
+  "productName": "AetherOS",
   "private": true,
-  "version": "0.15.1",
-  "description": "Native desktop shell for Aetheros.",
-  "author": "Nous Research",
+  "version": "1.0.0",
+  "description": "Native desktop shell for AetherOS.",
+  "author": "AetherOS",
   "type": "module",
   "main": "electron/main.cjs",
   "engines": {
@@ -12,13 +12,13 @@
   },
   "scripts": {
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
-    "dev:fake-boot": "cross-env HERMES_DESKTOP_BOOT_FAKE=1 HERMES_DESKTOP_BOOT_FAKE_STEP_MS=650 npm run dev",
+    "dev:fake-boot": "cross-env AETHEROS_DESKTOP_BOOT_FAKE=1 AETHEROS_DESKTOP_BOOT_FAKE_STEP_MS=650 npm run dev",
     "dev:renderer": "node scripts/assert-root-install.cjs && vite --host 127.0.0.1 --port 5174",
-    "dev:electron": "wait-on http://127.0.0.1:5174 && cross-env XCURSOR_SIZE=24 HERMES_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 electron .",
-    "profile:main": "wait-on http://127.0.0.1:5174 && cross-env XCURSOR_SIZE=24 HERMES_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 electron --inspect=9229 .",
-    "profile:main:cpu": "wait-on http://127.0.0.1:5174 && cross-env XCURSOR_SIZE=24 NODE_OPTIONS=--cpu-prof HERMES_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 electron .",
+    "dev:electron": "wait-on http://127.0.0.1:5174 && cross-env XCURSOR_SIZE=24 AETHEROS_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 electron .",
+    "profile:main": "wait-on http://127.0.0.1:5174 && cross-env XCURSOR_SIZE=24 AETHEROS_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 electron --inspect=9229 .",
+    "profile:main:cpu": "wait-on http://127.0.0.1:5174 && cross-env XCURSOR_SIZE=24 NODE_OPTIONS=--cpu-prof AETHEROS_DESKTOP_DEV_SERVER=http://127.0.0.1:5174 electron .",
     "start": "npm run build && electron .",
-    "build": "node scripts/assert-root-install.cjs && node scripts/write-build-stamp.cjs && node scripts/stage-native-deps.cjs && tsc -b && vite build && node scripts/assert-dist-built.cjs",
+    "build": "node scripts/assert-root-install.cjs && node scripts/write-build-stamp.cjs && node scripts/stage-native-deps.cjs && node scripts/bundle-python.cjs && tsc -b && vite build && node scripts/assert-dist-built.cjs",
     "builder": "cross-env NODE_OPTIONS=--max-old-space-size=16384 electron-builder",
     "pack": "npm run build && npm run builder -- --dir",
     "dist": "npm run build && npm run builder",
@@ -35,16 +35,41 @@
     "test:desktop:nsis": "node scripts/test-desktop.mjs nsis",
     "test:desktop:existing": "node scripts/test-desktop.mjs existing",
     "test:desktop:fresh": "node scripts/test-desktop.mjs fresh",
-    "test:desktop:platforms": "node --test electron/bootstrap-platform.test.cjs electron/hardening.test.cjs electron/backend-probes.test.cjs electron/bootstrap-runner.test.cjs electron/connection-config.test.cjs electron/dashboard-token.test.cjs electron/gateway-ws-probe.test.cjs electron/oauth-net-request.test.cjs electron/desktop-uninstall.test.cjs electron/port-pool.test.cjs electron/session-windows.test.cjs electron/workspace-cwd.test.cjs electron/fs-read-dir.test.cjs electron/git-root.test.cjs electron/windows-child-process.test.cjs electron/update-remote.test.cjs",
+    "test:desktop:platforms": "node --test electron/bootstrap-platform.test.cjs electron/hardening.test.cjs electron/backend-probes.test.cjs electron/connection-config.test.cjs electron/dashboard-token.test.cjs electron/gateway-ws-probe.test.cjs electron/oauth-net-request.test.cjs electron/desktop-uninstall.test.cjs electron/port-pool.test.cjs electron/session-windows.test.cjs electron/workspace-cwd.test.cjs electron/fs-read-dir.test.cjs electron/git-root.test.cjs electron/windows-child-process.test.cjs electron/update-remote.test.cjs",
     "typecheck": "tsc -p . --noEmit",
     "lint": "eslint src/ electron/",
     "lint:fix": "eslint src/ electron/ --fix",
     "fmt": "prettier --write 'src/**/*.{ts,tsx}' 'electron/**/*.{js,cjs}' 'vite.config.ts'",
     "fix": "npm run lint:fix && npm run fmt",
-    "test:ui": "vitest run --environment jsdom",
-    "preview": "node scripts/assert-root-install.cjs && vite preview --host 127.0.0.1 --port 4174"
+    "test:ui": "vitest run",
+    "preview": "node scripts/assert-root-install.cjs && vite preview --host 127.0.0.1 --port 4174",
+    "security:audit": "node scripts/security/audit-security.mjs",
+    "security:deps": "node scripts/security/audit-dependencies.mjs",
+    "security:secrets": "node scripts/security/check-secrets.mjs",
+    "release:notes": "node scripts/release/generate-release-notes.mjs",
+    "release:migration": "node scripts/release/generate-migration-guide.mjs",
+    "release:bump": "node scripts/release/bump-version.mjs",
+    "release:check": "node scripts/release/check-production-readiness.mjs",
+    "quality:a11y": "node scripts/quality/verify-a11y.mjs",
+    "quality:l10n": "node scripts/quality/verify-l10n.mjs",
+    "quality:benchmark": "node scripts/quality/benchmark-performance.mjs",
+    "quality:verify": "node scripts/quality/verify-all.mjs",
+    "validate": "npm run lint && npm run typecheck && npm run test:ui && npm run security:audit",
+    "lts:status": "node lts/lts-config.ts",
+    "sdk:test": "vitest run sdk/tests/",
+    "sdk:compat": "node -e \"require('./sdk/sdk-compatibility-layer').generateCompatReport('1.0.0', '1.0.0')\"",
+    "engine:migrate": "node -e \"require('./engine/migration/migration-engine').migrationEngine.applyAllPending()\"",
+    "engine:telemetry:status": "node -e \"require('./engine/telemetry/telemetry-consent').getTelemetrySummary()\"",
+    "engine:perf:start": "node -e \"require('./engine/performance/performance-monitor').performanceMonitor.startCollection()\"",
+    "engine:deps:audit": "node -e \"require('./engine/dependency/dependency-manager').dependencyManager.audit()\"",
+    "engine:security:scan": "node -e \"require('./engine/security-maintenance/security-maintenance').securityScheduler.runAllTasks()\"",
+    "engine:release:plan": "node -e \"require('./engine/release/release-manager').releaseManager.generateReleasePlan('patch', '1.0.0', [])\"",
+    "engine:test:all": "node -e \"require('./engine/testing/continuous-testing').continuousTestingEngine.runAllSuites()\"",
+    "engine:backward:check": "node -e \"require('./engine/backward-compat/compatibility-checker').checkAllCompat('1.0.0')\"",
+    "engine:project:migrate": "node -e \"require('./engine/project-migration/project-migrator').projectMigrator.runAll()\""
   },
   "dependencies": {
+    "@aetheros/shared": "file:../shared",
     "@assistant-ui/react": "^0.12.28",
     "@assistant-ui/react-streamdown": "^0.1.11",
     "@audiowave/react": "^0.6.2",
@@ -52,7 +77,6 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@aetheros/shared": "file:../shared",
     "@icons-pack/react-simple-icons": "^13.13.0",
     "@nanostores/react": "^1.1.0",
     "@nous-research/ui": "^0.13.0",
@@ -113,7 +137,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "concurrently": "^10.0.3",
     "cross-env": "^10.1.0",
-    "electron": "^40.9.3",
+    "electron": "^40.10.6",
     "electron-builder": "^26.8.1",
     "eslint": "^9.39.4",
     "eslint-plugin-perfectionist": "^5.9.0",
@@ -132,17 +156,17 @@
   "build": {
     "electronVersion": "40.9.3",
     "appId": "com.aetheros.aetheros",
-    "productName": "Aetheros",
-    "executableName": "Aetheros",
+    "productName": "AetherOS",
+    "executableName": "AetherOS",
     "protocols": [
       {
-        "name": "Aetheros Protocol",
+        "name": "AetherOS Protocol",
         "schemes": [
           "aetheros"
         ]
       }
     ],
-    "artifactName": "Aetheros-${version}-${os}-${arch}.${ext}",
+    "artifactName": "AetherOS-${version}-${os}-${arch}.${ext}",
     "icon": "assets/icon",
     "directories": {
       "output": "release"
@@ -169,6 +193,20 @@
       {
         "from": "assets/icon.ico",
         "to": "icon.ico"
+      },
+      {
+        "from": "build/installer/license.txt",
+        "to": "license.txt"
+      },
+      {
+        "from": "build/bundled-python/python",
+        "to": "python",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "build/bundled-python/backend",
+        "to": "backend",
+        "filter": ["**/*"]
       }
     ],
     "asar": true,
@@ -178,71 +216,202 @@
       "**/prebuilds/**",
       "dist/**"
     ],
+    "fileAssociations": [
+      {
+        "ext": "aetheros",
+        "name": "AetherOS.Project",
+        "description": "AetherOS Project File",
+        "icon": "assets/icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "aethskill",
+        "name": "AetherOS.Skill",
+        "description": "AetherOS Skill Package",
+        "icon": "assets/icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "aethcfg",
+        "name": "AetherOS.Config",
+        "description": "AetherOS Configuration",
+        "icon": "assets/icon.ico",
+        "role": "Editor"
+      }
+    ],
     "mac": {
       "category": "public.app-category.developer-tools",
       "entitlements": "electron/entitlements.mac.plist",
       "entitlementsInherit": "electron/entitlements.mac.inherit.plist",
       "extendInfo": {
-        "CFBundleDisplayName": "Aetheros",
-        "CFBundleExecutable": "Aetheros",
-        "CFBundleName": "Aetheros",
-        "NSAudioCaptureUsageDescription": "Aetheros uses audio capture for voice conversations.",
-        "NSMicrophoneUsageDescription": "Aetheros uses the microphone for voice input and voice conversations."
+        "CFBundleDisplayName": "AetherOS",
+        "CFBundleExecutable": "AetherOS",
+        "CFBundleName": "AetherOS",
+        "NSAudioCaptureUsageDescription": "AetherOS uses audio capture for voice conversations.",
+        "NSMicrophoneUsageDescription": "AetherOS uses the microphone for voice input and voice conversations.",
+        "CFBundlePackageType": "APPL",
+        "CFBundleSignature": "AETH",
+        "NSRequiresAquaSystemAppearance": false
       },
+      "artifactName": "AetherOS-${version}-macOS-${arch}.${ext}",
       "gatekeeperAssess": false,
       "hardenedRuntime": true,
+      "darkModeSupport": true,
       "target": [
-        "dmg",
-        "zip"
-      ]
-    },
-    "dmg": {
-      "title": "Install Aetheros",
-      "backgroundColor": "#f5f5f7",
-      "iconSize": 96,
-      "window": {
-        "width": 560,
-        "height": 360
-      },
-      "contents": [
         {
-          "x": 160,
-          "y": 170,
-          "type": "file"
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         },
         {
-          "x": 400,
-          "y": 170,
-          "type": "link",
-          "path": "/Applications"
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "pkg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         }
       ]
     },
-    "win": {
-      "legalTrademarks": "Aetheros",
-      "target": [
-        "nsis",
-        "msi"
+    "dmg": {
+      "title": "Install AetherOS",
+      "backgroundColor": "#1a1a2e",
+      "iconSize": 128,
+      "iconTextSize": 14,
+      "window": {
+        "width": 600,
+        "height": 400
+      },
+      "contents": [
+        {
+          "x": 180,
+          "y": 200,
+          "type": "file"
+        },
+        {
+          "x": 420,
+          "y": 200,
+          "type": "link",
+          "path": "/Applications"
+        }
       ],
-      "signAndEditExecutable": false
+      "artifactName": "AetherOS-${version}-macOS-${arch}.dmg"
     },
-    "linux": {
-      "category": "Development",
-      "maintainer": "Nous Research <support@aetheros.com>",
-      "synopsis": "Native desktop shell for Aetheros.",
+    "pkg": {
+      "scripts": "build/installer/pkg-scripts",
+      "installLocation": "/Applications",
+      "allowAnywhere": true,
+      "allowCurrentUserHome": true,
+      "allowRootDirectory": true,
+      "isRelocatable": false,
+      "overwriteAction": "upgrade",
+      "welcome": "build/installer/pkg-welcome.html",
+      "license": "build/installer/license.txt",
+      "conclusion": "build/installer/pkg-conclusion.html"
+    },
+    "win": {
+      "legalTrademarks": "AetherOS",
       "target": [
-        "AppImage",
-        "deb",
-        "rpm"
-      ]
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": true,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false,
-      "shortcutName": "Aetheros",
-      "uninstallDisplayName": "Aetheros",
-      "warningsAsErrors": false
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "license": "build/installer/license.txt",
+      "shortcutName": "AetherOS",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "menuCategory": true,
+      "uninstallDisplayName": "AetherOS ${version}",
+      "warningsAsErrors": false,
+      "runAfterFinish": true,
+      "differentialPackage": true,
+      "deleteAppDataOnUninstall": false,
+      "guid": "{1A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D}",
+      "language": "1033",
+      "multiLanguageInstaller": false
+    },
+    "nsisWeb": {
+      "appPackageUrl": "https://releases.aetheros.com/desktop/${version}/AetherOS-${version}-win-x64.7z"
+    },
+    "msi": {
+      "warningsAsErrors": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "menuCategory": true,
+      "shortcutName": "AetherOS",
+      "runAfterFinish": true,
+      "oneClick": false,
+      "perMachine": true,
+      "upgradeCode": "{5A6B7C8D-9E0F-1A2B-3C4D-5E6F7A8B9C0D}"
+    },
+    "portable": {
+      "requestExecutionLevel": "user",
+      "unpackDirName": "AetherOS",
+      "artifactName": "AetherOS-${version}-win-x64-portable.${ext}"
+    },
+    "linux": {
+      "category": "Development",
+      "maintainer": "AetherOS <support@aetheros.com>",
+      "synopsis": "Native desktop shell for AetherOS.",
+      "description": "AetherOS is a personal AI agent that runs the same agent core across a CLI, messaging gateway, TUI, and Electron desktop app. It learns across sessions, delegates to subagents, runs scheduled jobs, and drives a real terminal and browser.",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "rpm",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "executableName": "aetheros",
+
+      "artifactName": "AetherOS-${version}-linux-${arch}.${ext}"
     }
   }
 }

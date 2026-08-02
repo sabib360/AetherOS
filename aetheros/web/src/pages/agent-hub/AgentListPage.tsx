@@ -122,10 +122,10 @@ export default function AgentListPage() {
             </Button>
           )}
         </div>
-        <Button ghost size="icon" title="Export" onClick={() => setShowExportDialog(true)}>
+        <Button aria-label="Export" ghost size="icon" title="Export" onClick={() => setShowExportDialog(true)}>
           <Download className="h-3.5 w-3.5" />
         </Button>
-        <Button ghost size="icon" title="Import" onClick={() => setShowImportDialog(true)}>
+        <Button aria-label="Import" ghost size="icon" title="Import" onClick={() => setShowImportDialog(true)}>
           <Upload className="h-3.5 w-3.5" />
         </Button>
         <Button size="sm" onClick={() => navigate("/agents/new")} prefix={<Plus />}>

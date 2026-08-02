@@ -1,12 +1,12 @@
 //! Filesystem paths + logging setup.
 //!
-//! Mirrors `hermes_constants.get_hermes_home()` from the Python CLI:
-//!   Windows: %LOCALAPPDATA%\hermes
-//!   macOS:   ~/.hermes
-//!   Linux:   ~/.hermes  (override via $HERMES_HOME)
+//! Mirrors `aetheros_constants.get_aetheros_home()` from the Python CLI:
+//!   Windows: %LOCALAPPDATA%\aetheros
+//!   macOS:   ~/.aetheros
+//!   Linux:   ~/.aetheros  (override via $AETHEROS_HOME)
 //!
-//! NOTE (macOS): Python's get_hermes_home(), scripts/install.sh, and the
-//! Electron desktop's resolveHermesHome() ALL use ~/.hermes on macOS — there
+//! NOTE (macOS): Python's get_aetheros_home(), scripts/install.sh, and the
+//! Electron desktop's resolveAetherosHome() ALL use ~/.aetheros on macOS — there
 //! is no ~/Library/Application Support branch anywhere else. An earlier
 //! version of this file used Application Support, which drifted from every
 //! other component: the installer wrote the install to one dir and the
@@ -21,9 +21,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use tracing_appender::non_blocking::WorkerGuard;
 
-/// Returns the canonical Hermes home directory, respecting $HERMES_HOME if set.
-pub fn hermes_home() -> PathBuf {
-    if let Ok(override_path) = std::env::var("HERMES_HOME") {
+/// Returns the canonical Aetheros home directory, respecting $AETHEROS_HOME if set.
+pub fn aetheros_home() -> PathBuf {
+    if let Ok(override_path) = std::env::var("AETHEROS_HOME") {
         if !override_path.trim().is_empty() {
             return PathBuf::from(override_path);
         }
@@ -31,25 +31,25 @@ pub fn hermes_home() -> PathBuf {
 
     #[cfg(target_os = "windows")]
     {
-        // %LOCALAPPDATA%\hermes — matches scripts/install.ps1's $HermesHome.
+        // %LOCALAPPDATA%\aetheros — matches scripts/install.ps1's $AetherosHome.
         if let Some(local_app_data) = dirs::data_local_dir() {
-            return local_app_data.join("hermes");
+            return local_app_data.join("aetheros");
         }
     }
 
-    // macOS + Linux + fallback: ~/.hermes (matches Python get_hermes_home(),
-    // install.sh, and the Electron desktop's resolveHermesHome()).
+    // macOS + Linux + fallback: ~/.aetheros (matches Python get_aetheros_home(),
+    // install.sh, and the Electron desktop's resolveAetherosHome()).
     if let Some(home) = dirs::home_dir() {
-        return home.join(".hermes");
+        return home.join(".aetheros");
     }
 
     // Last resort — current dir, almost certainly wrong but at least
     // doesn't panic.
-    PathBuf::from(".hermes")
+    PathBuf::from(".aetheros")
 }
 
 pub fn log_dir() -> PathBuf {
-    hermes_home().join("logs")
+    aetheros_home().join("logs")
 }
 
 pub fn log_path() -> PathBuf {
@@ -57,24 +57,50 @@ pub fn log_path() -> PathBuf {
 }
 
 pub fn bootstrap_cache_dir() -> PathBuf {
-    hermes_home().join("bootstrap-cache")
+    aetheros_home().join("bootstrap-cache")
+}
+
+/// Path to the bundled application archive within the installer's resources.
+/// In a self-contained installation, all application files are bundled inside
+/// the installer executable and extracted at install time. This is the path
+/// where the archive is expected to be found.
+pub fn bundled_app_archive() -> PathBuf {
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|p| p.to_path_buf()))
+        .unwrap_or_else(|| PathBuf::from("."));
+    // The archive is expected to be bundled alongside the installer,
+    // or embedded in the installer's resource directory.
+    let archive_name = "aetheros-bundle.zip";
+    let adjacent = exe_dir.join(archive_name);
+    if adjacent.exists() {
+        return adjacent;
+    }
+    // Fallback: check the Tauri resources directory
+    if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        let resource = PathBuf::from(manifest_dir).join("resources").join(archive_name);
+        if resource.exists() {
+            return resource;
+        }
+    }
+    aetheros_home().join("cache").join(archive_name)
 }
 
 /// Stable location the installer copies itself to after a successful install.
 /// The desktop app re-invokes this with `--update`, and the start-menu /
 /// desktop shortcuts can point users back to it. Lives directly under
-/// HERMES_HOME so it survives repo checkout deletion (unlike anything under
-/// hermes-agent/).
+/// AETHEROS_HOME so it survives repo checkout deletion (unlike anything under
+/// aetheros/).
 ///
-/// On Windows this is `%LOCALAPPDATA%\hermes\hermes-setup.exe`; on other
+/// On Windows this is `%LOCALAPPDATA%\aetheros\aetheros-setup.exe`; on other
 /// platforms the extension differs but the directory is the same.
 pub fn installer_dest() -> PathBuf {
     let name = if cfg!(target_os = "windows") {
-        "hermes-setup.exe"
+        "aetheros-setup.exe"
     } else {
-        "hermes-setup"
+        "aetheros-setup"
     };
-    hermes_home().join(name)
+    aetheros_home().join(name)
 }
 
 /// Copy the currently-running installer binary to `installer_dest()` so it's
@@ -85,7 +111,7 @@ pub fn installer_dest() -> PathBuf {
 /// that path), where copying onto ourselves would be a Windows sharing
 /// violation. Best-effort: a failure here must not fail the install, so the
 /// caller logs and continues.
-pub fn copy_self_to_hermes_home() -> std::io::Result<()> {
+pub fn copy_self_to_aetheros_home() -> std::io::Result<()> {
     let src = std::env::current_exe()?;
     let dest = installer_dest();
 
@@ -106,15 +132,12 @@ pub fn copy_self_to_hermes_home() -> std::io::Result<()> {
     }
     std::fs::copy(&src, &dest)?;
     repair_macos_installer_helper(&dest);
-    tracing::info!(?src, ?dest, "copied installer to HERMES_HOME");
+    tracing::info!(?src, ?dest, "copied installer to AETHEROS_HOME");
     Ok(())
 }
 
 #[cfg(target_os = "macos")]
 fn repair_macos_installer_helper(path: &Path) {
-    // The staged helper may inherit quarantine from the downloaded installer.
-    // Desktop later launches this exact file for in-app updates, so make it
-    // executable before the update handoff reaches LaunchServices/Gatekeeper.
     let _ = Command::new("/usr/bin/xattr")
         .args(["-cr"])
         .arg(path)
@@ -138,14 +161,14 @@ fn repair_macos_installer_helper(_path: &Path) {}
 
 /// Where install.ps1 writes the bootstrap-complete marker (existence-only file
 /// the Electron app also checks). Per main.cjs:
-///   const BOOTSTRAP_COMPLETE_MARKER = path.join(ACTIVE_HERMES_ROOT, '.hermes-bootstrap-complete')
-/// We don't always know ACTIVE_HERMES_ROOT until install.ps1 reports it, so
+///   const BOOTSTRAP_COMPLETE_MARKER = path.join(ACTIVE_AETHEROS_ROOT, '.aetheros-bootstrap-complete')
+/// We don't always know ACTIVE_AETHEROS_ROOT until install.ps1 reports it, so
 /// this is a probe helper, not a definitive path.
 pub fn likely_bootstrap_marker(install_root: &Path) -> PathBuf {
-    install_root.join(".hermes-bootstrap-complete")
+    install_root.join(".aetheros-bootstrap-complete")
 }
 
-/// Initializes tracing to bootstrap-installer.log under HERMES_HOME/logs/.
+/// Initializes tracing to bootstrap-installer.log under AETHEROS_HOME/logs/.
 /// Returns a guard that flushes the appender on drop — keep it alive for
 /// the lifetime of the process.
 pub fn init_logging() -> Option<WorkerGuard> {
@@ -153,14 +176,14 @@ pub fn init_logging() -> Option<WorkerGuard> {
     if let Err(err) = std::fs::create_dir_all(&dir) {
         // No log dir → log to stderr only. Don't panic; the installer
         // should still be usable on an exotic filesystem.
-        eprintln!("[hermes-setup] could not create log dir {dir:?}: {err}");
+        eprintln!("[aetheros-setup] could not create log dir {dir:?}: {err}");
         return None;
     }
 
     let file_appender = tracing_appender::rolling::never(&dir, "bootstrap-installer.log");
     let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
 
-    let env_filter = tracing_subscriber::EnvFilter::try_from_env("HERMES_BOOTSTRAP_LOG")
+    let env_filter = tracing_subscriber::EnvFilter::try_from_env("AETHEROS_BOOTSTRAP_LOG")
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
 
     tracing_subscriber::fmt()
@@ -183,8 +206,8 @@ pub fn get_log_path() -> String {
 }
 
 #[tauri::command]
-pub fn get_hermes_home() -> String {
-    hermes_home().to_string_lossy().into_owned()
+pub fn get_aetheros_home() -> String {
+    aetheros_home().to_string_lossy().into_owned()
 }
 
 #[tauri::command]

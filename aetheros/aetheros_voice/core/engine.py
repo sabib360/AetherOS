@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import asyncio
-import time
-import uuid
+import logging
 from typing import Any, Callable
 
+logger = logging.getLogger(__name__)
+
 from aetheros_voice.models.models import (
-    VoiceMode, VoiceState, VoiceConfig, STTResult, TTSResult,
-    WakeWordResult, MultimodalInput, ScreenContext,
+    VoiceState, VoiceConfig, STTResult, TTSResult,
+    WakeWordResult,
 )
 from aetheros_voice.core.config import VoiceConfigManager
 from aetheros_voice.core.state import VoiceStateManager
@@ -48,6 +49,7 @@ class VoiceEngine:
         self.history = VoiceHistoryStore()
         self.consent = ConsentManager()
         self.plugins = VoicePluginRegistry()
+        self._confirmation_resolver: Callable[[str], bool] | None = None
 
         self._stt: STTBackend | None = None
         self._tts: TTSBackend | None = None
@@ -180,9 +182,28 @@ class VoiceEngine:
             return TTSResult(error="No TTS backend")
         return await self._tts.synthesize(text, speed=speed)
 
+    def set_confirmation_resolver(self, resolver: Callable[[str], bool]):
+        """Set the callback used to approve destructive actions.
+
+        The resolver receives the confirmation prompt and must return a
+        boolean decision. By default no resolver is installed and destructive
+        commands are DENIED, never auto-approved.
+        """
+        self._confirmation_resolver = resolver
+
     async def _request_confirmation(self, prompt: str) -> bool:
         await self._emit("confirmation.requested", {"prompt": prompt})
-        return True
+        if self._confirmation_resolver is None:
+            logger.warning("Destructive command requested (%s) but no confirmation resolver is set; denying.", prompt)
+            return False
+        try:
+            result = self._confirmation_resolver(prompt)
+            if asyncio.iscoroutine(result):
+                result = await result
+            return bool(result)
+        except Exception as exc:
+            logger.warning("Confirmation resolver failed (%s); denying: %s", prompt, exc)
+            return False
 
     async def _emit(self, event: str, data: Any = None):
         for cb in self._listeners.get(event, []):

@@ -1,4 +1,4 @@
-"""Shell completion script generation for hermes CLI.
+"""Shell completion script generation for aetheros CLI.
 
 Walks the live argparse parser tree to generate accurate, always-up-to-date
 completion scripts — no hardcoded subcommand lists, no extra dependencies.
@@ -99,7 +99,7 @@ def generate_bash(parser: argparse.ArgumentParser) -> str:
 
     return f"""# Aetheros bash completion
 # Add to ~/.bashrc:
-#   eval "$(hermes completion bash)"
+#   eval "$(aetheros completion bash)"
 
 _aetheros_profiles() {{
     local profiles_dir="$HOME/.aetheros/profiles"
@@ -135,7 +135,7 @@ _aetheros_completion() {{
     fi
 }}
 
-complete -F _aetheros_completion hermes
+complete -F _aetheros_completion aetheros
 """
 
 
@@ -199,10 +199,10 @@ def generate_zsh(parser: argparse.ArgumentParser) -> str:
             )
     sub_cases_str = "\n".join(sub_cases)
 
-    return f"""#compdef hermes
+    return f"""#compdef aetheros
 # Aetheros zsh completion
 # Add to ~/.zshrc:
-#   eval "$(hermes completion zsh)"
+#   eval "$(aetheros completion zsh)"
 
 _aetheros_profiles() {{
     local -a profiles
@@ -213,7 +213,7 @@ _aetheros_profiles() {{
     _describe 'profile' profiles
 }}
 
-_hermes() {{
+_aetheros() {{
     local context state line
     typeset -A opt_args
 
@@ -230,7 +230,7 @@ _hermes() {{
             subcmds=(
 {top_cmds_str}
             )
-            _describe 'hermes command' subcmds
+            _describe 'aetheros command' subcmds
             ;;
         args)
             case ${{line[1]}} in
@@ -240,7 +240,7 @@ _hermes() {{
     esac
 }}
 
-compdef _hermes hermes
+compdef _aetheros aetheros
 """
 
 
@@ -256,7 +256,7 @@ def generate_fish(parser: argparse.ArgumentParser) -> str:
     lines: list[str] = [
         "# Aetheros fish completion",
         "# Add to your config:",
-        "#   hermes completion fish | source",
+        "#   aetheros completion fish | source",
         "",
         "# Helper: list available profiles",
         "function __aetheros_profiles",
@@ -269,10 +269,10 @@ def generate_fish(parser: argparse.ArgumentParser) -> str:
         "end",
         "",
         "# Disable file completion by default",
-        "complete -c hermes -f",
+        "complete -c aetheros -f",
         "",
         "# Complete profile names after -p / --profile",
-        "complete -c hermes -f -s p -l profile"
+        "complete -c aetheros -f -s p -l profile"
         " -d 'Profile name' -xa '(__aetheros_profiles)'",
         "",
         "# Top-level subcommands",
@@ -282,7 +282,7 @@ def generate_fish(parser: argparse.ArgumentParser) -> str:
         info = tree["subcommands"][cmd]
         help_text = _clean(info.get("help", ""))
         lines.append(
-            f"complete -c hermes -f "
+            f"complete -c aetheros -f "
             f"-n 'not __fish_seen_subcommand_from {top_cmds_str}' "
             f"-a {cmd} -d '{help_text}'"
         )
@@ -301,7 +301,7 @@ def generate_fish(parser: argparse.ArgumentParser) -> str:
             sinfo = info["subcommands"][sc]
             sh = _clean(sinfo.get("help", ""))
             lines.append(
-                f"complete -c hermes -f "
+                f"complete -c aetheros -f "
                 f"-n '__fish_seen_subcommand_from {cmd}' "
                 f"-a {sc} -d '{sh}'"
             )
@@ -309,7 +309,7 @@ def generate_fish(parser: argparse.ArgumentParser) -> str:
         if cmd == "profile":
             for action in sorted(profile_name_actions):
                 lines.append(
-                    f"complete -c hermes -f "
+                    f"complete -c aetheros -f "
                     f"-n '__fish_seen_subcommand_from {action}; "
                     f"and __fish_seen_subcommand_from profile' "
                     f"-a '(__aetheros_profiles)' -d 'Profile name'"

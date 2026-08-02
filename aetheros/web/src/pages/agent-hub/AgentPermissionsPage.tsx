@@ -269,7 +269,7 @@ export default function AgentPermissionsPage() {
                       {isExpired(p.expires_at) ? "Expired" : formatTime(p.expires_at)}
                     </span>
                   )}
-                  <Button ghost size="icon" destructive onClick={() => setRevokeConfirm(p)} title="Revoke">
+                  <Button aria-label="Revoke" ghost size="icon" destructive onClick={() => setRevokeConfirm(p)} title="Revoke">
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -309,7 +309,7 @@ export default function AgentPermissionsPage() {
                       {isExpired(p.expires_at) ? "Expired" : formatTime(p.expires_at)}
                     </span>
                   )}
-                  <Button ghost size="icon" destructive onClick={() => setRevokeConfirm(p)} title="Revoke">
+                  <Button aria-label="Revoke" ghost size="icon" destructive onClick={() => setRevokeConfirm(p)} title="Revoke">
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>

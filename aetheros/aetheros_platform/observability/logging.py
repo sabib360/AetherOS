@@ -87,7 +87,7 @@ class StructuredLogger:
 
     def file_handler(self, filepath: str):
         def handler(entry: LogEntry):
-            with open(filepath, "a") as f:
+            with open(filepath, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry.to_dict(), default=str) + "\n")
         self.add_handler(handler)
 

@@ -215,10 +215,10 @@ export default function AgentTagsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button ghost size="icon" onClick={() => openEdit(tag)} title="Edit">
+                  <Button aria-label="Edit" ghost size="icon" onClick={() => openEdit(tag)} title="Edit">
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button ghost size="icon" destructive onClick={() => setDeleteConfirm(tag)} title="Delete">
+                  <Button aria-label="Delete" ghost size="icon" destructive onClick={() => setDeleteConfirm(tag)} title="Delete">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>

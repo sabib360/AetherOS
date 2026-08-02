@@ -762,8 +762,6 @@ def try_recover_primary_transport(
     if agent._is_openrouter_url():
         return False
     provider_lower = (agent.provider or "").strip().lower()
-    if provider_lower in {"nous", "nous-research"}:
-        return False
 
     try:
         # Close existing client to release stale connections

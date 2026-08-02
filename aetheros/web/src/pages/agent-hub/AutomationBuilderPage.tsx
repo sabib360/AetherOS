@@ -320,7 +320,7 @@ export default function AutomationBuilderPage() {
                     <span>Retry: {auto.retry_policy.max_retries}x</span>
                   </div>
                 </div>
-                <Button ghost size="icon" className="text-muted-foreground" onClick={() => setEditAutomation(auto)}>
+                <Button aria-label="Settings" ghost size="icon" className="text-muted-foreground" onClick={() => setEditAutomation(auto)}>
                   <Settings className="h-4 w-4" />
                 </Button>
               </CardContent>

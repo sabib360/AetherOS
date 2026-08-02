@@ -102,7 +102,7 @@ class TestWinPtyBridgeSpawn:
 @windows_only
 class TestWinPtyBridgeIO:
     def test_reads_child_stdout(self):
-        bridge = WinPtyBridge.spawn(["cmd.exe", "/c", "echo hermes-ok"])
+        bridge = WinPtyBridge.spawn(["cmd.exe", "/c", "echo aetheros-ok"])
         try:
             output = _read_until(bridge, b"aetheros-ok")
             assert b"aetheros-ok" in output

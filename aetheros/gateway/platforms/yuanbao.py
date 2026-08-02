@@ -99,7 +99,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 try:
     from aetheros_cli import __version__ as _AETHEROS_VERSION
-_HERMES_VERSION = _AETHEROS_VERSION  # backward compat alias
+    _HERMES_VERSION = _AETHEROS_VERSION  # backward compat alias
 except ImportError:
     _HERMES_VERSION = "0.0.0"
 

@@ -1,5 +1,6 @@
 """Tests for the dashboard-managed file browser API."""
 
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -172,6 +173,8 @@ def test_forced_root_paths_stay_under_root(forced_files_client, tmp_path):
 
 
 def test_local_mode_defaults_to_home_and_can_jump_to_absolute_path(local_files_client, tmp_path):
+    if os.name == "nt":
+        pytest.skip("HOME env var does not redirect Path.home() on Windows")
     client, home = local_files_client
     (home / "home.txt").write_text("home")
 
@@ -228,6 +231,8 @@ def test_local_mode_upload_read_mkdir_delete_roundtrip(local_files_client):
 
 
 def test_hosted_policy_locks_to_opt_data(monkeypatch):
+    if os.name == "nt":
+        pytest.skip("hosted /opt/data root is POSIX-only")
     monkeypatch.delenv("HERMES_DASHBOARD_FILES_ROOT", raising=False)
     monkeypatch.setenv("AETHEROS_HOME", "/opt/data")
     client, prev_auth_required, prev_bound_host = _client_with_app_state()

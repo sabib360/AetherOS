@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Optional
 
 from workflows.models import (WorkflowConfig, WorkflowNode, Connection,
@@ -18,6 +17,8 @@ from workflows.executor import WorkflowExecutor, ExecutorDaemon
 from workflows.logging import WorkflowLogStore
 from workflows.marketplace import WorkflowMarketplace
 from workflows.templates import get_template, list_templates, create_from_template
+
+import logging  # noqa: E402  (imported after workflows.logging so stdlib wins)
 
 logger = logging.getLogger(__name__)
 

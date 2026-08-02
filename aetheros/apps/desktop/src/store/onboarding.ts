@@ -14,6 +14,7 @@ import {
 } from '@/aetheros'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { notify, notifyError } from '@/store/notifications'
+import { setCurrentModel, setCurrentProvider } from '@/store/session'
 import type { ModelOptionProvider, OAuthProvider, OAuthStartResponse } from '@/types/aetheros'
 
 type PkceStart = Extract<OAuthStartResponse, { flow: 'pkce' }>
@@ -84,8 +85,8 @@ export interface OnboardingContext {
   requestGateway: <T = unknown>(method: string, params?: Record<string, unknown>) => Promise<T>
 }
 
-const CONFIGURED_CACHE_KEY = 'hermes-desktop-onboarded-v1'
-const SKIP_CACHE_KEY = 'hermes-onboarding-skipped-v1'
+const CONFIGURED_CACHE_KEY = 'aetheros-desktop-onboarded-v1'
+const SKIP_CACHE_KEY = 'aetheros-onboarding-skipped-v1'
 const POLL_MS = 2000
 const COPY_FLASH_MS = 1500
 export const DEFAULT_ONBOARDING_REASON = 'No inference provider is configured.'
@@ -192,8 +193,8 @@ function notifyReady(provider: string) {
   notify({ kind: 'success', title: 'Aetheros is ready', message: `${provider} connected.` })
 }
 
-// Human-friendly labels for tools auto-routed through the Nous Tool Gateway,
-// mirroring aetheros_cli/nous_subscription._GATEWAY_TOOL_LABELS so the GUI and
+// Human-friendly labels for tools auto-routed through the Tool Gateway,
+// mirroring aetheros_cli/gateway_tool_labels so the GUI and
 // CLI describe the same thing.
 const GATEWAY_TOOL_LABELS: Record<string, string> = {
   browser: 'browser automation',
@@ -203,7 +204,7 @@ const GATEWAY_TOOL_LABELS: Record<string, string> = {
   web: 'web search & extract'
 }
 
-// When switching to Nous auto-routes unconfigured tools through the Tool
+// When switching auto-routes unconfigured tools through the Tool
 // Gateway, tell the user which ones — same information the CLI prints. Silent
 // when nothing changed (subscriber already configured, has own keys, etc.).
 function notifyGatewayTools(tools: string[] | undefined) {
@@ -217,7 +218,7 @@ function notifyGatewayTools(tools: string[] | undefined) {
   notify({
     durationMs: 8000,
     kind: 'info',
-    message: `${list} now run through your Nous subscription — no separate API keys needed.`,
+    message: `${list} now run through your AetherOS subscription — no separate API keys needed.`,
     title: 'Tool Gateway enabled'
   })
 }
@@ -263,7 +264,7 @@ async function fetchProviderDefaultModel(
   }
 
   // Prefer the backend's recommended default — it mirrors the curation
-  // `hermes model` does (for Nous it honors the user's free/paid tier, so a
+  // `hermes model` does (it honors the user's free/paid tier, so a
   // free user gets a free model rather than a paid default like opus). Fall
   // back to the first curated model if the endpoint can't resolve one.
   let defaultModel = String(models[0])
@@ -274,8 +275,7 @@ async function fetchProviderDefaultModel(
     if (recommended.model && models.map(String).includes(recommended.model)) {
       defaultModel = recommended.model
     } else if (recommended.model) {
-      // Recommended model isn't in the curated options list (e.g. a Portal
-      // free-recommendation the picker list didn't include); trust it anyway.
+      // Recommended model isn't in the curated options list; trust it anyway.
       defaultModel = recommended.model
     }
   } catch {
@@ -341,6 +341,8 @@ async function completeWithModelConfirm(
     })
 
     notifyGatewayTools(res.gateway_tools)
+    setCurrentProvider(defaults.providerSlug)
+    setCurrentModel(defaults.defaultModel)
   } catch {
     // Persistence failed — still show the confirm card so the user can
     // pick something explicitly. The backend will pick its own default
@@ -830,6 +832,8 @@ export async function saveOnboardingLocalEndpoint(baseUrl: string, apiKey: strin
 
   try {
     await setModelAssignment({ scope: 'main', provider: 'custom', model, base_url: url, api_key: key })
+    setCurrentProvider('custom')
+    setCurrentModel(model)
     await ctx.requestGateway('reload.env').catch(() => undefined)
 
     const runtime = await checkRuntime(ctx)
@@ -871,6 +875,8 @@ export async function setOnboardingModel(model: string) {
       provider: flow.providerSlug,
       model
     })
+    setCurrentProvider(flow.providerSlug)
+    setCurrentModel(model)
     const current = $desktopOnboarding.get().flow
 
     if (current.status === 'confirming_model') {

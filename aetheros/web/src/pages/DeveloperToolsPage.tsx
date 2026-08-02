@@ -35,17 +35,17 @@ import {
   Smartphone,
   Monitor,
 } from "lucide-react";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
-import { Switch } from "@nous-research/ui/ui/components/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@nous-research/ui/ui/components/tabs";
-import { Toast } from "@nous-research/ui/ui/components/toast";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Label } from "@aetheros/ui/ui/components/label";
+import { Select, SelectOption } from "@aetheros/ui/ui/components/select";
+import { Switch } from "@aetheros/ui/ui/components/switch";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@aetheros/ui/ui/components/tabs";
+import { Toast } from "@aetheros/ui/ui/components/toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { api } from "@/lib/api";
 import type {
   PluginLogEntry,
@@ -335,7 +335,7 @@ function DebugConsole({
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onSend()}
         />
-        <Button ghost size="icon" onClick={onSend}>
+        <Button aria-label="Execute" ghost size="icon" onClick={onSend}>
           <Play className="h-3.5 w-3.5" />
         </Button>
       </div>

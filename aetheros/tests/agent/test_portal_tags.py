@@ -1,4 +1,4 @@
-"""Tests for agent.portal_tags — Nous Portal request tag contract."""
+"""Tests for agent.portal_tags â€” Nous Portal request tag contract."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ def test_aetheros_client_tag_includes_current_version():
     from aetheros_cli import __version__
     from agent.portal_tags import aetheros_client_tag
 
-    assert aetheros_client_tag() == f"client=hermes-client-v{__version__}"
+    assert aetheros_client_tag() == f"client=aetheros-client-v{__version__}"
 
 
 def test_aetheros_client_tag_format():
@@ -16,8 +16,8 @@ def test_aetheros_client_tag_format():
     from agent.portal_tags import aetheros_client_tag
 
     tag = aetheros_client_tag()
-    assert tag.startswith("client=hermes-client-v")
-    # No spaces, no commas — single tag value
+    assert tag.startswith("client=aetheros-client-v")
+    # No spaces, no commas â€” single tag value
     assert " " not in tag
     assert "," not in tag
 

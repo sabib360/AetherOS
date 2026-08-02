@@ -1,4 +1,4 @@
-import { atom, computed } from 'nanostores'
+import { atom, computed, map } from 'nanostores'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -60,7 +60,18 @@ const INITIAL: BootstrapStateModel = {
 // Atoms
 // ---------------------------------------------------------------------------
 
-export type Route = 'welcome' | 'progress' | 'success' | 'failure'
+export type Route =
+  | 'welcome'
+  | 'system-check'
+  | 'location'
+  | 'components'
+  | 'runtimes'
+  | 'progress'
+  | 'success'
+  | 'failure'
+  | 'complete'
+  | 'about'
+  | 'connectors'
 
 /// How the installer was launched, mirrored from src-tauri AppMode.
 /// 'install' = first-run onboarding (bare launch). 'update' = driven by the
@@ -71,7 +82,57 @@ export const $route = atom<Route>('welcome')
 export const $mode = atom<AppMode>('install')
 export const $bootstrap = atom<BootstrapStateModel>(INITIAL)
 export const $logPath = atom<string | null>(null)
-export const $hermesHome = atom<string | null>(null)
+export const $aetherosHome = atom<string | null>(null)
+
+/// Install configuration shared across the setup wizard pages.
+export interface InstallConfigModel {
+  install_location: string
+  create_shortcuts: boolean
+  install_desktop_app: boolean
+  install_cli: boolean
+  auto_launch: boolean
+}
+
+export const $installConfig = map<InstallConfigModel>({
+  install_location: '',
+  create_shortcuts: true,
+  install_desktop_app: true,
+  install_cli: true,
+  auto_launch: false,
+})
+
+/// Runtime dependency state
+export type RuntimeStatus = 'compatible' | 'missing' | 'outdated' | 'broken' | 'installing'
+
+export interface RuntimeCheck {
+  kind: string
+  label: string
+  status: RuntimeStatus
+  installed_version: string | null
+  required_version: string | null
+  install_path: string | null
+  architecture: string | null
+  errors: string[]
+  install_progress?: number
+  install_error?: string
+}
+
+export const $runtimeChecks = atom<RuntimeCheck[]>([])
+export const $runtimeActive = atom<boolean>(false)
+
+/// Steps for the segmented progress indicator in the setup wizard.
+export const $installSteps = computed($route, (route) => {
+  const all = [
+    { label: 'Welcome', route: 'welcome' },
+    { label: 'Requirements', route: 'system-check' },
+    { label: 'Location', route: 'location' },
+    { label: 'Components', route: 'components' },
+    { label: 'Runtimes', route: 'runtimes' },
+    { label: 'Install', route: 'progress' },
+  ] as const
+  const idx = all.findIndex((s) => s.route === route)
+  return { steps: all, current: idx === -1 ? 0 : idx }
+})
 
 export const $progress = computed($bootstrap, (b) => {
   const total = b.stageOrder.length
@@ -141,7 +202,7 @@ export async function initialize(): Promise<void> {
       invoke<AppMode>('get_mode')
     ])
     $logPath.set(logPath)
-    $hermesHome.set(hermesHome)
+    $aetherosHome.set(hermesHome)
     $mode.set(mode)
   } catch (err) {
     console.warn('failed to fetch installer paths', err)
@@ -275,4 +336,75 @@ export async function launchAetherosDesktop(): Promise<void> {
 
 export async function openLogDir(): Promise<void> {
   await invoke('open_log_dir')
+}
+
+// ---------------------------------------------------------------------------
+// Connector management
+// ---------------------------------------------------------------------------
+
+export interface ConnectorDefinition {
+  id: string
+  name: string
+  description: string
+  category: string
+  auth_type: string
+  capabilities: string[]
+  icon_url: string
+  version: string
+}
+
+export interface ConnectorInstance {
+  id: string
+  definition_id: string
+  name: string
+  enabled: boolean
+  connected: boolean
+  health: { status: string; latency_ms: number }
+  error_count: number
+  total_messages_processed: number
+}
+
+export const $connectorDefinitions = atom<ConnectorDefinition[]>([])
+export const $connectorInstances = atom<ConnectorInstance[]>([])
+
+export async function loadConnectorDefinitions(): Promise<void> {
+  try {
+    const defs = await invoke<ConnectorDefinition[]>('hub_get_connector_definitions')
+    $connectorDefinitions.set(defs)
+  } catch (e) {
+    console.warn('Failed to load connector definitions', e)
+  }
+}
+
+export async function loadConnectorInstances(): Promise<void> {
+  try {
+    const instances = await invoke<ConnectorInstance[]>('hub_connector_list')
+    $connectorInstances.set(instances)
+  } catch (e) {
+    console.warn('Failed to load connector instances', e)
+  }
+}
+
+export async function installConnector(
+  definitionId: string, name: string, config: Record<string, string>
+): Promise<ConnectorInstance> {
+  const result = await invoke<ConnectorInstance>('hub_connector_install', {
+    definitionId, name, initialConfig: config
+  })
+  await loadConnectorInstances()
+  return result
+}
+
+export async function removeConnector(instanceId: string): Promise<void> {
+  await invoke('hub_connector_remove', { instanceId })
+  await loadConnectorInstances()
+}
+
+export async function toggleConnector(instanceId: string, enabled: boolean): Promise<void> {
+  if (enabled) {
+    await invoke('hub_connector_enable', { instanceId })
+  } else {
+    await invoke('hub_connector_disable', { instanceId })
+  }
+  await loadConnectorInstances()
 }

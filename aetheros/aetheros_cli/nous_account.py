@@ -149,7 +149,7 @@ def format_nous_portal_entitlement_message(
 ) -> Optional[str]:
     """Return user-facing guidance for a missing Nous tool-gateway entitlement.
 
-    ``None`` means the account is entitled to use the capability — via paid
+    ``None`` means the account is entitled to use the capability â€” via paid
     service access OR a live free tool pool that covers it. The message works
     from normalized entitlement fields rather than subscription price alone:
     purchased credits without a subscription still count as paid access, while a

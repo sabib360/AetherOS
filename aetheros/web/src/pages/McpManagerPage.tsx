@@ -39,16 +39,16 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { Input } from "@nous-research/ui/ui/components/input";
-import { Label } from "@nous-research/ui/ui/components/label";
-import { Select, SelectOption } from "@nous-research/ui/ui/components/select";
-import { Switch } from "@nous-research/ui/ui/components/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Toast } from "@nous-research/ui/ui/components/toast";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { Input } from "@aetheros/ui/ui/components/input";
+import { Label } from "@aetheros/ui/ui/components/label";
+import { Select, SelectOption } from "@aetheros/ui/ui/components/select";
+import { Switch } from "@aetheros/ui/ui/components/switch";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Toast } from "@aetheros/ui/ui/components/toast";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { api } from "@/lib/api";
 import type {
@@ -392,7 +392,7 @@ export default function McpManagerPage() {
                     <div className="mt-4 pt-4 border-t border-border/20">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-medium font-mono">Logs: {server.name}</span>
-                        <Button ghost size="icon" onClick={() => setViewLogs(null)}>
+                        <Button aria-label="Close logs" ghost size="icon" onClick={() => setViewLogs(null)}>
                           <X className="h-3 w-3" />
                         </Button>
                       </div>
@@ -444,7 +444,7 @@ export default function McpManagerPage() {
           onClick={(e) => e.target === e.currentTarget && setShowImportModal(false)}
         >
           <div className={cn(themedBody, "relative w-full max-w-lg border border-border bg-card shadow-2xl flex flex-col")}>
-            <Button ghost size="icon" onClick={() => setShowImportModal(false)} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
+            <Button aria-label="Close" ghost size="icon" onClick={() => setShowImportModal(false)} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
               <X />
             </Button>
             <header className="p-5 pb-3 border-b border-border">
@@ -472,7 +472,7 @@ export default function McpManagerPage() {
           onClick={(e) => e.target === e.currentTarget && setShowDiscovery(false)}
         >
           <div className={cn(themedBody, "relative w-full max-w-xl border border-border bg-card shadow-2xl flex flex-col max-h-[80vh]")}>
-            <Button ghost size="icon" onClick={() => setShowDiscovery(false)} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
+            <Button aria-label="Close" ghost size="icon" onClick={() => setShowDiscovery(false)} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
               <X />
             </Button>
             <header className="p-5 pb-3 border-b border-border">
@@ -572,7 +572,7 @@ function AddServerModal({
       aria-modal="true"
     >
       <div className={cn(themedBody, "relative w-full max-w-lg border border-border bg-card shadow-2xl flex flex-col")}>
-        <Button ghost size="icon" onClick={onClose} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
+        <Button aria-label="Close" ghost size="icon" onClick={onClose} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
           <X />
         </Button>
         <header className="p-5 pb-3 border-b border-border">

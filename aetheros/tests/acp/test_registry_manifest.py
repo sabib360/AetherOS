@@ -34,7 +34,7 @@ def test_agent_json_matches_official_registry_required_fields():
     assert data["description"]
     assert data["repository"] == "https://github.com/aetheros/aetheros"
     assert data["website"].startswith("https://aetheros.aetheros.com/")
-    assert data["authors"] == ["Nous Research"]
+    assert data["authors"] == ["AetherOS"]
     assert data["license"] == "MIT"
     assert set(data["distribution"]) <= ALLOWED_DISTRIBUTIONS
 

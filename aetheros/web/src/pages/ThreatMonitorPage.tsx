@@ -9,12 +9,12 @@ import {
   Shield,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
-import { Button } from "@nous-research/ui/ui/components/button";
-import { Badge } from "@nous-research/ui/ui/components/badge";
-import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { useToast } from "@nous-research/ui/hooks/use-toast";
-import { Toast } from "@nous-research/ui/ui/components/toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@aetheros/ui/ui/components/card";
+import { Button } from "@aetheros/ui/ui/components/button";
+import { Badge } from "@aetheros/ui/ui/components/badge";
+import { Spinner } from "@aetheros/ui/ui/components/spinner";
+import { useToast } from "@aetheros/ui/hooks/use-toast";
+import { Toast } from "@aetheros/ui/ui/components/toast";
 import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 
@@ -102,7 +102,7 @@ export default function ThreatMonitorPage() {
             <Badge tone="warning" className="text-xs">{highThreatCount} active</Badge>
           )}
         </div>
-        <Button ghost size="icon" onClick={fetchData} title="Refresh">
+        <Button aria-label="Refresh" ghost size="icon" onClick={fetchData} title="Refresh">
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>

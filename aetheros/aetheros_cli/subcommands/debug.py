@@ -24,12 +24,12 @@ def build_debug_parser(subparsers, *, cmd_debug: Callable) -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 Examples:
-    hermes debug share              Upload debug report and print URL
-    hermes debug share --lines 500  Include more log lines
-    hermes debug share --expire 30  Keep paste for 30 days
-    hermes debug share --local      Print report locally (no upload)
-    hermes debug share --no-redact  Disable upload-time secret redaction
-    hermes debug delete <url>       Delete a previously uploaded paste
+    aetheros debug share              Upload debug report and print URL
+    aetheros debug share --lines 500  Include more log lines
+    aetheros debug share --expire 30  Keep paste for 30 days
+    aetheros debug share --local      Print report locally (no upload)
+    aetheros debug share --no-redact  Disable upload-time secret redaction
+    aetheros debug delete <url>       Delete a previously uploaded paste
 """,
     )
     debug_sub = debug_parser.add_subparsers(dest="debug_command")

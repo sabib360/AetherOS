@@ -44,27 +44,27 @@ export function parseRichMarkup(markup: string): Line[] {
 }
 
 const LOGO_ART = [
-  '  AAA   EEEEEEE TTTTTTT HH   HH EEEEEEE RRRRRR   OOOOO   SSSSS  ',
-  ' AAAAA  EE        TTT   HH   HH EE      RR   RR OO   OO SS      ',
-  'AA   AA EEEEE     TTT   HHHHHHH EEEEE   RRRRRR  OO   OO  SSSSS  ',
-  'AAAAAAA EE        TTT   HH   HH EE      RR  RR  OO   OO      SS ',
-  'AA   AA EEEEEEE   TTT   HH   HH EEEEEEE RR   RR  OOOO0   SSSSS  ',
+  '    /\\    /\\    ',
+  '   /  \\  /  \\   ',
+  '  / /\\ \\/ /\\ \\  ',
+  ' / /  \\  /  \\ \\ ',
+  '/_/    \\/    \\_\\',
 ]
 
 const HERO_ART = [
-  '       ◇       ',
-  '      ◇◇◇      ',
-  '     ◇◇◇◇◇     ',
-  '    ◇◇   ◇◇    ',
-  '   ◇◇     ◇◇   ',
-  '   ◇◇     ◇◇   ',
-  '    ◇◇   ◇◇    ',
-  '     ◇◇◇◇◇     ',
-  '      ◇◇◇      ',
+  '       /\\       ',
+  '      /  \\      ',
+  '     / /\\ \\     ',
+  '    / /  \\ \\    ',
+  '   / /    \\ \\   ',
+  '   \\ \\    / /   ',
+  '    \\ \\  / /    ',
+  '     \\ \\/ /     ',
+  '      \\  /      ',
 ]
 
-const LOGO_GRADIENT = [0, 0, 1, 1, 2] as const
-const HERO_GRADIENT = [2, 1, 1, 0, 0, 0, 0, 1, 2] as const
+const LOGO_GRADIENT = [1, 0, 0, 0, 2] as const
+const HERO_GRADIENT = [1, 1, 0, 0, 0, 0, 2, 2, 2] as const
 
 const colorize = (art: string[], gradient: readonly number[], c: ThemeColors): Line[] => {
   const p = [c.primary, c.accent, c.border, c.muted]

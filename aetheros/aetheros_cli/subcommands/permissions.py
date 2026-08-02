@@ -1,4 +1,4 @@
-"""``hermes permissions`` subcommand parser.
+"""``aetheros permissions`` subcommand parser.
 
 Manage granular permissions for plugins, agents, MCP servers, and automation tasks.
 Integrates with aetheros_security.permissions PermissionEngine.

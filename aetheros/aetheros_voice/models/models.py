@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time, uuid
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -185,6 +184,7 @@ class WakeWordResult:
     wake_word: str = ""
     confidence: float = 0.0
     timestamp: float = 0.0
+    phrase_verified: bool = True
 
 
 @dataclass

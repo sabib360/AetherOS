@@ -14,6 +14,44 @@ import pytest
 import aetheros_logging
 
 
+def _stat_with_ino(fake_ino: int):
+    """Return an os.stat-like function reporting a specific st_ino.
+
+    Used by the cross-platform inode-mismatch tests: returns the real stat
+    of the path but with ``st_ino`` replaced, simulating an externally
+    rotated file without touching the filesystem.
+
+    ``_real_stat`` is captured here — before monkeypatch replaces
+    ``os.stat`` — so the wrapper reads the real filesystem instead of
+    recursing into itself.
+    """
+    _real_stat = os.stat
+
+    def _fake_stat(path, *args, **kwargs):
+        st = _real_stat(path, *args, **kwargs)
+        # Tuple layout must match os.stat_result's documented field order:
+        # (mode, ino, dev, nlink, uid, gid, size, atime, mtime, ctime).
+        return os.stat_result(
+            (
+                st.st_mode, fake_ino, st.st_dev, st.st_nlink,
+                st.st_uid, st.st_gid, st.st_size,
+                st.st_atime, st.st_mtime, st.st_ctime,
+            )
+        )
+    return _fake_stat
+
+
+def _count_reopens(handler):
+    """Wrap ``handler._open`` counting invocations on ``handler._reopen_count``."""
+    real_open = handler._open
+
+    def _counting_open():
+        handler._reopen_count = getattr(handler, "_reopen_count", 0) + 1
+        return real_open()
+
+    return _counting_open
+
+
 @pytest.fixture(autouse=True)
 def _reset_logging_state():
     """Reset the module-level sentinel and clean up root logger handlers
@@ -747,6 +785,7 @@ class TestAddRotatingHandler:
                 logger.removeHandler(h)
                 h.close()
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no group permission bits; POSIX-only behavior")
     def test_managed_mode_initial_open_sets_group_writable(self, tmp_path):
         log_path = tmp_path / "managed-open.log"
         logger = logging.getLogger("_test_rotating_managed_open")
@@ -771,6 +810,7 @@ class TestAddRotatingHandler:
                 logger.removeHandler(h)
                 h.close()
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no group permission bits; POSIX-only behavior")
     def test_managed_mode_rollover_sets_group_writable(self, tmp_path):
         log_path = tmp_path / "managed-rollover.log"
         logger = logging.getLogger("_test_rotating_managed_rollover")
@@ -838,6 +878,12 @@ class TestExternalRotationRecovery:
     Before this fix the open file descriptor stayed pinned to the old
     inode forever, so every subsequent write went to the rotated backup
     instead of the file the operator expects to read.
+
+    The OS-level rename/unlink tests below are POSIX-only (Windows cannot
+    rename/unlink a file held open by a handler — WinError 32).  The
+    ``test_*_inode_mismatch*`` tests exercise the same recovery logic
+    cross-platform via an inode-snapshot mock, so the behavior stays
+    validated on every platform.
     """
 
     def _make_handler(self, log_path: Path) -> aetheros_logging._ManagedRotatingFileHandler:
@@ -859,6 +905,10 @@ class TestExternalRotationRecovery:
         handler.emit(record)
         handler.flush()
 
+    @pytest.mark.skipif(
+        sys.platform == "win32",
+        reason="Windows cannot rename a file held open by a handler (WinError 32); the external-rotation scenario is POSIX-only",
+    )
     def test_recovers_after_external_rename(self, tmp_path):
         """logrotate-style external rename: ``mv gateway.log gateway.log.1``.
 
@@ -887,6 +937,10 @@ class TestExternalRotationRecovery:
         finally:
             handler.close()
 
+    @pytest.mark.skipif(
+        sys.platform == "win32",
+        reason="Windows cannot unlink a file held open by a handler (WinError 32); the external-rotation scenario is POSIX-only",
+    )
     def test_recovers_after_external_unlink(self, tmp_path):
         """``rm gateway.log`` then keep writing — handler recreates the file."""
         log_path = tmp_path / "gateway.log"
@@ -928,6 +982,84 @@ class TestExternalRotationRecovery:
         finally:
             handler.close()
 
+    def test_reopens_when_inode_snapshot_mismatches(self, tmp_path, monkeypatch):
+        """Cross-platform: inode-snapshot mismatch triggers a stream reopen.
+
+        Windows cannot rename/unlink a file held open by a handler, so the
+        OS-level rename/unlink tests are skipped there.  This test simulates
+        the same detection condition (``os.stat`` on ``baseFilename``
+        returning a different dev/ino than the recorded snapshot) without
+        touching the filesystem, keeping the recovery logic validated on
+        every platform.
+        """
+        log_path = tmp_path / "gateway.log"
+        handler = self._make_handler(log_path)
+        try:
+            self._emit(handler, "before")
+            assert log_path.read_text() == "before\n"
+
+            # Record the REAL snapshot, then force a mismatch: the on-disk
+            # path will now report a different ino than we recorded.
+            real_stat = log_path.stat()
+            handler._stat_dev = real_stat.st_dev
+            handler._stat_ino = real_stat.st_ino
+
+            fake_ino = real_stat.st_ino + 1
+            monkeypatch.setattr(os, "stat", _stat_with_ino(fake_ino))
+            monkeypatch.setattr(handler, "_open", _count_reopens(handler))
+
+            handler._reopen_if_externally_rotated()
+
+            assert getattr(handler, "_reopen_count", 0) > 0, "inode mismatch did not trigger a reopen"
+        finally:
+            handler.close()
+
+    def test_no_reopen_when_inode_snapshot_matches(self, tmp_path, monkeypatch):
+        """Cross-platform: matching inode snapshot does NOT reopen the stream."""
+        log_path = tmp_path / "gateway.log"
+        handler = self._make_handler(log_path)
+        try:
+            self._emit(handler, "before")
+            real_stat = log_path.stat()
+            handler._stat_dev = real_stat.st_dev
+            handler._stat_ino = real_stat.st_ino
+            monkeypatch.setattr(handler, "_open", _count_reopens(handler))
+
+            handler._reopen_if_externally_rotated()
+
+            assert getattr(handler, "_reopen_count", 0) == 0, "matching inode should not reopen"
+        finally:
+            handler.close()
+
+    def test_managed_chmod_invoked_cross_platform(self, tmp_path, monkeypatch):
+        """Cross-platform: managed mode invokes ``os.chmod(path, 0o660)``.
+
+        Windows cannot represent group permission bits, so the mode-assertion
+        tests are POSIX-only.  This test asserts the chmod *call* itself,
+        which is the actual managed-mode logic, on every platform.
+        """
+        log_path = tmp_path / "managed-cross.log"
+        logger = logging.getLogger("_test_rotating_managed_cross")
+        formatter = logging.Formatter("%(message)s")
+
+        calls = []
+        monkeypatch.setattr(os, "chmod", lambda p, m: calls.append((str(p), m)))
+        with patch("aetheros_cli.config.is_managed", return_value=True):
+            aetheros_logging._add_rotating_handler(
+                logger, log_path,
+                level=logging.INFO, max_bytes=1024, backup_count=1,
+                formatter=formatter,
+            )
+
+        assert calls, "managed mode did not chmod the log file"
+        assert calls[0][0] == str(log_path)
+        assert calls[0][1] == 0o660
+
+        for h in list(logger.handlers):
+            if isinstance(h, RotatingFileHandler):
+                logger.removeHandler(h)
+                h.close()
+
     def test_normal_rollover_still_works(self, tmp_path):
         """Handler-driven ``doRollover()`` must continue to work normally.
 
@@ -957,6 +1089,10 @@ class TestExternalRotationRecovery:
         finally:
             handler.close()
 
+    @pytest.mark.skipif(
+        sys.platform == "win32",
+        reason="Windows cannot rename a file held open by a handler (WinError 32); the external-rotation scenario is POSIX-only",
+    )
     def test_gateway_log_attached_after_external_rotation_then_re_setup(
         self, aetheros_home,
     ):

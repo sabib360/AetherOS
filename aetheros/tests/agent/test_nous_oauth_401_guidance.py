@@ -25,7 +25,7 @@ def test_nous_provider_is_in_oauth_401_set():
     """
     source = inspect.getsource(conversation_loop.run_conversation)
 
-    # Be flexible about set element ordering — assert all three are listed
+    # Be flexible about set element ordering â€” assert all three are listed
     # near each other in the gating expression.
     assert "\"openai-codex\"" in source
     assert "\"xai-oauth\"" in source
@@ -45,7 +45,7 @@ def test_nous_401_guidance_strings_present():
     source = inspect.getsource(conversation_loop.run_conversation)
 
     # Must tell the user it's an OAuth token problem, NOT an API key problem
-    # (Nous Portal has no API key path — auth_type=oauth_device_code only).
+    # (Nous Portal has no API key path â€” auth_type=oauth_device_code only).
     assert "Nous Portal OAuth token was rejected" in source
 
     # Must give a concrete re-auth command, not a generic "aetheros setup".

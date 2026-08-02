@@ -185,13 +185,13 @@ export default function DevicesPage() {
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
-                      <Button ghost size="icon" onClick={() => { setRenaming(device.id); setRenameValue(device.name); }} title="Rename">
+                      <Button aria-label="Rename" ghost size="icon" onClick={() => { setRenaming(device.id); setRenameValue(device.name); }} title="Rename">
                         <Edit3 className="h-3.5 w-3.5" />
                       </Button>
-                      <Button ghost size="icon" onClick={() => setExpanded(expanded === device.id ? null : device.id)} title="Details">
+                      <Button aria-label="Details" ghost size="icon" onClick={() => setExpanded(expanded === device.id ? null : device.id)} title="Details">
                         {expanded === device.id ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </Button>
-                      <Button ghost destructive size="icon" onClick={() => handleRevoke(device)} title="Revoke">
+                      <Button aria-label="Revoke" ghost destructive size="icon" onClick={() => handleRevoke(device)} title="Revoke">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -250,7 +250,7 @@ export default function DevicesPage() {
           <p>Run the following command on the device you want to register:</p>
           <div className="flex items-center gap-2 p-3 bg-black/20 rounded border border-border/20 font-mono text-xs">
             <span>aetheros remote register --name my-device</span>
-            <Button ghost size="icon" onClick={() => { void navigator.clipboard.writeText("aetheros remote register --name my-device"); showToast("Copied", "success"); }}>
+            <Button aria-label="Copy registration command" ghost size="icon" onClick={() => { void navigator.clipboard.writeText("aetheros remote register --name my-device"); showToast("Copied", "success"); }}>
               <Copy className="h-3 w-3" />
             </Button>
           </div>

@@ -1,4 +1,4 @@
-"""Implementation of the ``hermes bundles`` CLI subcommand.
+"""Implementation of the ``aetheros bundles`` CLI subcommand.
 
 Mirrors the structure of ``aetheros_cli/skills_hub.py`` but for skill
 bundles. Bundles are tiny YAML files that name a set of skills to load

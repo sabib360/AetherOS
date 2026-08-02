@@ -1,4 +1,4 @@
-"""``hermes audit`` subcommand parser.
+"""``aetheros audit`` subcommand parser.
 
 View and manage the security audit log.
 Integrates with aetheros_security.audit AuditLogger.

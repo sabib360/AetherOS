@@ -1,25 +1,25 @@
-"""NousDashboardAuthProvider — Nous Portal OAuth (authorization-code + PKCE).
+"""NousDashboardAuthProvider â€” Nous Portal OAuth (authorization-code + PKCE).
 
 Implements ``nous-account-service/docs/agent-dashboard-oauth-contract.md``
 (PR #180). The plugin auto-loads (bundled, kind=backend) but only registers
-its provider when a client_id is configured — either via ``config.yaml`` or
-via the Portal-injected env var — so loopback / ``--insecure`` operators
+its provider when a client_id is configured â€” either via ``config.yaml`` or
+via the Portal-injected env var â€” so loopback / ``--insecure`` operators
 are unaffected.
 
 Configuration surfaces (env wins over config.yaml when set non-empty):
 
-  ``config.yaml`` — canonical surface::
+  ``config.yaml`` â€” canonical surface::
 
       dashboard:
         oauth:
           client_id: agent:{agent_instance_id}   # required
           portal_url: https://portal.example     # optional
 
-  Environment overrides — used by Fly.io's platform-secret injection so
+  Environment overrides â€” used by Fly.io's platform-secret injection so
   per-deploy values don't need to bake into ``config.yaml``:
 
-      HERMES_DASHBOARD_OAUTH_CLIENT_ID  — shape ``agent:{agent_instance_id}``
-      HERMES_DASHBOARD_PORTAL_URL       — defaults to
+      HERMES_DASHBOARD_OAUTH_CLIENT_ID  â€” shape ``agent:{agent_instance_id}``
+      HERMES_DASHBOARD_PORTAL_URL       â€” defaults to
                                           ``https://portal.aetheros.com``
                                           (production Portal). Override only
                                           for staging (``portal.rewbs.uk``)
@@ -41,17 +41,17 @@ Key contract points encoded here:
     to rotate the access token; ``complete_login`` and ``refresh_session``
     both populate ``Session.refresh_token`` with the (rotating) value the
     middleware persists back to the HttpOnly cookie. On a dead/expired/
-    reuse-detected refresh token Portal returns 400 → ``RefreshExpiredError``
-    → middleware redirects to ``/auth/login``.
+    reuse-detected refresh token Portal returns 400 â†’ ``RefreshExpiredError``
+    â†’ middleware redirects to ``/auth/login``.
   - audience claim is the bare ``client_id`` (no ``hermes-cli:`` prefix).
-  - tolerant ``oauth_contract_version`` check: missing → warn + proceed;
-    present and ``!= 1`` → refuse.
+  - tolerant ``oauth_contract_version`` check: missing â†’ warn + proceed;
+    present and ``!= 1`` â†’ refuse.
 
 The cookie payload returned by ``start_login`` stashes the PKCE
 ``code_verifier`` and the OAuth ``state`` parameter for the
 ``/auth/callback`` handler to retrieve. The auth-route layer is the owner
-of cookie names; this provider just hands back ``{"code_verifier": …,
-"state": …}`` and the route serializes those into the ``aetheros_session_pkce``
+of cookie names; this provider just hands back ``{"code_verifier": â€¦,
+"state": â€¦}`` and the route serializes those into the ``aetheros_session_pkce``
 cookie.
 
 Refresh-token rotation: Portal rotates the refresh token on every
@@ -63,7 +63,7 @@ back to the cookie on every refresh.
 Skip reasons:
   The plugin exposes a module-level ``LAST_SKIP_REASON`` that the gate's
   fail-closed branch reads to surface a useful operator error message
-  ("Set HERMES_DASHBOARD_OAUTH_CLIENT_ID …") instead of the bare "no
+  ("Set HERMES_DASHBOARD_OAUTH_CLIENT_ID â€¦") instead of the bare "no
   providers registered" the gate would otherwise emit.
 """
 
@@ -141,7 +141,7 @@ _TOKEN_ENDPOINT_TIMEOUT_SEC = 10.0
 
 
 def _b64url_no_pad(raw: bytes) -> str:
-    """Base64url-encode without ``=`` padding (RFC 7636 §4)."""
+    """Base64url-encode without ``=`` padding (RFC 7636 Â§4)."""
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
@@ -235,7 +235,7 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
             raise ProviderError(f"Portal token endpoint unreachable: {exc}") from exc
 
         # The dashboard auth-code grant now issues a rotating refresh token
-        # (24h session, reuse-detected) — Portal NAS PR #293. A 400 here means
+        # (24h session, reuse-detected) â€” Portal NAS PR #293. A 400 here means
         # the code/PKCE/redirect_uri failed, surfaced as InvalidCodeError.
         return self._token_response_to_session(
             response, bad_request_exc=InvalidCodeError
@@ -246,22 +246,22 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
 
         Posts ``grant_type=refresh_token`` to Portal's token endpoint. The
         refresh token is sent in the ``X-Refresh-Token`` header (not the body)
-        so it never lands in Portal's request-body access logs — mirroring the
+        so it never lands in Portal's request-body access logs â€” mirroring the
         device-flow CLI convention; Portal reconciles header vs. body and
         rejects conflicts.
 
         Portal rotates the refresh token on every successful refresh, so the
         returned ``Session.refresh_token`` is a NEW value the caller MUST
         persist (replacing the old cookie). Failing to persist it means the
-        next refresh replays a rotated token and — outside Portal's 60s grace
-        — trips reuse-detection and revokes the whole session.
+        next refresh replays a rotated token and â€” outside Portal's 60s grace
+        â€” trips reuse-detection and revokes the whole session.
 
         Raises ``RefreshExpiredError`` on a 400 (expired / revoked / reuse-
         detected), so the middleware clears cookies and forces re-login.
         Raises ``ProviderError`` if Portal is unreachable.
         """
         if not refresh_token:
-            # No RT to present — treat as a dead session so middleware
+            # No RT to present â€” treat as a dead session so middleware
             # forces a clean re-login rather than emitting a malformed POST.
             raise RefreshExpiredError("no refresh token present in session")
 
@@ -272,13 +272,13 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
                 # ``x-nous-refresh-token`` header. Portal's token endpoint
                 # requires ``refresh_token`` in the body (its request schema
                 # rejects a header-only request as ``invalid_request``), and
-                # additionally reconciles the header against the body — sending
+                # additionally reconciles the header against the body â€” sending
                 # both lets Portal keep the value out of body-access-logs while
                 # still satisfying the schema. The header name must match
                 # Portal's ``REFRESH_TOKEN_HEADER`` exactly (``x-nous-refresh-
                 # token``); any other name is silently ignored. (Verified
-                # against the NAS #293 preview deploy: header-only → 400
-                # invalid_request; body → accepted.)
+                # against the NAS #293 preview deploy: header-only â†’ 400
+                # invalid_request; body â†’ accepted.)
                 data={
                     "grant_type": "refresh_token",
                     "client_id": self._client_id,
@@ -311,8 +311,8 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
 
         Shared by ``complete_login`` (auth-code grant) and ``refresh_session``
         (refresh grant). ``bad_request_exc`` is the exception type raised on a
-        400 — ``InvalidCodeError`` for the auth-code path, ``RefreshExpiredError``
-        for the refresh path — so the middleware's distinct handling
+        400 â€” ``InvalidCodeError`` for the auth-code path, ``RefreshExpiredError``
+        for the refresh path â€” so the middleware's distinct handling
         (400-on-callback vs. force-relogin) is preserved.
         """
         if response.status_code == 400:
@@ -355,14 +355,14 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
         try:
             claims = self._verify_jwt(access_token)
         except InvalidCodeError:
-            # Expired/invalid token — middleware contract is None, not raise.
+            # Expired/invalid token â€” middleware contract is None, not raise.
             return None
         except ProviderError:
             # JWKS unreachable, etc. Bubble up so middleware emits 503.
             raise
         # verify_session validates the AT in isolation and has no access to the
         # refresh token (it lives in a separate cookie the middleware reads);
-        # pass "" here — the RT-driven rotation path is middleware's job.
+        # pass "" here â€” the RT-driven rotation path is middleware's job.
         return self._session_from_claims(access_token, "", claims)
 
     def revoke_session(self, *, refresh_token: str) -> None:
@@ -387,8 +387,8 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
         The Portal-side check (``agent-redirect-uri.ts``) is authoritative;
         this is a fast-fail for the common operator-error case. We allow any
         ``http://`` host (not just localhost) so self-hosted dashboards reached
-        over plain HTTP — LAN IPs, internal hostnames, reverse proxies that
-        terminate TLS upstream — are not rejected here; Portal makes the final
+        over plain HTTP â€” LAN IPs, internal hostnames, reverse proxies that
+        terminate TLS upstream â€” are not rejected here; Portal makes the final
         call on which redirect_uris are permitted.
         """
         parsed = urllib.parse.urlparse(redirect_uri)
@@ -424,7 +424,7 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
         return self._jwks_client
 
     def _verify_jwt(self, access_token: str) -> Dict[str, Any]:
-        # Lazy import — keeps startup fast for operators who never trigger
+        # Lazy import â€” keeps startup fast for operators who never trigger
         # the gated path.
         import jwt
 
@@ -457,7 +457,7 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
             # between HERMES_DASHBOARD_PORTAL_URL / HERMES_DASHBOARD_OAUTH_CLIENT_ID
             # and what Portal is actually emitting. Decoding without verification
             # is safe here: we've already failed to verify, and we never trust
-            # these values — they're surfaced for diagnostics only.
+            # these values â€” they're surfaced for diagnostics only.
             details = ""
             try:
                 unverified = jwt.decode(
@@ -484,7 +484,7 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
         """Contract C9: cross-check agent_instance_id against our config."""
         token_instance_id = claims.get("agent_instance_id")
         if token_instance_id is None:
-            # Tolerated — the claim is documented as "should" not "must".
+            # Tolerated â€” the claim is documented as "should" not "must".
             # Our audience check on the bare client_id already binds the
             # token to this instance; agent_instance_id is defense-in-depth.
             return
@@ -495,7 +495,7 @@ class NousDashboardAuthProvider(DashboardAuthProvider):
             )
 
     def _check_contract_version(self, claims: Dict[str, Any]) -> None:
-        """Contract C11 — tolerant treatment per OQ-C2."""
+        """Contract C11 â€” tolerant treatment per OQ-C2."""
         contract_version = claims.get("oauth_contract_version")
         if contract_version is None:
             logger.warning(
@@ -543,7 +543,7 @@ def _load_config_oauth_section() -> dict:
     exists and is a dict; otherwise an empty dict.
 
     Robust to (a) load_config() raising (malformed YAML, IO error,
-    config.yaml absent — common in fresh installs), (b) the
+    config.yaml absent â€” common in fresh installs), (b) the
     ``dashboard`` key being absent or non-dict, and (c) the ``oauth``
     sub-key being present but not a dict (user typo). Each shape falls
     through to ``{}`` so register() can rely on `.get(...)` access.
@@ -552,7 +552,7 @@ def _load_config_oauth_section() -> dict:
         from aetheros_cli.config import cfg_get, load_config
 
         cfg = load_config()
-    except Exception as exc:  # noqa: BLE001 — broad catch is intentional
+    except Exception as exc:  # noqa: BLE001 â€” broad catch is intentional
         logger.debug(
             "dashboard-auth-nous: load_config() raised %s; "
             "falling back to env-only configuration",
@@ -568,11 +568,11 @@ def _resolve_client_id() -> str:
 
     Order:
       1. ``HERMES_DASHBOARD_OAUTH_CLIENT_ID`` env var (when non-empty
-         after strip — empty values are treated as unset so a
+         after strip â€” empty values are treated as unset so a
          provisioned-but-not-populated Fly secret can't shadow a valid
          config.yaml entry).
       2. ``dashboard.oauth.client_id`` in ``config.yaml``.
-      3. Empty string — signals "no client_id configured" to the caller.
+      3. Empty string â€” signals "no client_id configured" to the caller.
     """
     env = os.environ.get("HERMES_DASHBOARD_OAUTH_CLIENT_ID", "").strip()
     if env:
@@ -599,17 +599,17 @@ def _resolve_portal_url() -> str:
 
 
 def register(ctx) -> None:
-    """Plugin entry — called by the plugin loader at startup.
+    """Plugin entry â€” called by the plugin loader at startup.
 
     Registers ``NousDashboardAuthProvider`` only when a client_id is
     configured (either via ``HERMES_DASHBOARD_OAUTH_CLIENT_ID`` env var
     or via ``dashboard.oauth.client_id`` in ``config.yaml``). The env
-    var wins when set non-empty — Fly.io's platform-secret injection
+    var wins when set non-empty â€” Fly.io's platform-secret injection
     pushes the per-deploy value through this path.
 
     When skipping, writes a short human-readable reason to the module-
     level :data:`LAST_SKIP_REASON` so the dashboard's fail-closed branch
-    can surface "Set HERMES_DASHBOARD_OAUTH_CLIENT_ID …" instead of the
+    can surface "Set HERMES_DASHBOARD_OAUTH_CLIENT_ID â€¦" instead of the
     bare "no providers registered" the gate would otherwise emit. The
     reason mentions BOTH configuration surfaces so operators don't
     guess wrong about which one to populate.
@@ -632,7 +632,7 @@ def register(ctx) -> None:
             "dashboard.oauth.client_id in config.yaml is empty). The "
             "Nous Portal provisions this env var (shape "
             "'agent:{instance_id}') when it deploys a Aetheros "
-            "instance — set it to your provisioned client id (either "
+            "instance â€” set it to your provisioned client id (either "
             "as an env var or under dashboard.oauth.client_id in "
             "config.yaml), or pass --insecure to skip the OAuth gate "
             "entirely."

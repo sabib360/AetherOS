@@ -55,6 +55,12 @@ class Colors:
     WARN = "\033[38;2;255;193;100m"
     INFO = "\033[38;2;139;148;158m"
 
+    # Legacy aliases — callers that predate the semantic palette.
+    RED = ERROR
+    GREEN = SUCCESS
+    YELLOW = WARN
+    MAGENTA = PURPLE
+
     # Backgrounds
     BG_DARK = "\033[48;2;13;17;23m"
     BG_MID = "\033[48;2;22;27;34m"

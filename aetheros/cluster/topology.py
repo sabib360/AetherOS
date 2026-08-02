@@ -169,6 +169,7 @@ class ClusterTopology:
         with self._lock:
             key = self._link_key(link.source, link.target)
             self._links[key] = link
+            self._update_topology_type()
 
     def remove_link(self, source: str, target: str) -> bool:
         """Remove a link between two nodes."""

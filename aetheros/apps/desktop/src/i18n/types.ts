@@ -84,6 +84,7 @@ export interface Translations {
       repairInstall: string
       useLocalGateway: string
       openLogs: string
+      retryHint: string
       repairHint: string
       remoteSignInHint: string
       hideRecentLogs: string
@@ -458,7 +459,7 @@ export interface Translations {
       noProviderOptions: string
       noProviders: string
       ready: string
-      nousIncluded: string
+      
       noApiKeyRequired: string
       postSetupHint: (step: string) => string
       postSetupRun: string
@@ -573,7 +574,7 @@ export interface Translations {
     noSessions: string
     gatewayRunning: string
     gatewayStopped: string
-    hermesActiveSessions: (version: string, count: number) => string
+    aetherosActiveSessions: (version: string, count: number) => string
     restartMessaging: string
     updateAetheros: string
     actionRunning: string
@@ -1034,7 +1035,6 @@ export interface Translations {
     chooseLater: string
     recommended: string
     connected: string
-    featuredPitch: string
     openRouterPitch: string
     apiKeyOptions: Record<string, { short: string; description: string }>
     backToSignIn: string

@@ -23,7 +23,7 @@ def managed_nous_tools_enabled(*, force_fresh: bool = False) -> bool:
     this coarse gate only answers "is any managed tool usable at all".
 
     Tool Gateway availability fails closed on unknown/error entitlement.  We
-    intentionally catch all exceptions and return False — never block startup.
+    intentionally catch all exceptions and return False â€” never block startup.
     ``force_fresh=True`` is for interactive configuration flows that should
     reflect a just-purchased subscription, credits, or pool grant immediately.
     """

@@ -188,14 +188,14 @@ class WorkflowMarketplace:
             },
         }
         if output_path:
-            with open(output_path, "w") as f:
+            with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(export_data, f, indent=2)
             return output_path
         return json.dumps(export_data, indent=2)
 
     def import_workflow(self, source: str) -> Optional[str]:
         if os.path.isfile(source):
-            with open(source) as f:
+            with open(source, encoding="utf-8") as f:
                 data = json.load(f)
         else:
             data = json.loads(source)
