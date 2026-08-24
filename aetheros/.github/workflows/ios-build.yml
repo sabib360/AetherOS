@@ -1,0 +1,108 @@
+name: iOS Build & Test
+
+# Master Prompt 31 — iOS companion app. Master Prompt 33 corrections:
+# - xcodebuild failures propagate through xcbeautify (set -o pipefail) so a
+#   green run PROVES xcodebuild exited 0.
+# - Simulator destination is resolved from actually-available devices instead
+#   of a hardcoded device name.
+# - Raw xcodebuild logs are uploaded as test-count evidence.
+# - The unsigned simulator .app build product is zipped + SHA-256 hashed and
+#   uploaded as an UNSIGNED CI BUILD record. This is NOT production App Store
+#   signing — real archives need Apple Team ID + provisioning
+#   (see docs/AETHEROS_IOS_RELEASE.md).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/ios/**'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/ios/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd apps/ios
+          xcodegen generate
+
+      - name: Resolve an available iPhone simulator
+        run: |
+          JSON=$(xcrun simctl list devices available --json)
+          SIM=$(echo "$JSON" | jq -c '[.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone")))] | sort_by(.name) | first')
+          echo "$SIM"
+          UDID=$(echo "$SIM" | jq -r '.udid')
+          NAME=$(echo "$SIM" | jq -r '.name')
+          if [ -z "$UDID" ] || [ "$UDID" = "null" ]; then
+            echo "::error::No available iPhone simulator found"
+            exit 1
+          fi
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          echo "Resolved simulator: $NAME ($UDID)"
+
+      - name: Build (unsigned CI build)
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project AetherOS.xcodeproj \
+            -scheme AetherOS \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath build/DerivedData \
+            build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/xcodebuild-build.log | xcbeautify
+
+      # ALL XCTest targets. A green step means xcodebuild test exited 0.
+      - name: XCTest suite
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project AetherOS.xcodeproj \
+            -scheme AetherOS \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath build/DerivedData \
+            test CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/xcodebuild-test.log | xcbeautify
+
+      - name: Verify bundle identity + package UNSIGNED CI build product
+        working-directory: apps/ios
+        run: |
+          APP=$(find build/DerivedData/Build/Products -maxdepth 3 -type d -name '*.app' ! -path '*Tests*' | head -1)
+          if [ -z "$APP" ]; then
+            echo "::error::.app build product not found"
+            exit 1
+          fi
+          echo "== Bundle identity (recorded as evidence)"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | tee bundle-identity.txt
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | tee -a bundle-identity.txt
+          STAGE="$GITHUB_WORKSPACE/ios-unsigned-ci-build"
+          mkdir -p "$STAGE"
+          cp bundle-identity.txt "$STAGE/"
+          (cd "$(dirname "$APP")" && zip -qry "$STAGE/AetherOS-ios-simulator-unsigned.zip" "$(basename "$APP")")
+          cd "$STAGE"
+          shasum -a 256 *.zip | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-unsigned-ci-build
+          path: ios-unsigned-ci-build/
+          if-no-files-found: error
+
+      # Raw logs carry the authoritative "Executed N tests" lines.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ios-xcodebuild-logs-and-project-record
+          path: |
+            apps/ios/build/xcodebuild-*.log
+            apps/ios/AetherOS.xcodeproj/project.pbxproj
+          if-no-files-found: error
