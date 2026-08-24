@@ -5,18 +5,25 @@ import Foundation
 /// within a session reuses one key; keys are per-process on purpose — after
 /// relaunch, a user retry is a NEW intent.
 public struct IdempotencyKeyFactory {
-    private var seen: [String: String] = [:]
+    /// Boxed so `key(for:)` can memoize without mutating the struct —
+    /// APIClient.request() is intentionally non-mutating (pure request
+    /// building), and value copies share one session-wide key space.
+    private final class Storage {
+        var seen: [String: String] = [:]
+    }
+
+    private let storage = Storage()
     private let uuid: () -> String
 
     public init(uuid: @escaping () -> String = { UUID().uuidString }) {
         self.uuid = uuid
     }
 
-    public mutating func key(for method: String, path: String) -> String {
+    public func key(for method: String, path: String) -> String {
         let slot = "\(method) \(path)"
-        if let existing = seen[slot] { return existing }
+        if let existing = storage.seen[slot] { return existing }
         let fresh = uuid()
-        seen[slot] = fresh
+        storage.seen[slot] = fresh
         return fresh
     }
 }

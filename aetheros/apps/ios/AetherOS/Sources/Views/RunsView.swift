@@ -123,7 +123,7 @@ struct ConfirmationCard: View {
             if let summary = request.summary {
                 Text(summary).font(.subheadline)
             }
-            Grid(alignment: .leading, rowSpacing: 4, columnSpacing: 8) {
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
                 if let risk = request.risk {
                     GridRow {
                         Text("Risk").font(.caption.bold()).gridColumnAlignment(.leading)
