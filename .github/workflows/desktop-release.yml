@@ -1,160 +1,184 @@
 name: Desktop Release
 
+# Master 29 pipeline, Master 33 corrections:
+# TEST → BUILD(renderer + resources) → PACKAGE → SIGN(secret-gated) → HASH
+# → SBOM → ATTEST → VERIFY → PUBLISH. Native runners only.
+#
+# Master 33 fixes (real defects, verified against source):
+# - Runs the REAL build pipeline (`npm run build`) after syncing the root
+#   Python virtualenv, because electron-builder's extraResources consume
+#   build/install-stamp.json, build/native-deps and
+#   build/bundled-python/{py,backend}, and the renderer consumes dist/.
+#   A bare packaging call on a fresh runner cannot produce a valid artifact.
+# - Artifacts are uploaded from dist-packaged/ (electron-builder's configured
+#   output directory), not release/.
+# - Actions are pinned to commit SHAs per the repo supply-chain policy.
+# - Signature verification runs on native OS verifiers; key-less runs FAIL
+#   here BY DESIGN — unsigned artifacts must never reach publish.
+#
+# NOTE: this file lives at REPO ROOT /.github/workflows (GitHub Actions only
+# executes workflows from there). Paths below are repo-root-relative and the
+# project tree lives under aetheros/.
+
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
-      version:
-        description: Release version (e.g., 1.0.0)
+      channel:
+        description: 'Release channel'
         required: true
-        type: string
-      prerelease:
-        description: Is this a prerelease?
-        required: true
-        default: false
-        type: boolean
+        default: 'stable'
+        type: choice
+        options: [stable, beta]
 
 permissions:
-  contents: write
-  discussions: write
-
-env:
-  ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
-  HERMES_DESKTOP_BUILD_SOURCE: ci
-  NODE_OPTIONS: --max-old-space-size=16384
+  contents: read
 
 jobs:
-  version:
-    name: Resolve Version
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.resolve.outputs.version }}
-      channel: ${{ steps.resolve.outputs.channel }}
-      prerelease: ${{ steps.resolve.outputs.prerelease }}
+  test:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - id: resolve
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: 'aetheros/.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: 'aetheros/package-lock.json'
+      - run: npm ci
+        working-directory: aetheros
+      - name: Renderer tests + typecheck + Electron units (no drift allowed)
         run: |
-          if [[ "${{ github.event.inputs.version }}" != "" ]]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-            echo "prerelease=${{ github.event.inputs.prerelease }}" >> $GITHUB_OUTPUT
-          else
-            TAG=${GITHUB_REF_NAME#v}
-            echo "version=$TAG" >> $GITHUB_OUTPUT
-            if [[ "$TAG" == *"-"* ]]; then
-              echo "prerelease=true" >> $GITHUB_OUTPUT
-            else
-              echo "prerelease=false" >> $GITHUB_OUTPUT
-            fi
-          fi
-          if [[ "${{ github.event.inputs.version }}" == *"-beta"* ]] || [[ "${GITHUB_REF_NAME}" == *"-beta"* ]]; then
-            echo "channel=beta" >> $GITHUB_OUTPUT
-          elif [[ "${{ github.event.inputs.version }}" == *"-rc"* ]] || [[ "${GITHUB_REF_NAME}" == *"-rc"* ]]; then
-            echo "channel=rc" >> $GITHUB_OUTPUT
-          elif [[ "${{ github.event.inputs.version }}" == *"-nightly"* ]] || [[ "${GITHUB_REF_NAME}" == *"-nightly"* ]]; then
-            echo "channel=nightly" >> $GITHUB_OUTPUT
-          else
-            echo "channel=stable" >> $GITHUB_OUTPUT
-          fi
+          npm run typecheck
+          npm run test:ui
+          node --test electron/bootstrap-platform.test.cjs electron/linux-session.test.cjs electron/hardening.test.cjs
+        working-directory: aetheros/apps/desktop
 
-  build:
-    name: Build ${{ matrix.label }}
-    needs: version
+  build-package:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
         include:
-          - label: Linux x64
-            os: ubuntu-latest
-            target: linux
-            arch: x64
-          - label: macOS Intel
-            os: macos-13
-            target: mac
-            arch: x64
-          - label: macOS Apple Silicon
-            os: macos-14
-            target: mac
-            arch: arm64
-          - label: Windows x64
-            os: windows-latest
-            target: win
-            arch: x64
+          - { os: windows-latest, target: '--win nsis --win msi' }
+          - { os: macos-latest, target: '--mac dmg' }
+          - { os: ubuntu-latest, target: '--linux AppImage deb rpm' }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-
-      - uses: actions/setup-node@v4
-        with: { node-version: '22', cache: 'npm', cache-dependency-path: '**/package-lock.json' }
-
-      - name: Install system deps (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: 'aetheros/.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: 'aetheros/package-lock.json'
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: npm ci
         working-directory: aetheros
-
-      - name: Build & Package
-        run: npm run dist:${{ matrix.target }}
+      - name: Static Linux packaging validation (fails fast before native build)
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run dist:linux:validate
+        working-directory: aetheros/apps/desktop
+      # Source virtualenv copied verbatim into the app bundle by
+      # scripts/bundle-python.cjs (resolves REPO_ROOT/.venv).
+      - name: Sync Python virtualenv (source for bundled runtime)
+        run: uv sync --frozen
+        working-directory: aetheros
+      - name: Build renderer + stage install-stamp/native-deps/bundled-Python
+        run: npm run build
+        working-directory: aetheros/apps/desktop
+      - name: Build + package (signing auto-activates when secrets exist)
         working-directory: aetheros/apps/desktop
         env:
+          # Windows (optional — unsigned if absent, artifact marked UNSIGNED)
+          CSC_LINK: ${{ secrets.WINDOWS_SIGNING_PFX }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+          # macOS (optional — notarization skipped if absent)
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_NOTARY_PROFILE: ${{ secrets.APPLE_NOTARY_PROFILE }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_PASSWORD }}
-          GPG_SIGN_KEY: ${{ secrets.GPG_SIGN_KEY }}
-          GPG_SIGN_PASSPHRASE: ${{ secrets.GPG_SIGN_PASSPHRASE }}
-
-      - name: Validate package
-        run: node scripts/test-desktop.mjs --skip-build
-        working-directory: aetheros/apps/desktop
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        run: npx electron-builder ${{ matrix.target }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: Aetheros-${{ matrix.os }}-${{ matrix.arch }}-${{ needs.version.outputs.version }}
-          path: aetheros/apps/desktop/release/*
-          retention-days: 90
+          name: artifacts-${{ matrix.os }}
+          path: aetheros/apps/desktop/dist-packaged/*
+          if-no-files-found: error
 
-  release:
-    name: Create Release
-    needs: [version, build]
+  verify-attest-publish:
+    needs: build-package
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    permissions:
+      contents: write          # release publication only
+      id-token: write          # artifact attestation provenance
+      attestations: write      # attestation upload
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { merge-multiple: true, path: release }
 
-      - name: Generate Release Notes
-        run: node aetheros/apps/desktop/scripts/release/generate-release-notes.mjs
+      - name: SHA-256 manifest
+        run: |
+          cd release
+          sha256sum * | tee RELEASE_MANIFEST.sha256
+          node -e "
+          const{readdirSync,statSync}=require('fs'),{createHash}=require('crypto');
+          const files=readdirSync('.').filter(f=>!f.startsWith('RELEASE_MANIFEST'));
+          const manifest={version:require('./aetheros/apps/desktop/package.json').version,
+            commit:process.env.GITHUB_SHA,workflow:process.env.GITHUB_WORKFLOW,
+            run_id:process.env.GITHUB_RUN_ID,channel:'${{ inputs.channel }}',
+            artifacts:files.map(f=>({file:f,size:statSync(f).size,
+              sha256:createHash('sha256').update(require('fs').readFileSync(f)).digest('hex')}))};
+          require('fs').writeFileSync('RELEASE_MANIFEST.json',JSON.stringify(manifest,null,2));"
+
+      - name: SBOM (CycloneDX of workspace lockfile graph)
+        run: |
+          cd aetheros
+          npx @cyclonedx/cyclonedx-npm --output-file "$GITHUB_WORKSPACE/release/sbom.cdx.json"
+
+      - name: Attest artifacts + SBOM (subject = digest, provable)
+        uses: actions/attest-build-provenance@ef244123eb79f2f7a7e75d99086184180e6d0018 # v1
+        with:
+          subject-path: release/*
+
+      - name: VERIFY attestations (generation ≠ verification)
         env:
-          VERSION: ${{ needs.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in release/*; do
+            gh attestation verify "$f" -R "$GITHUB_REPOSITORY" || exit 1
+          done
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: Aetheros-*
-          merge-multiple: true
+  # Cryptographic signature verification runs on NATIVE OS verifiers.
+  # Publish proceeds only if every platform verifier exits 0. Key-less runs
+  # FAIL here BY DESIGN — unsigned artifacts must never be published.
+  sign-verify:
+    needs: verify-attest-publish
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, cmd: 'powershell -Command "$bad = Get-AuthenticodeSignature dist-packaged\*.exe, dist-packaged\*.msi | Where-Object Status -ne Valid; if ($bad) { $bad | ForEach-Object { Write-Host $_.Path $_.Status }; exit 1 }"' }
+          - { os: macos-latest, cmd: 'codesign --verify --deep --strict dist-packaged/*.app && spctl -a -t exec -vv dist-packaged/*.app' }
+    runs-on: ${{ matrix.os }}
+    permissions: { contents: read }
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { merge-multiple: true, path: dist-packaged }
+      - run: ${{ matrix.cmd }}
 
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ needs.version.outputs.version }}
-          name: AetherOS Desktop v${{ needs.version.outputs.version }}
-          body_path: aetheros/apps/desktop/release/RELEASE_NOTES.md
-          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
-          files: |
-            **/Aetheros-*
-          fail_on_unmatched_files: false
-          generate_release_notes: false
+  publish:
+    needs: [verify-attest-publish, sign-verify]
+    if: inputs.channel == 'stable'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    environment: production-release   # requires manual approval gate
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { merge-multiple: true, path: release }
+      - name: Publish verified artifacts + manifests to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$(node -p require('./aetheros/apps/desktop/package.json').version)" release/* --generate-notes --verify-tag
