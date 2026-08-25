@@ -68,12 +68,17 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: List available simulators
+        run: xcrun simctl list devices available
+
       - name: Build iOS app (unsigned, simulator)
         run: |
+          DEST=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone"))) | "platform=iOS Simulator,name=\(.name),OS=\(.runtime.version)"' | head -1)
+          echo "Using destination: $DEST"
           xcodebuild \
             -project AetherOS.xcodeproj \
             -scheme AetherOS \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest' \
+            -destination "$DEST" \
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -81,10 +86,12 @@ jobs:
 
       - name: Run iOS unit tests (XCTest)
         run: |
+          DEST=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone"))) | "platform=iOS Simulator,name=\(.name),OS=\(.runtime.version)"' | head -1)
+          echo "Using destination: $DEST"
           xcodebuild \
             -project AetherOS.xcodeproj \
             -scheme AetherOS \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest' \
+            -destination "$DEST" \
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
