@@ -73,7 +73,7 @@ jobs:
 
       - name: Build iOS app (unsigned, simulator)
         run: |
-          DEST=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone"))) | "platform=iOS Simulator,name=\(.name),OS=\(.runtime.version)"' | head -1)
+          DEST=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone"))) | "platform=iOS Simulator,name=\(.name),id=\(.udid)"' | head -1)
           echo "Using destination: $DEST"
           xcodebuild \
             -project AetherOS.xcodeproj \
@@ -86,7 +86,7 @@ jobs:
 
       - name: Run iOS unit tests (XCTest)
         run: |
-          DEST=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone"))) | "platform=iOS Simulator,name=\(.name),OS=\(.runtime.version)"' | head -1)
+          DEST=$(xcrun simctl list devices available --json | jq -r '.devices | to_entries[].value[] | select(.isAvailable == true and (.name | startswith("iPhone"))) | "platform=iOS Simulator,name=\(.name),id=\(.udid)"' | head -1)
           echo "Using destination: $DEST"
           xcodebuild \
             -project AetherOS.xcodeproj \
