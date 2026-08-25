@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: aetheros
+        working-directory: aetheros/apps/desktop
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -42,7 +42,6 @@ jobs:
 
       - name: Validate Linux packaging
         run: npm run dist:linux:validate
-        working-directory: aetheros/apps/desktop
 
   # Linux native build on ubuntu-latest
   build-linux:
@@ -56,7 +55,7 @@ jobs:
       attestations: write
     defaults:
       run:
-        working-directory: aetheros
+        working-directory: aetheros/apps/desktop
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -76,35 +75,33 @@ jobs:
             libxcomposite-dev libxdamage-dev libxrandr-dev libgbm-dev \
             libasound2-dev libpango1.0-dev libcups2-dev libxshmfence-dev \
             libxfixes-dev rpm fakeroot dpkg
+        working-directory: aetheros
 
       - name: Install npm dependencies
         run: npm ci
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
-        working-directory: aetheros/apps/desktop
 
       - name: Run Electron tests
         run: npm run test:desktop:platforms
-        working-directory: aetheros/apps/desktop
 
       - name: Build Linux packages (AppImage, deb, rpm)
         run: npm run dist:linux
-        working-directory: aetheros/apps/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=16384
 
       - name: Verify artifacts exist
         run: |
-          ls -la apps/desktop/dist-packaged/
-          test -f apps/desktop/dist-packaged/AetherOS-*-linux-x64.AppImage || exit 1
-          test -f apps/desktop/dist-packaged/AetherOS-*-linux-x64.deb || exit 1
-          test -f apps/desktop/dist-packaged/AetherOS-*-linux-x64.rpm || exit 1
+          ls -la dist-packaged/
+          test -f dist-packaged/AetherOS-*-linux-x64.AppImage || exit 1
+          test -f dist-packaged/AetherOS-*-linux-x64.deb || exit 1
+          test -f dist-packaged/AetherOS-*-linux-x64.rpm || exit 1
 
       - name: Validate artifact metadata
         run: |
           # AppImage
-          APPIMAGE=$(ls apps/desktop/dist-packaged/AetherOS-*-linux-x64.AppImage)
+          APPIMAGE=$(ls dist-packaged/AetherOS-*-linux-x64.AppImage)
           echo "AppImage: $APPIMAGE"
           file "$APPIMAGE"
           # Verify executable
@@ -112,24 +109,24 @@ jobs:
           "$APPIMAGE" --version 2>&1 || true
 
           # deb
-          DEB=$(ls apps/desktop/dist-packaged/AetherOS-*-linux-x64.deb)
+          DEB=$(ls dist-packaged/AetherOS-*-linux-x64.deb)
           echo "deb: $DEB"
           dpkg-deb --info "$DEB"
 
           # rpm
-          RPM=$(ls apps/desktop/dist-packaged/AetherOS-*-linux-x64.rpm)
+          RPM=$(ls dist-packaged/AetherOS-*-linux-x64.rpm)
           echo "rpm: $RPM"
           rpm -qip "$RPM" 2>/dev/null || rpm -qip --nosignature "$RPM"
 
       - name: Calculate SHA-256
         run: |
-          sha256sum apps/desktop/dist-packaged/AetherOS-*-linux-x64.* > linux-artifacts.sha256
+          sha256sum dist-packaged/AetherOS-*-linux-x64.* > linux-artifacts.sha256
           cat linux-artifacts.sha256
 
       - name: Generate SBOM
         uses: anchore/sbom-action@v0
         with:
-          path: apps/desktop/dist-packaged/
+          path: dist-packaged/
           format: spdx-json
           output-file: linux-sbom.spdx.json
 
@@ -138,9 +135,9 @@ jobs:
         with:
           name: aetheros-linux-artifacts
           path: |
-            apps/desktop/dist-packaged/AetherOS-*-linux-x64.AppImage
-            apps/desktop/dist-packaged/AetherOS-*-linux-x64.deb
-            apps/desktop/dist-packaged/AetherOS-*-linux-x64.rpm
+            dist-packaged/AetherOS-*-linux-x64.AppImage
+            dist-packaged/AetherOS-*-linux-x64.deb
+            dist-packaged/AetherOS-*-linux-x64.rpm
             linux-artifacts.sha256
             linux-sbom.spdx.json
           retention-days: 30
@@ -154,9 +151,9 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
-            apps/desktop/dist-packaged/AetherOS-*-linux-x64.AppImage
-            apps/desktop/dist-packaged/AetherOS-*-linux-x64.deb
-            apps/desktop/dist-packaged/AetherOS-*-linux-x64.rpm
+            dist-packaged/AetherOS-*-linux-x64.AppImage
+            dist-packaged/AetherOS-*-linux-x64.deb
+            dist-packaged/AetherOS-*-linux-x64.rpm
             linux-artifacts.sha256
             linux-sbom.spdx.json
 
@@ -169,7 +166,7 @@ jobs:
       contents: write
     defaults:
       run:
-        working-directory: aetheros
+        working-directory: aetheros/apps/desktop
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -186,26 +183,23 @@ jobs:
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
-        working-directory: aetheros/apps/desktop
 
       - name: Run Electron tests
         run: npm run test:desktop:platforms
-        working-directory: aetheros/apps/desktop
 
       - name: Build Windows packages
         run: npm run dist:win
-        working-directory: aetheros/apps/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=16384
 
       - name: Verify artifacts exist
         run: |
-          ls apps/desktop/dist-packaged/
-          test -f apps/desktop/dist-packaged/AetherOS-*-win-x64.exe || exit 1
+          ls dist-packaged/
+          test -f dist-packaged/AetherOS-*-win-x64.exe || exit 1
 
       - name: Calculate SHA-256
         run: |
-          sha256sum apps/desktop/dist-packaged/AetherOS-*-win-x64.* > windows-artifacts.sha256
+          sha256sum dist-packaged/AetherOS-*-win-x64.* > windows-artifacts.sha256
           cat windows-artifacts.sha256
 
       - name: Upload Windows artifacts
@@ -213,9 +207,9 @@ jobs:
         with:
           name: aetheros-windows-artifacts
           path: |
-            apps/desktop/dist-packaged/AetherOS-*-win-x64.exe
-            apps/desktop/dist-packaged/AetherOS-*-win-x64.msi
-            apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe
+            dist-packaged/AetherOS-*-win-x64.exe
+            dist-packaged/AetherOS-*-win-x64.msi
+            dist-packaged/AetherOS-*-win-x64-portable.exe
             windows-artifacts.sha256
           retention-days: 30
 
@@ -228,9 +222,9 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
-            apps/desktop/dist-packaged/AetherOS-*-win-x64.exe
-            apps/desktop/dist-packaged/AetherOS-*-win-x64.msi
-            apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe
+            dist-packaged/AetherOS-*-win-x64.exe
+            dist-packaged/AetherOS-*-win-x64.msi
+            dist-packaged/AetherOS-*-win-x64-portable.exe
             windows-artifacts.sha256
 
   # macOS build
@@ -242,7 +236,7 @@ jobs:
       contents: write
     defaults:
       run:
-        working-directory: aetheros
+        working-directory: aetheros/apps/desktop
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -259,27 +253,24 @@ jobs:
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
-        working-directory: aetheros/apps/desktop
 
       - name: Run Electron tests
         run: npm run test:desktop:platforms
-        working-directory: aetheros/apps/desktop
 
       - name: Build macOS packages
         run: npm run dist:mac
-        working-directory: aetheros/apps/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=16384
           CODE_SIGNING_ALLOWED: 'NO'
 
       - name: Verify artifacts exist
         run: |
-          ls apps/desktop/dist-packaged/
-          test -f apps/desktop/dist-packaged/AetherOS-*-macOS-*.dmg || exit 1
+          ls dist-packaged/
+          test -f dist-packaged/AetherOS-*-macOS-*.dmg || exit 1
 
       - name: Calculate SHA-256
         run: |
-          sha256sum apps/desktop/dist-packaged/AetherOS-*-macOS-* > macos-artifacts.sha256
+          sha256sum dist-packaged/AetherOS-*-macOS-* > macos-artifacts.sha256
           cat macos-artifacts.sha256
 
       - name: Upload macOS artifacts
@@ -287,9 +278,9 @@ jobs:
         with:
           name: aetheros-macos-artifacts
           path: |
-            apps/desktop/dist-packaged/AetherOS-*-macOS-*.dmg
-            apps/desktop/dist-packaged/AetherOS-*-macOS-*.zip
-            apps/desktop/dist-packaged/AetherOS-*-macOS-*.pkg
+            dist-packaged/AetherOS-*-macOS-*.dmg
+            dist-packaged/AetherOS-*-macOS-*.zip
+            dist-packaged/AetherOS-*-macOS-*.pkg
             macos-artifacts.sha256
           retention-days: 30
 
@@ -302,7 +293,7 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
-            apps/desktop/dist-packaged/AetherOS-*-macOS-*.dmg
-            apps/desktop/dist-packaged/AetherOS-*-macOS-*.zip
-            apps/desktop/dist-packaged/AetherOS-*-macOS-*.pkg
+            dist-packaged/AetherOS-*-macOS-*.dmg
+            dist-packaged/AetherOS-*-macOS-*.zip
+            dist-packaged/AetherOS-*-macOS-*.pkg
             macos-artifacts.sha256

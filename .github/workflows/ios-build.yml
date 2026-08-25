@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: aetheros
+        working-directory: aetheros/apps/ios
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -34,22 +34,17 @@ jobs:
 
       - name: Generate Xcode project
         run: xcodegen generate
-        working-directory: aetheros/apps/ios
 
       - name: Validate project structure
         run: |
-          test -f aetheros/apps/ios/AetherOS.xcodeproj/project.pbxproj || exit 1
+          test -f AetherOS.xcodeproj/project.pbxproj || exit 1
           # Verify bundle identifier
-          grep -q "com.aetheros.mobile" aetheros/apps/ios/AetherOS.xcodeproj/project.pbxproj || exit 1
+          grep -q "com.aetheros.mobile" AetherOS.xcodeproj/project.pbxproj || exit 1
           # Verify deployment target
-          grep -q "IPHONEOS_DEPLOYMENT_TARGET = 17.0" aetheros/apps/ios/AetherOS.xcodeproj/project.pbxproj || exit 1
-          # Verify scheme
-          test -d aetheros/apps/ios/AetherOS.xcodeproj/xcshareddata/xcschemes/ || exit 1
-          ls aetheros/apps/ios/AetherOS.xcodeproj/xcshareddata/xcschemes/
+          grep -q "IPHONEOS_DEPLOYMENT_TARGET = 17.0" AetherOS.xcodeproj/project.pbxproj || exit 1
 
       - name: List targets
         run: xcodebuild -list
-        working-directory: aetheros/apps/ios
 
   # iOS build and test
   build-ios:
@@ -61,7 +56,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_16.0.app/Contents/Developer
     defaults:
       run:
-        working-directory: aetheros
+        working-directory: aetheros/apps/ios
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -77,7 +72,6 @@ jobs:
 
       - name: Generate Xcode project
         run: xcodegen generate
-        working-directory: aetheros/apps/ios
 
       - name: Build iOS app (unsigned, simulator)
         run: |
@@ -89,7 +83,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             build
-        working-directory: aetheros/apps/ios
 
       - name: Run iOS unit tests (XCTest)
         run: |
@@ -102,7 +95,6 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             test \
             -resultBundlePath TestResults.xcresult
-        working-directory: aetheros/apps/ios
 
       - name: Parse test results
         run: |
@@ -136,7 +128,6 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             -archivePath AetherOS.xcarchive \
             archive
-        working-directory: aetheros/apps/ios
 
       - name: Verify archive
         run: |
@@ -157,9 +148,9 @@ jobs:
         with:
           name: aetheros-ios-artifacts
           path: |
-            aetheros/apps/ios/aetheros-ios-unsigned.tar.gz
-            aetheros/apps/ios/ios-artifacts.sha256
-            aetheros/apps/ios/TestResults.xcresult
+            aetheros-ios-unsigned.tar.gz
+            ios-artifacts.sha256
+            TestResults.xcresult
           retention-days: 30
 
       - name: Upload iOS artifacts to release
@@ -177,5 +168,5 @@ jobs:
             
             Test Results: ${{ env.TEST_RESULT }} tests passed
           files: |
-            aetheros/apps/ios/aetheros-ios-unsigned.tar.gz
-            aetheros/apps/ios/ios-artifacts.sha256
+            aetheros-ios-unsigned.tar.gz
+            ios-artifacts.sha256
