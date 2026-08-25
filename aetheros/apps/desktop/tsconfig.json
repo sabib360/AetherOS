@@ -16,10 +16,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@/*": ["./src/*"],
-      "@aetheros/shared": ["../shared/src/index.ts"]
+      "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "../shared/src"],
+  "include": ["src"],
   "references": []
 }
