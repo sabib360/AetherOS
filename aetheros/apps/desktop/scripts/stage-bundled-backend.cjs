@@ -8,7 +8,7 @@
  *
  * The backend source (hermes_cli module + required packages) is copied from
  * the repository root.  The bundled Python runtime itself (python.exe + stdlib)
- * must be prepared separately — see build/bundled-python/python/.
+ * must be prepared separately — see build/bundled-python/py/.
  *
  * Runs as part of `npm run build`.  Idempotent — always re-stages on each
  * build to pick up source changes.
@@ -46,6 +46,17 @@ const BACKEND_SOURCE = {
     'hub/',
     'kernel/',
     'marketplace/',
+    'sdk/',
+    // Master 78: aetheros_cli.main imports memory_intelligence_cli at top
+    // level (backend boot dependency — packaged backend crash-looped
+    // without it: "No module named 'aetheros_memory_intelligence'").
+    'aetheros_memory_intelligence/',
+    // Master 78: agent.quality.metrics imports aetheros_observability at
+    // top level (dashboard startup closure — same crash-loop class).
+    'aetheros_observability/',
+    // Master 78: main() builds ALL subcommand parsers at startup, including
+    // benchmark (same crash-loop class — proven by dashboard --help probe).
+    'benchmark/',
     'memory/',
     'providers/',
     'workflows/',

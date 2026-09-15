@@ -2018,7 +2018,7 @@ function resolveAetherosBackend(dashboardArgs) {
 
   // 2. Bundled backend (self-contained packaged app) -- when the app is
   //    packaged, the Python runtime and backend are bundled under
-  //    process.resourcesPath/python/. This is the primary path for
+  //    process.resourcesPath/py/. This is the primary path for
   //    production installations.
   if (IS_PACKAGED && process.resourcesPath) {
     const bundledPython = findBundledPython()
@@ -2120,13 +2120,13 @@ function findBundledPython() {
   // Check for bundled Python in resources directory.
   // The bundle is a venv (created by uv/pip), so the interpreter lives
   // under Scripts/ on Windows or bin/ on POSIX.
-  // Layout: resources/python/Scripts/python.exe + resources/backend/
+  // Layout: resources/py/Scripts/python.exe + resources/backend/
   const candidates = []
   if (IS_WINDOWS) {
-    candidates.push(path.join(resourcesPath, 'python', 'Scripts', 'python.exe'))
+    candidates.push(path.join(resourcesPath, 'py', 'Scripts', 'python.exe'))
   } else {
-    candidates.push(path.join(resourcesPath, 'python', 'bin', 'python3'))
-    candidates.push(path.join(resourcesPath, 'python', 'bin', 'python'))
+    candidates.push(path.join(resourcesPath, 'py', 'bin', 'python3'))
+    candidates.push(path.join(resourcesPath, 'py', 'bin', 'python'))
   }
 
   for (const pythonPath of candidates) {

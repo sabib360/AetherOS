@@ -8,7 +8,7 @@
  *
  * Layout produced:
  *   build/bundled-python/
- *     python/           ← portable Python interpreter + stdlib + site-packages
+ *     py/               ← portable Python interpreter + stdlib + site-packages
  *       python.exe      (Windows) or bin/python3 (macOS/Linux)
  *       Lib/site-packages/  (Windows) or lib/python3.x/site-packages/ (POSIX)
  *     backend/          ← staged Python backend source (delegates to
@@ -39,7 +39,7 @@ const { execSync, spawnSync } = require('node:child_process')
 const APP_ROOT = path.resolve(__dirname, '..')
 const REPO_ROOT = path.resolve(APP_ROOT, '..', '..')
 const BUNDLE_ROOT = path.join(APP_ROOT, 'build', 'bundled-python')
-const PYTHON_STAGE = path.join(BUNDLE_ROOT, 'python')
+const PYTHON_STAGE = path.join(BUNDLE_ROOT, 'py')
 const BACKEND_STAGE = path.join(BUNDLE_ROOT, 'backend')
 
 const IS_WINDOWS = process.platform === 'win32'
@@ -203,7 +203,7 @@ function stagePythonRuntime(sourceVenv) {
  * license format (`license = { text = "MIT" }`) which older setuptools
  * rejects during "Getting requirements to build editable".
  *
- * At runtime findBundledPython() finds the interpreter at resources/python/
+ * At runtime findBundledPython() finds the interpreter at resources/py/
  * and the backend source is added to PYTHONPATH.
  */
 function bundlePythonRuntime(sourceVenv) {
