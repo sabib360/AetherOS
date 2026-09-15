@@ -132,3 +132,6 @@ scripts/out/
 # stores the published notes. They are not a build artifact and must never be
 # committed to the repo root. See the aetheros-release skill.
 RELEASE_v*.md
+
+# Master 83: generated release evidence (validator/preflight output).
+docs/AETHEROS_MASTER_*_EVIDENCE/
