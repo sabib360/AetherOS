@@ -74,7 +74,7 @@ export function AgentMarketplaceView({ requestGateway }: {
       setMarketHits(res.hits)
       setMarketError(null)
       if (res.hits.length === 0) {
-        notify('No matching services — constraints eliminated all candidates', 'Marketplace')
+        notify({ title: 'Marketplace', message: 'No matching services — constraints eliminated all candidates' })
       }
     } catch (e) {
       setMarketError(e instanceof Error ? e.message : String(e))
@@ -123,9 +123,9 @@ export function AgentMarketplaceView({ requestGateway }: {
       )
       addMarketDelegation(res)
       if (res.status === 'awaiting_approval') {
-        notify(`Approval required (${res.tier}, ${fmtMoney(res.amount_minor, res.currency)})`, 'Marketplace')
+        notify({ title: 'Marketplace', message: `Approval required (${res.tier}, ${fmtMoney(res.amount_minor, res.currency)})` })
       } else {
-        notify(`Delegated: ${res.delegation_id}`, 'Marketplace')
+        notify({ title: 'Marketplace', message: `Delegated: ${res.delegation_id}` })
       }
     } catch (e) {
       notifyError(e instanceof Error ? e.message : String(e), 'Marketplace')
