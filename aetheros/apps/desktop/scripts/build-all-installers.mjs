@@ -1,33 +1,21 @@
 #!/usr/bin/env node
 
 /**
- * build-all-installers.mjs
- *
- * Builds ALL production installers for Aetheros desktop app.
- * Run from apps/desktop/ after `npm install`.
- *
- * Usage:
- *   node scripts/build-all-installers.mjs          # build everything
- *   node scripts/build-all-installers.mjs --platform win    # Windows only
- *   node scripts/build-all-installers.mjs --platform linux  # Linux only
- *   node scripts/build-all-installers.mjs --platform mac    # macOS only
- *   node scripts/build-all-installers.mjs --sign            # sign artifacts (macOS)
- *
- * Output:
- *   release/
- *     Aetheros-${version}-win-x64-setup.exe
- *     Aetheros-${version}-win-x64.msi
- *     Aetheros-${version}-win-x64-portable.zip
- *     Aetheros-${version}-linux-x86_64.AppImage
- *     Aetheros-${version}-linux-x64.deb
- *     Aetheros-${version}-linux-x64.rpm
- *     Aetheros-${version}-macOS-x64.dmg
- *     Aetheros-${version}-macOS-arm64.dmg
- *     Aetheros-${version}-macOS-x64.pkg
- *     Aetheros-${version}-macOS-arm64.pkg
- *     Aetheros-${version}-macOS-x64.zip
- *     Aetheros-${version}-macOS-arm64.zip
+ * RETIRED (Master 80 §67) — this legacy multi-platform builder is superseded by
+ * the ONE canonical Windows release path:
+ *   npm run desktop:release:windows   (from apps/desktop)
+ * It wrote to release/ (a second competing output dir), used `npx` instead of
+ * repo-local tooling, and had no preflight/identity/manifest gates, which caused
+ * the stale-artifact loops of Masters 77–79. Kept in history; refuses to run.
  */
+console.error(
+  "RETIRED: build-all-installers.mjs is superseded by the canonical contract.\n" +
+  "  Use: npm run desktop:release:windows   (release, gated)\n" +
+  "  Use: npm run dist:win                  (developer build, ungated)\n" +
+  "  See: docs/AETHEROS_MASTER_80_BUILD_CONTRACT.md"
+)
+process.exit(1)
+void main
 
 import { execSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'

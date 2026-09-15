@@ -5,6 +5,12 @@
   "version": "1.0.0",
   "description": "Native desktop shell for AetherOS.",
   "author": "AetherOS",
+  "homepage": "https://github.com/Aetheros/Aetheros#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aetheros/Aetheros.git",
+    "directory": "aetheros/apps/desktop"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "engines": {
@@ -25,9 +31,18 @@
     "dist:mac": "npm run build && npm run builder -- --mac",
     "dist:mac:dmg": "npm run build && npm run builder -- --mac dmg",
     "dist:mac:zip": "npm run build && npm run builder -- --mac zip",
-    "dist:win": "npm run build && npm run builder -- --win",
-    "dist:win:msi": "npm run build && npm run builder -- --win msi",
-    "dist:win:nsis": "npm run build && npm run builder -- --win nsis",
+    "dist:win": "npm run build && npm run dist:win:validate-paths && npm run builder -- --win",
+    "dist:win:msi": "npm run build && npm run dist:win:validate-paths && npm run builder -- --win msi",
+    "dist:win:validate-paths": "node scripts/release/check-packaging-path-lengths.mjs",
+    "dist:win:nsis": "npm run build && npm run dist:win:validate-paths && npm run builder -- --win nsis",
+    "desktop:preflight:windows": "node scripts/release/preflight-windows.mjs",
+    "desktop:preflight:windows:report": "node scripts/release/preflight-windows.mjs --report",
+    "desktop:clean:windows": "node -e \"const p=require('./scripts/release/release-guards.cjs');const c=require('./scripts/release/release-config.cjs').loadContract();const r=p.assertOutputDirSafe(c.outputDir,c.repoRoot);if(!r.ok){console.error(r.code+': '+r.detail);process.exit(1)}require('fs').rmSync(c.outputDir,{recursive:true,force:true});console.log('cleaned '+c.outputDir)\"",
+    "desktop:validate:windows": "node scripts/release/validate-windows-release.mjs",
+    "desktop:verify:manifest": "node scripts/release/validate-windows-release.mjs",
+    "desktop:release:windows": "node scripts/release/release-windows.mjs",
+    "desktop:release:windows:manifest": "node scripts/release/release-windows.mjs --write-manifest",
+    "desktop:build:windows": "npm run dist:win",
     "dist:linux": "npm run build && npm run builder -- --linux AppImage deb rpm",
     "dist:linux:validate": "node scripts/release/validate-linux-packaging.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",
@@ -36,7 +51,7 @@
     "test:desktop:nsis": "node scripts/test-desktop.mjs nsis",
     "test:desktop:existing": "node scripts/test-desktop.mjs existing",
     "test:desktop:fresh": "node scripts/test-desktop.mjs fresh",
-    "test:desktop:platforms": "node --test electron/bootstrap-platform.test.cjs electron/linux-session.test.cjs electron/hardening.test.cjs electron/backend-probes.test.cjs electron/connection-config.test.cjs electron/dashboard-token.test.cjs electron/gateway-ws-probe.test.cjs electron/oauth-net-request.test.cjs electron/desktop-uninstall.test.cjs electron/port-pool.test.cjs electron/session-windows.test.cjs electron/workspace-cwd.test.cjs electron/fs-read-dir.test.cjs electron/git-root.test.cjs electron/windows-child-process.test.cjs electron/update-remote.test.cjs",
+    "test:desktop:platforms": "node --test electron/bootstrap-platform.test.cjs electron/linux-session.test.cjs electron/hardening.test.cjs electron/backend-probes.test.cjs electron/connection-config.test.cjs electron/dashboard-token.test.cjs electron/gateway-ws-probe.test.cjs electron/oauth-net-request.test.cjs electron/desktop-uninstall.test.cjs electron/port-pool.test.cjs electron/session-windows.test.cjs electron/workspace-cwd.test.cjs electron/fs-read-dir.test.cjs electron/git-root.test.cjs electron/windows-child-process.test.cjs electron/update-remote.test.cjs electron/api-path.test.cjs",
     "typecheck": "tsc -p . --noEmit",
     "lint": "eslint src/ electron/",
     "lint:fix": "eslint src/ electron/ --fix",
@@ -51,6 +66,9 @@
     "release:migration": "node scripts/release/generate-migration-guide.mjs",
     "release:bump": "node scripts/release/bump-version.mjs",
     "release:check": "node scripts/release/check-production-readiness.mjs",
+    "release:validate-artifacts": "node scripts/release/validate-artifacts.mjs",
+    "desktop:verify": "npm run typecheck && npm run dist:linux:validate && node scripts/release/validate-artifacts.mjs",
+    "linux:verify": "npm run dist:linux:validate && node scripts/release/validate-artifacts.mjs",
     "quality:a11y": "node scripts/quality/verify-a11y.mjs",
     "quality:l10n": "node scripts/quality/verify-l10n.mjs",
     "quality:benchmark": "node scripts/quality/benchmark-performance.mjs",
@@ -411,7 +429,7 @@
       "icon": "assets/icon.png",
       "executableName": "aetheros",
 
-      "artifactName": "AetherOS-${version}-linux-${arch}.${ext}"
+      "artifactName": "AetherOS-${version}-linux-x64.${ext}"
     }
   }
 }
