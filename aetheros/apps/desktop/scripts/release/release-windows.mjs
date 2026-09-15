@@ -50,8 +50,8 @@ function main() {
     const diff = execSync("git diff -- package-lock.json apps/desktop/package-lock.json", { cwd: REPO_ROOT, encoding: "utf8" })
     const lock = guards.checkLockfileClean(diff)
     if (!lock.ok) fail(lock.code, "dependency installation rewrote the lockfile")
-    run("node scripts/release/check-packaging-path-lengths.mjs", DESKTOP_ROOT, "path guard (pre-build)")
     run("npm run build", DESKTOP_ROOT, "renderer+main build")
+    run("node scripts/release/check-packaging-path-lengths.mjs", DESKTOP_ROOT, "path guard (post-build, pre-package)")
     run("npx --no-install electron-builder --win", DESKTOP_ROOT, "electron-builder (repo-local, NSIS+MSI+portable)")
     try {
       execFileSync(process.execPath, ["scripts/release/write-build-stamp.cjs"], { cwd: DESKTOP_ROOT, stdio: "inherit" })
