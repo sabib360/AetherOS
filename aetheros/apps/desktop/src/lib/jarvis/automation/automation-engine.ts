@@ -1,4 +1,3 @@
-import type { IntentType } from '../types'
 import { addJarvisNotification } from '@/store/jarvis-mode'
 
 // ─── Automation Rules ─────────────────────────────────────────────────────────
@@ -48,13 +47,16 @@ export function createRule(config: {
   }
 
   rules.set(rule.id, rule)
+
   return rule
 }
 
 export function updateRule(id: string, updates: Partial<Pick<AutomationRule, 'enabled' | 'name' | 'description' | 'trigger' | 'actions'>>) {
   const rule = rules.get(id)
-  if (!rule) return null
+
+  if (!rule) {return null}
   Object.assign(rule, updates)
+
   return rule
 }
 
@@ -74,7 +76,8 @@ export function listRules(): AutomationRule[] {
 
 export async function executeRule(id: string) {
   const rule = rules.get(id)
-  if (!rule || !rule.enabled) return
+
+  if (!rule || !rule.enabled) {return}
 
   rule.lastRun = Date.now()
   rule.runCount++
@@ -100,10 +103,13 @@ async function executeAction(action: AutomationAction) {
         message: (action.config.message as string) ?? 'Notification from automation rule',
         type: 'info'
       })
+
       break
+
     case 'prompt':
       // Would submit to the AI pipeline
       break
+
     case 'exec':
       // Would execute shell command
       break
@@ -117,8 +123,10 @@ export function parseNaturalLanguageRule(input: string): Partial<AutomationRule>
 
   // Schedule patterns
   const scheduleMatch = lower.match(/every\s+(morning|evening|hour|day|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i)
+
   if (scheduleMatch) {
     const freq = scheduleMatch[1]
+
     return {
       name: `Scheduled: ${freq}`,
       trigger: { type: 'schedule', config: { frequency: freq } },
@@ -128,6 +136,7 @@ export function parseNaturalLanguageRule(input: string): Partial<AutomationRule>
 
   // Threshold patterns
   const thresholdMatch = lower.match(/(?:if|when|notify).*?(cpu|ram|memory|disk|gpu).*?(exceed|above|over|greater)\s*(\d+)/i)
+
   if (thresholdMatch) {
     return {
       name: `Monitor: ${thresholdMatch[1]}`,
@@ -138,6 +147,7 @@ export function parseNaturalLanguageRule(input: string): Partial<AutomationRule>
 
   // Watch patterns
   const watchMatch = lower.match(/watch\s+(this\s+)?(folder|file|website|server|logs)/i)
+
   if (watchMatch) {
     return {
       name: `Watch: ${watchMatch[2]}`,
@@ -148,6 +158,7 @@ export function parseNaturalLanguageRule(input: string): Partial<AutomationRule>
 
   // Email patterns
   const emailMatch = lower.match(/email\s+me\s+(?:every|on)\s+(.+)/i)
+
   if (emailMatch) {
     return {
       name: `Email: ${emailMatch[1]}`,

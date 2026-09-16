@@ -39,8 +39,10 @@ export function TemplatePreview({ files, manifest }: TemplatePreviewProps) {
   function toggleDir(path: string) {
     setExpandedDirs(prev => {
       const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
+
+      if (next.has(path)) {next.delete(path)}
+      else {next.add(path)}
+
       return next
     })
   }
@@ -114,10 +116,12 @@ function buildTree(files: FileEntry[]): TreeNode[] {
         current.push({ name, path: fullPath, type: 'file' })
       } else {
         let dir = current.find(n => n.type === 'directory' && n.name === name)
+
         if (!dir) {
           dir = { name, path: fullPath, type: 'directory', children: [] }
           current.push(dir)
         }
+
         current = dir.children!
       }
     }
@@ -182,9 +186,13 @@ function renderTreeNode(
 }
 
 function getIconForFile(filename: string): string {
-  if (filename.endsWith('.ts') || filename.endsWith('.tsx')) return 'code'
-  if (filename.endsWith('.json')) return 'json'
-  if (filename.endsWith('.md')) return 'note'
-  if (filename.endsWith('.yaml') || filename.endsWith('.yml')) return 'settings'
+  if (filename.endsWith('.ts') || filename.endsWith('.tsx')) {return 'code'}
+
+  if (filename.endsWith('.json')) {return 'json'}
+
+  if (filename.endsWith('.md')) {return 'note'}
+
+  if (filename.endsWith('.yaml') || filename.endsWith('.yml')) {return 'settings'}
+
   return 'file'
 }

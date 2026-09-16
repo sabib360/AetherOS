@@ -66,6 +66,7 @@ export const $editorDiff = computed($codeEditor, (s) => s.diff)
 export function openEditorTab(filePath: string, fileName: string, language: string) {
   const state = $codeEditor.get()
   const existing = state.tabs.find(t => t.filePath === filePath)
+
   if (existing) {
     $codeEditor.set({ ...state, activeTabPath: filePath })
   } else {
@@ -78,9 +79,11 @@ export function closeEditorTab(filePath: string) {
   const state = $codeEditor.get()
   const tabs = state.tabs.filter(t => t.filePath !== filePath)
   let activeTabPath = state.activeTabPath
+
   if (activeTabPath === filePath) {
     activeTabPath = tabs.length > 0 ? tabs[tabs.length - 1].filePath : ''
   }
+
   $codeEditor.set({ ...state, tabs, activeTabPath })
 }
 

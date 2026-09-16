@@ -77,12 +77,16 @@ class MessagePipeline:
         self._register_default_handlers()
 
     def _register_default_handlers(self) -> None:
-        self.register_handler(PipelineStage.PRE_PROCESSING, self._default_pre_process)
-        self.register_handler(PipelineStage.MEMORY_LOOKUP, self._default_memory_lookup)
-        self.register_handler(PipelineStage.CONTEXT_BUILDING, self._default_context_building)
-        self.register_handler(PipelineStage.REASONING, self._default_reasoning)
-        self.register_handler(PipelineStage.POST_PROCESSING, self._default_post_process)
-        self.register_handler(PipelineStage.CONVERSATION_STORAGE, self._default_store)
+        self._default_handlers: Dict[PipelineStage, StageHandler] = {
+            PipelineStage.PRE_PROCESSING: self._default_pre_process,
+            PipelineStage.MEMORY_LOOKUP: self._default_memory_lookup,
+            PipelineStage.CONTEXT_BUILDING: self._default_context_building,
+            PipelineStage.REASONING: self._default_reasoning,
+            PipelineStage.POST_PROCESSING: self._default_post_process,
+            PipelineStage.CONVERSATION_STORAGE: self._default_store,
+        }
+        for stage, handler in self._default_handlers.items():
+            self.register_handler(stage, handler)
 
     # ------------------------------------------------------------------
     # Handler registration
@@ -98,6 +102,19 @@ class MessagePipeline:
                 self._handlers[stage] = []
             else:
                 self._handlers.clear()
+            self._restore_default_handlers(stage)
+
+    def _restore_default_handlers(self, stage: Optional[PipelineStage] = None) -> None:
+        """Re-register built-in default handlers after a clear so the pipeline
+        keeps functioning (custom handlers are dropped, defaults stay)."""
+        defaults = getattr(self, "_default_handlers", {})
+        if stage is not None:
+            handler = defaults.get(stage)
+            if handler:
+                self._handlers[stage].append(handler)
+        else:
+            for stage_key, handler in defaults.items():
+                self._handlers.setdefault(stage_key, []).append(handler)
 
     def register_hook(self, name: str, fn: Callable) -> None:
         with self._lock:

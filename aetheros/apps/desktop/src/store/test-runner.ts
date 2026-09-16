@@ -60,6 +60,7 @@ export const $filteredSuites = computed($testRunner, (s) => {
   if (s.showOnlyFailed) {
     return s.suites.map(su => ({ ...su, tests: su.tests.filter(t => t.status === 'failed'), expanded: true })).filter(su => su.failed > 0)
   }
+
   return s.suites
 })
 

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
+
 import { cn } from '@/lib/utils'
-import type { OrchestrationPlan, ExecutionState } from '@/store/task-orchestrator'
+import type { ExecutionState, OrchestrationPlan } from '@/store/task-orchestrator'
 
 interface Props {
   plan: OrchestrationPlan | null
@@ -8,6 +9,12 @@ interface Props {
 }
 
 export function ExecutionGraphView({ plan, executionState }: Props) {
+  const taskMap = useMemo(() => {
+    const map = new Map((plan?.subtasks ?? []).map(t => [t.id, t]))
+
+    return map
+  }, [plan?.subtasks])
+
   if (!plan) {
     return (
       <div className="flex h-48 items-center justify-center">
@@ -23,16 +30,15 @@ export function ExecutionGraphView({ plan, executionState }: Props) {
   const runningSet = new Set(executionState?.runningTasks ?? [])
   const pendingSet = new Set(executionState?.pendingTasks ?? [])
 
-  const taskMap = useMemo(() => {
-    const map = new Map(plan.subtasks.map(t => [t.id, t]))
-    return map
-  }, [plan.subtasks])
-
   const getTaskStatus = (taskId: string): string => {
-    if (completedSet.has(taskId)) return 'completed'
-    if (failedSet.has(taskId)) return 'failed'
-    if (runningSet.has(taskId)) return 'running'
-    if (pendingSet.has(taskId)) return 'pending'
+    if (completedSet.has(taskId)) {return 'completed'}
+
+    if (failedSet.has(taskId)) {return 'failed'}
+
+    if (runningSet.has(taskId)) {return 'running'}
+
+    if (pendingSet.has(taskId)) {return 'pending'}
+
     return 'pending'
   }
 
@@ -47,11 +53,12 @@ export function ExecutionGraphView({ plan, executionState }: Props) {
             <div className={cn('flex gap-3', level.length > 1 ? 'flex-wrap' : '')}>
               {level.map(taskId => {
                 const task = taskMap.get(taskId)
-                if (!task) return null
+
+                if (!task) {return null}
                 const status = getTaskStatus(taskId)
+
                 return (
                   <div
-                    key={taskId}
                     className={cn(
                       'relative flex flex-col rounded-lg border p-3 min-w-[180px] max-w-[220px] transition-all',
                       status === 'completed' && 'border-green-500/30 bg-green-500/5',
@@ -59,6 +66,7 @@ export function ExecutionGraphView({ plan, executionState }: Props) {
                       status === 'failed' && 'border-red-500/30 bg-red-500/5',
                       status === 'pending' && 'border-muted bg-muted/30',
                     )}
+                    key={taskId}
                   >
                     <div className="flex items-center gap-2">
                       <span className={cn(
@@ -88,7 +96,7 @@ export function ExecutionGraphView({ plan, executionState }: Props) {
 
             {levelIdx < levels.length - 1 && (
               <div className="flex justify-center py-2">
-                <svg className="h-5 w-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <svg className="h-5 w-5 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path d="M12 5v14M5 12l7 7 7-7" />
                 </svg>
               </div>
@@ -104,10 +112,11 @@ export function ExecutionGraphView({ plan, executionState }: Props) {
             {edges.map((edge, i) => {
               const fromTask = taskMap.get(edge.from)
               const toTask = taskMap.get(edge.to)
+
               return (
-                <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground" key={i}>
                   <span className="font-medium text-foreground">{fromTask?.name ?? edge.from}</span>
-                  <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
                   <span className="font-medium text-foreground">{toTask?.name ?? edge.to}</span>
@@ -127,7 +136,7 @@ export function ExecutionGraphView({ plan, executionState }: Props) {
             { color: 'bg-red-500', label: 'Failed' },
             { color: 'bg-gray-400', label: 'Pending' },
           ].map(item => (
-            <div key={item.label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" key={item.label}>
               <span className={cn('h-2 w-2 rounded-full', item.color)} />
               {item.label}
             </div>
@@ -150,10 +159,12 @@ function Badge({ role }: { role: string }) {
     security: 'bg-red-500/10 text-red-600',
     browser: 'bg-cyan-500/10 text-cyan-600',
   }
+
   return <span className={cn('rounded px-1 py-0.5 font-mono text-[10px]', colors[role] ?? 'bg-muted text-muted-foreground')}>{role}</span>
 }
 
 function ModeBadge({ mode }: { mode: string }) {
-  if (mode === 'sequential') return null
+  if (mode === 'sequential') {return null}
+
   return <span className="rounded bg-yellow-500/10 px-1 py-0.5 font-mono text-[10px] text-yellow-600">{mode}</span>
 }

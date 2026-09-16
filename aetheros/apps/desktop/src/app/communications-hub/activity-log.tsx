@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+
 import { $communications, clearActivity } from '@/store/communications'
 
 export function ActivityLog() {
@@ -9,7 +10,7 @@ export function ActivityLog() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary) px-4 py-2">
         <h2 className="text-sm font-semibold">Activity Log</h2>
-        <button onClick={clearActivity} className="flex items-center gap-1 rounded-md px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:bg-(--ui-bg-quaternary)">
+        <button className="flex items-center gap-1 rounded-md px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:bg-(--ui-bg-quaternary)" onClick={clearActivity}>
           <span className="codicon codicon-clear-all" />
           Clear
         </button>
@@ -25,7 +26,7 @@ export function ActivityLog() {
         ) : (
           <div className="relative ml-6 border-l border-(--ui-stroke-tertiary)">
             {activities.map((a, i) => (
-              <div key={a.id} className="relative ml-4 pb-4 pl-4">
+              <div className="relative ml-4 pb-4 pl-4" key={a.id}>
                 <div className={`absolute -left-6 mt-1.5 size-3 rounded-full border-2 border-(--ui-stroke-tertiary) ${
                   a.type === 'message' ? 'bg-blue-500' :
                   a.type === 'connection' ? 'bg-green-500' :

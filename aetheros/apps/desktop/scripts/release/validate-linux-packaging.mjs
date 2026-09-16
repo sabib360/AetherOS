@@ -62,6 +62,18 @@ ok(/^[a-z0-9-_]+$/.test(linux.executableName || ''), 'linux.executableName must 
 ok(Boolean(linux?.maintainer), 'deb/rpm require build.linux.maintainer')
 ok(Boolean(linux?.synopsis && linux?.description), 'deb/rpm require synopsis + description')
 ok(Boolean(linux?.category), 'desktop entry requires a category')
+// Master 78: FpmTarget (deb/rpm) hard-fails without a project homepage
+// ("Please specify project homepage"). Caught here in seconds on any host
+// instead of minutes into a Linux packaging run.
+ok(Boolean(pkg.homepage && String(pkg.homepage).startsWith('http')),
+  'deb/rpm require top-level "homepage" in apps/desktop/package.json')
+// Master 78: CI existence globs (desktop-release.yml) and the artifact
+// validator (validate-artifacts.mjs, x64|arm64|universal) both assume the
+// Linux artifactName hardcodes the arch as -linux-x64- (electron-builder
+// would otherwise emit -x86_64/-amd64 per target and CI would fail closed).
+// ARM64 is NOT_IMPLEMENTED; adding it requires per-target artifactNames.
+ok((linux?.artifactName || '').includes('-linux-x64.'),
+  'Linux artifactName must hardcode -linux-x64- (CI globs + validator contract)')
 
 console.log('AetherOS Linux packaging static validation')
 console.log(`  targets      : ${targets.join(', ')}`)

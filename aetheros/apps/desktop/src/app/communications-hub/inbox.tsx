@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
-import { $communications, getFilteredMessages, markMessageRead, toggleImportantMessage, archiveMessage, setInboxFilter, setInboxSearch, setPlatformFilter, selectConversation } from '@/store/communications'
-import type { UnifiedMessage, InboxFilter, CommsPlatformId } from '@/store/communications'
+
+import { $communications, archiveMessage, getFilteredMessages, markMessageRead, setInboxFilter, setInboxSearch, setPlatformFilter, toggleImportantMessage } from '@/store/communications'
+import type { CommsPlatformId, InboxFilter, UnifiedMessage } from '@/store/communications'
 
 const FILTERS: { id: InboxFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -43,23 +44,23 @@ export function InboxView({ onSelectConversation }: InboxViewProps) {
         <div className="relative">
           <span className="codicon codicon-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-(--ui-text-tertiary)" />
           <input
-            type="text"
-            placeholder="Search messages..."
-            value={searchInput}
-            onChange={e => handleSearch(e.target.value)}
             className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) pl-7 pr-3 text-xs outline-none focus:border-primary"
+            onChange={e => handleSearch(e.target.value)}
+            placeholder="Search messages..."
+            type="text"
+            value={searchInput}
           />
         </div>
         <div className="flex flex-wrap gap-1">
           {FILTERS.map(f => (
             <button
-              key={f.id}
-              onClick={() => setInboxFilter(f.id)}
               className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
                 comms.inboxFilter === f.id
                   ? 'bg-primary text-white'
                   : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary) hover:text-foreground'
               }`}
+              key={f.id}
+              onClick={() => setInboxFilter(f.id)}
             >
               {f.label}
             </button>
@@ -68,13 +69,13 @@ export function InboxView({ onSelectConversation }: InboxViewProps) {
         <div className="flex flex-wrap gap-1">
           {PLATFORMS.map(p => (
             <button
-              key={p.id}
-              onClick={() => setPlatformFilter(p.id)}
               className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-xs transition-colors ${
                 comms.selectedPlatformFilter === p.id
                   ? 'bg-(--ui-row-active-background) text-foreground'
                   : 'text-(--ui-text-tertiary) hover:text-foreground'
               }`}
+              key={p.id}
+              onClick={() => setPlatformFilter(p.id)}
             >
               <span className={`codicon codicon-${p.icon} text-xs`} />
               <span>{p.label}</span>
@@ -108,10 +109,10 @@ export function InboxView({ onSelectConversation }: InboxViewProps) {
 function MessageRow({ message: msg, onSelect }: { message: UnifiedMessage; onSelect: () => void }) {
   return (
     <div
-      onClick={() => { markMessageRead(msg.id); onSelect() }}
       className={`flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-(--ui-row-hover-background) ${
         !msg.read ? 'bg-(--ui-row-active-background)' : ''
       }`}
+      onClick={() => { markMessageRead(msg.id); onSelect() }}
     >
       <div className={`mt-1 size-2 shrink-0 rounded-full ${msg.priority === 'urgent' ? 'bg-red-500' : msg.priority === 'high' ? 'bg-amber-500' : !msg.read ? 'bg-primary' : 'bg-transparent'}`} />
       <div className="min-w-0 flex-1">
@@ -136,14 +137,14 @@ function MessageRow({ message: msg, onSelect }: { message: UnifiedMessage; onSel
       </div>
       <div className="flex shrink-0 flex-col gap-0.5">
         <button
-          onClick={e => { e.stopPropagation(); toggleImportantMessage(msg.id) }}
           className={`rounded p-0.5 text-xs transition-colors hover:bg-(--ui-bg-quaternary) ${msg.important ? 'text-amber-500' : 'text-(--ui-text-tertiary)'}`}
+          onClick={e => { e.stopPropagation(); toggleImportantMessage(msg.id) }}
         >
           <span className="codicon codicon-star-full" />
         </button>
         <button
-          onClick={e => { e.stopPropagation(); archiveMessage(msg.id) }}
           className="rounded p-0.5 text-xs text-(--ui-text-tertiary) transition-colors hover:bg-(--ui-bg-quaternary)"
+          onClick={e => { e.stopPropagation(); archiveMessage(msg.id) }}
         >
           <span className="codicon codicon-archive" />
         </button>
@@ -158,6 +159,7 @@ function getPlatformIcon(platform: string): string {
     slack: 'message-square-text', gmail: 'mail', outlook: 'mail',
     teams: 'people', signal: 'lock', sms: 'message-square-text',
   }
+
   return icons[platform] || 'comment-discussion'
 }
 
@@ -165,9 +167,14 @@ function formatTime(ts: string): string {
   const date = new Date(ts)
   const now = new Date()
   const diff = now.getTime() - date.getTime()
-  if (diff < 60000) return 'now'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}d`
+
+  if (diff < 60000) {return 'now'}
+
+  if (diff < 3600000) {return `${Math.floor(diff / 60000)}m`}
+
+  if (diff < 86400000) {return `${Math.floor(diff / 3600000)}h`}
+
+  if (diff < 604800000) {return `${Math.floor(diff / 86400000)}d`}
+
   return date.toLocaleDateString()
 }

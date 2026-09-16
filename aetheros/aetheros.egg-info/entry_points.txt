@@ -1,4 +1,14 @@
 [console_scripts]
+AetherOS = aetheros_cli.main:main
 aetheros = aetheros_cli.main:main
 aetheros-acp = acp_adapter.entry:main
 aetheros-agent = run_agent:main
+aetheros-approvals = aetheros_automation.cli.commands:approvals_cmd
+aetheros-automate = aetheros_automation.cli.commands:automate_cmd
+aetheros-daemon = aetheros_orchestrator.daemon:main
+aetheros-resume = aetheros_automation.cli.commands:resume_cmd
+aetheros-rollback = aetheros_automation.cli.commands:rollback_cmd
+aetheros-run = aetheros_automation.cli.commands:run_cmd
+aetheros-stop = aetheros_automation.cli.commands:stop_cmd
+aetheros-task = aetheros_automation.cli.commands:task_cmd
+aetheros-voice = aetheros_voice.cli.commands:voice_cmd

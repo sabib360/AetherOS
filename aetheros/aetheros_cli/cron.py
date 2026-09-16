@@ -23,10 +23,10 @@ from aetheros_cli.colors import Colors, color
 # the API gateway logs and report restart events").
 _GATEWAY_LIFECYCLE_PATTERNS = re.compile(
     r"(?i)"
-    r"(hermes|aetheros)\s+gateway\s+(restart|stop|start)"
-    r"|(launchctl\s+(kickstart|unload|load|stop|restart)\s+.*(hermes|aetheros))"
-    r"|(systemctl\s+(restart|stop|start)\s+.*(hermes|aetheros))"
-    r"|(p?kill\s+.*(hermes|aetheros).*gateway)"
+    r"(aetheros|aetheros)\s+gateway\s+(restart|stop|start)"
+    r"|(launchctl\s+(kickstart|unload|load|stop|restart)\s+.*(aetheros|aetheros))"
+    r"|(systemctl\s+(restart|stop|start)\s+.*(aetheros|aetheros))"
+    r"|(p?kill\s+.*(aetheros|aetheros).*gateway)"
 )
 
 

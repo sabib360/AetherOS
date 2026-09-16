@@ -11,7 +11,7 @@ Chat with Aetheros from Telegram, Discord, Slack, WhatsApp, Signal, SMS, Email, 
 For the full voice feature set — including CLI microphone mode, spoken replies in messaging, and Discord voice-channel conversations — see [Voice Mode](/user-guide/features/voice-mode) and [Use Voice Mode with Aetheros](/guides/use-voice-mode-with-hermes).
 
 :::tip
-Bots need both a model provider and tool providers (TTS, web). A [Nous Portal](/integrations/nous-portal) subscription bundles all of them.
+Bots need both a model provider and tool providers (TTS, web). A [AetherOS](/integrations/aetheros-portal) subscription bundles all of them.
 :::
 
 ## Platform Comparison
@@ -111,7 +111,7 @@ Each platform adapter receives messages, routes them through a per-chat session 
 The easiest way to configure messaging platforms is the interactive wizard:
 
 ```bash
-hermes gateway setup        # Interactive setup for all messaging platforms
+aetheros gateway setup        # Interactive setup for all messaging platforms
 ```
 
 This walks you through configuring each platform with arrow-key selection, shows which platforms are already configured, and offers to start/restart the gateway when done.
@@ -119,14 +119,14 @@ This walks you through configuring each platform with arrow-key selection, shows
 ## Gateway Commands
 
 ```bash
-hermes gateway              # Run in foreground
-hermes gateway setup        # Configure messaging platforms interactively
-hermes gateway install      # Install as a user service (Linux) / launchd service (macOS)
-sudo hermes gateway install --system   # Linux only: install a boot-time system service
-hermes gateway start        # Start the default service
-hermes gateway stop         # Stop the default service
-hermes gateway status       # Check default service status
-hermes gateway status --system         # Linux only: inspect the system service explicitly
+aetheros gateway              # Run in foreground
+aetheros gateway setup        # Configure messaging platforms interactively
+aetheros gateway install      # Install as a user service (Linux) / launchd service (macOS)
+sudo aetheros gateway install --system   # Linux only: install a boot-time system service
+aetheros gateway start        # Start the default service
+aetheros gateway stop         # Stop the default service
+aetheros gateway status       # Check default service status
+aetheros gateway status --system         # Linux only: inspect the system service explicitly
 ```
 
 ## Chat Commands (Inside Messaging)
@@ -218,11 +218,11 @@ Instead of manually configuring user IDs, unknown users receive a one-time pairi
 ```bash
 # The user sees: "Pairing code: XKGH5N7P"
 # You approve them with:
-hermes pairing approve telegram XKGH5N7P
+aetheros pairing approve telegram XKGH5N7P
 
 # Other pairing commands:
-hermes pairing list          # View pending + approved users
-hermes pairing revoke telegram 123456789  # Remove access
+aetheros pairing list          # View pending + approved users
+aetheros pairing revoke telegram 123456789  # Remove access
 ```
 
 Pairing codes expire after 1 hour, are rate-limited, and use cryptographic randomness.
@@ -370,19 +370,19 @@ Background tasks on messaging platforms are fire-and-forget — you don't need t
 ### Linux (systemd)
 
 ```bash
-hermes gateway install               # Install as user service
-hermes gateway start                 # Start the service
-hermes gateway stop                  # Stop the service
-hermes gateway status                # Check status
+aetheros gateway install               # Install as user service
+aetheros gateway start                 # Start the service
+aetheros gateway stop                  # Stop the service
+aetheros gateway status                # Check status
 journalctl --user -u hermes-gateway -f  # View logs
 
 # Enable lingering (keeps running after logout)
 sudo loginctl enable-linger $USER
 
 # Or install a boot-time system service that still runs as your user
-sudo hermes gateway install --system
-sudo hermes gateway start --system
-sudo hermes gateway status --system
+sudo aetheros gateway install --system
+sudo aetheros gateway start --system
+sudo aetheros gateway status --system
 journalctl -u hermes-gateway -f
 ```
 
@@ -391,16 +391,16 @@ Use the user service on laptops and dev boxes. Use the system service on VPS or 
 Avoid keeping both the user and system gateway units installed at once unless you really mean to. Aetheros will warn if it detects both because start/stop/status behavior gets ambiguous.
 
 :::info Multiple installations
-If you run multiple Aetheros installations on the same machine (with different `AETHEROS_HOME` directories), each gets its own systemd service name. The default `~/.aetheros` uses `hermes-gateway`; other installations use `hermes-gateway-<hash>`. The `hermes gateway` commands automatically target the correct service for your current `AETHEROS_HOME`.
+If you run multiple Aetheros installations on the same machine (with different `AETHEROS_HOME` directories), each gets its own systemd service name. The default `~/.aetheros` uses `hermes-gateway`; other installations use `hermes-gateway-<hash>`. The `aetheros gateway` commands automatically target the correct service for your current `AETHEROS_HOME`.
 :::
 
 ### macOS (launchd)
 
 ```bash
-hermes gateway install               # Install as launchd agent
-hermes gateway start                 # Start the service
-hermes gateway stop                  # Stop the service
-hermes gateway status                # Check status
+aetheros gateway install               # Install as launchd agent
+aetheros gateway start                 # Start the service
+aetheros gateway stop                  # Stop the service
+aetheros gateway status                # Check status
 tail -f ~/.aetheros/logs/gateway.log   # View logs
 ```
 
@@ -411,7 +411,7 @@ The generated plist lives at `~/Library/LaunchAgents/ai.aetheros.gateway.plist`.
 - **AETHEROS_HOME** — scopes the gateway to your Aetheros installation.
 
 :::tip PATH changes after install
-launchd plists are static — if you install new tools (e.g. a new Node.js version via nvm, or ffmpeg via Homebrew) after setting up the gateway, run `hermes gateway install` again to capture the updated PATH. The gateway will detect the stale plist and reload automatically.
+launchd plists are static — if you install new tools (e.g. a new Node.js version via nvm, or ffmpeg via Homebrew) after setting up the gateway, run `aetheros gateway install` again to capture the updated PATH. The gateway will detect the stale plist and reload automatically.
 :::
 
 :::info Multiple installations

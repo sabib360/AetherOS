@@ -317,9 +317,9 @@ def cmd_mcp_add(args):
     if not url and not command:
         _error("Must specify --url <endpoint>, --command <cmd>, or --preset <name>")
         _info("Examples:")
-        _info('  hermes mcp add ink --url "https://mcp.ml.ink/mcp"')
-        _info('  hermes mcp add github --command npx --args @modelcontextprotocol/server-github')
-        _info('  hermes mcp add myserver --preset mypreset')
+        _info('  aetheros mcp add ink --url "https://mcp.ml.ink/mcp"')
+        _info('  aetheros mcp add github --command npx --args @modelcontextprotocol/server-github')
+        _info('  aetheros mcp add myserver --preset mypreset')
         return
 
     # Check if server already exists
@@ -405,7 +405,7 @@ def cmd_mcp_add(args):
             server_config["enabled"] = False
             _save_mcp_server(name, server_config)
             _success(f"Saved '{name}' to config (disabled)")
-            _info("Fix the issue, then: hermes mcp test " + name)
+            _info("Fix the issue, then: aetheros mcp test " + name)
         return
 
     if not tools:
@@ -519,8 +519,8 @@ def cmd_mcp_list(args=None):
         _info("No MCP servers configured.")
         print()
         _info("Add one with:")
-        _info('  hermes mcp add <name> --url <endpoint>')
-        _info('  hermes mcp add <name> --command <cmd> --args <args...>')
+        _info('  aetheros mcp add <name> --url <endpoint>')
+        _info('  aetheros mcp add <name> --command <cmd> --args <args...>')
         print()
         return
 
@@ -878,7 +878,7 @@ def mcp_command(args):
         run_picker()
         print(color("  Commands:", Colors.CYAN))
         _info("aetheros mcp                                    Open the catalog picker (default)")
-        _info("aetheros mcp catalog                            List Nous-approved MCPs")
+        _info("aetheros mcp catalog                            List AetherOS-approved MCPs")
         _info("aetheros mcp install <name>                     Install a catalog MCP")
         _info("aetheros mcp serve                              Run as MCP server")
         _info("aetheros mcp add <name> --url <endpoint>        Add a custom MCP server")

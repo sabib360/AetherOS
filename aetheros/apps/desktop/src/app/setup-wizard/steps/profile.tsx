@@ -1,6 +1,5 @@
 import { useStore } from '@nanostores/react'
 
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -22,17 +21,17 @@ export function ProfileStep() {
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2 space-y-2">
           <Label htmlFor="displayName">Display Name</Label>
-          <Input id="displayName" placeholder="Your name" value={p.displayName} onChange={e => updateProfile({ displayName: e.target.value })} />
+          <Input id="displayName" onChange={e => updateProfile({ displayName: e.target.value })} placeholder="Your name" value={p.displayName} />
         </div>
 
         <div className="col-span-2 space-y-2">
           <Label htmlFor="workspaceName">Workspace Name</Label>
-          <Input id="workspaceName" placeholder="My Workspace" value={p.workspaceName} onChange={e => updateProfile({ workspaceName: e.target.value })} />
+          <Input id="workspaceName" onChange={e => updateProfile({ workspaceName: e.target.value })} placeholder="My Workspace" value={p.workspaceName} />
         </div>
 
         <div className="space-y-2">
           <Label>Language</Label>
-          <Select value={p.language} onValueChange={v => updateProfile({ language: v })}>
+          <Select onValueChange={v => updateProfile({ language: v })} value={p.language}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {LANGUAGE_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -42,7 +41,7 @@ export function ProfileStep() {
 
         <div className="space-y-2">
           <Label>Country</Label>
-          <Select value={p.country} onValueChange={v => updateProfile({ country: v })}>
+          <Select onValueChange={v => updateProfile({ country: v })} value={p.country}>
             <SelectTrigger><SelectValue placeholder="Select country" /></SelectTrigger>
             <SelectContent>
               {COUNTRY_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -52,7 +51,7 @@ export function ProfileStep() {
 
         <div className="col-span-2 space-y-2">
           <Label>Timezone</Label>
-          <Select value={p.timezone} onValueChange={v => updateProfile({ timezone: v })}>
+          <Select onValueChange={v => updateProfile({ timezone: v })} value={p.timezone}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {TIMEZONE_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -62,7 +61,7 @@ export function ProfileStep() {
 
         <div className="space-y-2">
           <Label>Theme</Label>
-          <Select value={p.theme} onValueChange={v => updateProfile({ theme: v })}>
+          <Select onValueChange={v => updateProfile({ theme: v })} value={p.theme}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {THEME_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -72,7 +71,7 @@ export function ProfileStep() {
 
         <div className="space-y-2">
           <Label>Accent Color</Label>
-          <Select value={p.accentColor} onValueChange={v => updateProfile({ accentColor: v })}>
+          <Select onValueChange={v => updateProfile({ accentColor: v })} value={p.accentColor}>
             <SelectTrigger><SelectValue placeholder="Default" /></SelectTrigger>
             <SelectContent>
               {ACCENT_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}

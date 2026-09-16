@@ -3,7 +3,7 @@ from __future__ import annotations
 import time, uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, Optional
 
 
 class ExecutionMode(Enum):
@@ -15,6 +15,7 @@ class ExecutionMode(Enum):
 
 class TaskStatus(Enum):
     PENDING = "pending"
+    QUEUED = "queued"
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
@@ -22,6 +23,8 @@ class TaskStatus(Enum):
     PAUSED = "paused"
     BLOCKED = "blocked"
     ROLLED_BACK = "rolled_back"
+    TIMEOUT = "timeout"
+    EMERGENCY_STOPPED = "emergency_stopped"
 
 
 class AgentRole(Enum):
@@ -167,6 +170,8 @@ class Task:
     estimated_duration: float = 0.0
     actual_duration: float = 0.0
     progress: float = 0.0
+    priority: int = 0
+    timeout: Optional[float] = None
     logs: list[LogEntry] = field(default_factory=list)
     undo_actions: list[UndoAction] = field(default_factory=list)
 

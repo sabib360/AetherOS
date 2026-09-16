@@ -241,9 +241,9 @@ def _remove_nous_device_code(provider: str, removed) -> RemovalResult:
     """Nous OAuth lives in auth.json providers.nous — clear it and suppress.
 
     We suppress in addition to clearing because nothing else stops a future
-    `aetheros auth add nous` (or any other path that writes providers.nous)
+    `aetheros auth add aetheros` (or any other path that writes providers.nous)
     from re-seeding before the user has decided to.  Suppression forces
-    them to go through `aetheros auth add nous` to re-engage, which is the
+    them to go through `aetheros auth add aetheros` to re-engage, which is the
     documented re-add path and clears the suppression atomically.
     """
     result = RemovalResult()

@@ -1,12 +1,15 @@
 /**
- * AetherOS Desktop — centralized design tokens (Master 22, Phase 5).
+ * AetherOS Desktop — centralized design tokens (Master 36, Flagship Redesign).
  *
- * Single source of truth for non-color primitives consumed by Tailwind
+ * Single source of truth for ALL non-color primitives consumed by Tailwind
  * utilities and component variants. Additive only: existing `themes/`
  * color palettes remain authoritative for colors; these tokens formalize
- * spacing, radius, typography scale, shadows, z-index layers, motion and
- * breakpoints so future restyling iterates here — never ad hoc in
- * components (audit backlog item #1).
+ * spacing, radius, typography scale, shadows, z-index layers, motion, breakpoints,
+ * accessibility, and motion preferences so future restyling iterates here —
+ * never ad hoc in components.
+ *
+ * Every token has corresponding component states (default, hover, focus, active,
+ * disabled, loading, error, success, warning) defined in the component library.
  */
 
 export const spacing = {
@@ -23,6 +26,8 @@ export const spacing = {
   12: '3rem',
   16: '4rem',
   20: '5rem',
+  24: '6rem',
+  32: '8rem',
 } as const;
 
 export const radius = {
@@ -35,9 +40,9 @@ export const radius = {
   panel: '0.75rem',
   dialog: '0.875rem',
   full: '9999px',
+  pill: '100rem',
 } as const;
 
-/** Type ramp: display → heading → body → caption → metadata/code/status. */
 export const fontSize = {
   display: ['2.5rem', { lineHeight: '1.1', fontWeight: '600' }],
   heading: ['1.25rem', { lineHeight: '1.35', fontWeight: '600' }],
@@ -46,6 +51,14 @@ export const fontSize = {
   caption: ['0.75rem', { lineHeight: '1.5', fontWeight: '400' }],
   metadata: ['0.6875rem', { lineHeight: '1.4', fontWeight: '400' }],
   code: ['0.8125rem', { lineHeight: '1.55', fontWeight: '450' }],
+  label: ['0.875rem', { lineHeight: '1.6', fontWeight: '500' }],
+  button: ['0.875rem', { lineHeight: '1.25', fontWeight: '600' }],
+} as const;
+
+export const fontFamily = {
+  sans: '"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+  mono: '"JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace',
+  display: '"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
 } as const;
 
 export const boxShadow = {
@@ -53,6 +66,9 @@ export const boxShadow = {
   panel: '0 1px 2px rgb(0 0 0 / 0.28), 0 4px 16px rgb(0 0 0 / 0.18)',
   overlay: '0 4px 12px rgb(0 0 0 / 0.32), 0 16px 48px rgb(0 0 0 / 0.28)',
   focus: '0 0 0 1px var(--ring-color, transparent)',
+  card: '0 1px 3px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08)',
+  elevated: '0 4px 12px rgb(0 0 0 / 0.25)',
+  high: '0 8px 24px rgb(0 0 0 / �.35)',
 } as const;
 
 /** Strict layering contract — prevents ad-hoc z-index races. */
@@ -66,6 +82,9 @@ export const zIndex = {
   popover: 500,
   toast: 600,
   tooltip: 700,
+  commandPalette: 800,
+  agentWorking: 900,
+  approvalOverlay: 1000,
 } as const;
 
 /** Consistent micro-transitions; respects reduced motion via CSS layer. */
@@ -74,14 +93,16 @@ export const duration = {
   fast: '120ms',
   normal: '180ms',
   slow: '260ms',
+  modal: '320ms',
 } as const;
 
 export const easing = {
   standard: 'cubic-bezier(0.2, 0, 0, 1)',
   exit: 'cubic-bezier(0.4, 0, 1, 1)',
+  modal: 'cubic-bezier(0.0, 0, 0.2, 1)',
 } as const;
 
-/** Desktop window breakpoints (P29): small → standard → large → ultrawide. */
+/** Desktop window breakpoints (P29 → P36 upgrade): small → standard → large → ultrawide. */
 export const breakpoints = {
   'desktop-sm': '1024px',
   'desktop-md': '1440px',
@@ -89,15 +110,24 @@ export const breakpoints = {
   ultrawide: '2560px',
 } as const;
 
+/** Accessibility: reduced motion preference. */
+export const reducedMotion = {
+  enabled: false,
+  durationScale: 0, // 0 = disabled, 1 = normal
+} as const;
+
+/** Color tokens are defined in themes/presets.ts — this file is non-color primitives only. */
 const tokens = {
   spacing,
   radius,
   fontSize,
+  fontFamily,
   boxShadow,
   zIndex,
   duration,
   easing,
   breakpoints,
+  reducedMotion,
 } as const;
 
 export default tokens;

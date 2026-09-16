@@ -67,19 +67,30 @@ const patch = (u: Partial<CommandCenterState>) =>
   $commandCenter.set({ ...$commandCenter.get(), ...u })
 
 export function setIsOpen(o: boolean) { patch({ isOpen: o }) }
+
 export function setQuery(q: string) { patch({ query: q }) }
+
 export function setMatches(m: CommandMatch[]) { patch({ matches: m }) }
+
 export function setActions(a: AIAction[]) { patch({ actions: a }) }
+
 export function addHistoryEntry(e: CommandHistoryEntry) { patch({ history: [...$commandCenter.get().history, e] }) }
+
 export function setActiveCommand(c: CommandMatch | null) { patch({ activeCommand: c }) }
+
 export function setVoiceCommandEnabled(e: boolean) { patch({ voiceCommandEnabled: e }) }
+
 export function setKeyboardShortcutsEnabled(e: boolean) { patch({ keyboardShortcutsEnabled: e }) }
+
 export function setNaturalLanguageEnabled(e: boolean) { patch({ naturalLanguageEnabled: e }) }
+
 export function setCustomCommandsEnabled(e: boolean) { patch({ customCommandsEnabled: e }) }
+
 export function addRecentCommand(c: string) {
   const recent = $commandCenter.get().recentCommands
   patch({ recentCommands: [c, ...recent.filter(r => r !== c)].slice(0, 20) })
 }
+
 export function setLearningMode(l: boolean) { patch({ learningMode: l }) }
 
 export const DEFAULT_ACTIONS: AIAction[] = [

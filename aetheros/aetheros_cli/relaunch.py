@@ -2,10 +2,10 @@
 Unified self-relaunch for Aetheros CLI.
 
 Preserves critical flags (--tui, --dev, --profile, --model, etc.) across
-process replacement so that ``hermes sessions browse`` or post-setup relaunch
+process replacement so that ``aetheros sessions browse`` or post-setup relaunch
 doesn't silently drop the user's UI mode or other preferences.
 
-Also works when ``hermes`` is not on PATH (e.g. ``nix run`` or ``python -m``).
+Also works when ``aetheros`` is not on PATH (e.g. ``nix run`` or ``python -m``).
 """
 
 import os
@@ -22,7 +22,7 @@ from aetheros_cli._parser import (
 def _build_inherited_flag_table() -> list[tuple[str, bool]]:
     """Build the ``(option_string, takes_value)`` table of flags that must
     survive a self-relaunch, by introspecting the real parser used by
-    ``hermes`` itself.
+    ``aetheros`` itself.
 
     A flag participates if its argparse Action carries
     ``inherit_on_relaunch = True`` — set by ``_parser._inherited_flag``.
@@ -78,7 +78,7 @@ def _extract_inherited_flags(argv: Sequence[str]) -> list[str]:
 
 
 def resolve_aetheros_bin() -> Optional[str]:
-    """Find the hermes entry point.
+    """Find the aetheros entry point.
 
     Priority:
       1. ``sys.argv[0]`` if it resolves to a real executable.
@@ -158,7 +158,7 @@ def relaunch(
     preserve_inherited: bool = True,
     original_argv: Optional[Sequence[str]] = None,
 ) -> None:
-    """Replace the current process with a fresh hermes invocation.
+    """Replace the current process with a fresh aetheros invocation.
 
     On POSIX we use ``os.execvp`` which replaces the running process with
     the new one in place — same PID, no double-fork.  That's what the
@@ -176,7 +176,7 @@ def relaunch(
     (which routes through ``cmd.exe`` via ``shell=False`` + PATHEXT resolution),
     wait for it to exit, then propagate its exit code via ``sys.exit``.
     That's functionally equivalent — the user sees "aetheros exited, then
-    new hermes started" — just with two PIDs in play instead of one.
+    new aetheros started" — just with two PIDs in play instead of one.
     """
     new_argv = build_relaunch_argv(
         extra_args, preserve_inherited=preserve_inherited, original_argv=original_argv

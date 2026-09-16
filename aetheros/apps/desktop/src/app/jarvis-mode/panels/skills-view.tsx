@@ -1,5 +1,6 @@
-import { memo } from 'react'
 import { motion } from 'motion/react'
+import { memo } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 
 const SKILLS = [
@@ -22,14 +23,14 @@ function SkillsViewComponent() {
       <div className="space-y-2 flex-1 overflow-y-auto scrollbar-dt">
         {SKILLS.map((skill, i) => (
           <motion.div
-            key={skill.name}
-            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.04 }}
             className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.05] transition-all cursor-pointer"
+            initial={{ opacity: 0, y: 8 }}
+            key={skill.name}
+            transition={{ delay: i * 0.04 }}
           >
             <div className="flex items-center justify-center size-8 rounded-lg bg-[#00d4ff]/10 shrink-0">
-              <Codicon name={skill.icon} className="size-4 text-[#00d4ff]" />
+              <Codicon className="size-4 text-[#00d4ff]" name={skill.icon} />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
@@ -40,7 +41,7 @@ function SkillsViewComponent() {
               </div>
               <div className="text-[11px] text-white/30 mt-0.5">{skill.description}</div>
             </div>
-            <Codicon name="check" className="size-3.5 text-emerald-400" />
+            <Codicon className="size-3.5 text-emerald-400" name="check" />
           </motion.div>
         ))}
       </div>

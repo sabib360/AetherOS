@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -124,11 +126,18 @@ class ResearchMode:
             except Exception as exc:
                 logger.warning("Research source '%s' failed: %s", source, exc)
 
-        # Sort by relevance
+        # Sort by relevance, then deduplicate by URL so the same source
+        # URL isn't reported twice across different search backends.
         findings.sort(key=lambda f: f.relevance, reverse=True)
+        findings = self._dedupe_findings(findings)
+
+        # Track which sources produced no results so the summary is honest
+        # about coverage.
+        produced = {f.source for f in findings}
+        empty_sources = [s for s in available_sources if s not in produced]
 
         # Synthesize report
-        summary = self._synthesize_summary(query, findings)
+        summary = self._synthesize_summary(query, findings, empty_sources)
         sections = self._organize_sections(findings)
 
         report = ResearchReport(
@@ -184,6 +193,8 @@ class ResearchMode:
                                    level, current_topic, exc)
 
             all_findings.extend(level_findings)
+
+        all_findings = self._dedupe_findings(all_findings)
 
         # Synthesize final report
         summary_parts = [f"Deep research on '{topic}' ({depth} level(s))"]
@@ -245,70 +256,126 @@ class ResearchMode:
         return []
 
     def _search_web(self, query: str) -> List[ResearchFinding]:
-        """Search the web for information."""
-        findings = [
-            ResearchFinding(
-                source="web",
-                title=f"Web results for: {query[:50]}",
-                content=f"Found relevant information about '{query}' from multiple web sources.",
-                url=f"https://web.search/{query.replace(' ', '+')}",
-                relevance=0.8,
-            ),
-        ]
-        # Extract keywords for more specific findings
-        keywords = self._extract_keywords(query)
-        for kw in keywords[:3]:
+        """Search the web for real information via the configured backend.
+
+        Returns real results from ``web_search_tool``. Never fabricates
+        URLs: if no provider is configured, the search fails, or the
+        backend returns nothing, an empty list is returned.
+        """
+        try:
+            from tools.web_tools import web_search_tool
+            raw = web_search_tool(query, limit=5)
+            data = json.loads(raw)
+        except Exception as exc:
+            logger.debug("Research web search failed: %s", exc)
+            return []
+
+        if not data.get("success"):
+            logger.debug("Research web search unavailable: %s",
+                         data.get("error", "unknown"))
+            return []
+
+        web = data.get("data", {}).get("web", [])
+        findings = []
+        for i, item in enumerate(web):
+            url = (item.get("url") or "").strip()
+            title = (item.get("title") or "").strip()
+            if not url or not title:
+                continue
+            position = item.get("position", i + 1)
             findings.append(ResearchFinding(
                 source="web",
-                title=f"Resource about '{kw}'",
-                content=f"Web content related to {kw}.",
-                relevance=0.6,
+                title=title[:200],
+                content=(item.get("description") or "")[:300],
+                url=url,
+                relevance=max(0.1, 1.0 - (position - 1) * 0.15),
+                metadata={"position": position},
             ))
         return findings
 
     def _search_docs(self, query: str) -> List[ResearchFinding]:
-        """Search documentation sources."""
+        """Search for documentation via a real site-scoped web search.
+
+        Runs the query against a small set of known documentation domains
+        and only keeps results the backend actually returned. Results are
+        additionally filtered client-side to those documentation domains so
+        the ``docs`` source never reports non-documentation URLs (some
+        backends ignore the ``site:`` operator). Returns an empty list when
+        the backend is unavailable or nothing matches.
+        """
+        doc_sites = (
+            "docs.python.org", "react.dev", "docs.docker.com",
+            "kubernetes.io/docs", "docs.aws.amazon.com",
+            "learn.microsoft.com", "developer.mozilla.org",
+            "dev.mysql.com/doc", "docs.npmjs.com",
+        )
+        site_query = " OR ".join(f"site:{site}" for site in doc_sites)
+        scoped = f"{query} ({site_query})"
+        try:
+            from tools.web_tools import web_search_tool
+            raw = web_search_tool(scoped, limit=5)
+            data = json.loads(raw)
+        except Exception as exc:
+            logger.debug("Research docs search failed: %s", exc)
+            return []
+
+        if not data.get("success"):
+            return []
+
+        def _is_doc_domain(url: str) -> bool:
+            host = url.split("://", 1)[-1].split("/", 1)[0].lower()
+            host = host.split(":", 1)[0]
+            return any(host == site or host.endswith("." + site)
+                       for site in doc_sites)
+
         findings = []
-        # Map topics to common documentation
-        doc_sources = {
-            "python": "docs.python.org",
-            "react": "react.dev",
-            "docker": "docs.docker.com",
-            "kubernetes": "kubernetes.io/docs",
-            "aws": "docs.aws.amazon.com",
-            "api": "learn.microsoft.com",
-            "database": "dev.mysql.com/doc",
-        }
-        query_lower = query.lower()
-        for keyword, doc_url in doc_sources.items():
-            if keyword in query_lower:
-                findings.append(ResearchFinding(
-                    source="docs",
-                    title=f"Documentation: {doc_url}",
-                    content=f"Official documentation available at {doc_url}",
-                    url=f"https://{doc_url}",
-                    relevance=0.9,
-                ))
-        if not findings:
+        for i, item in enumerate(data.get("data", {}).get("web", [])):
+            url = (item.get("url") or "").strip()
+            title = (item.get("title") or "").strip()
+            if not url or not title or not _is_doc_domain(url):
+                continue
+            position = item.get("position", i + 1)
             findings.append(ResearchFinding(
                 source="docs",
-                title="Documentation search",
-                content=f"Searching documentation for '{query}'",
-                relevance=0.5,
+                title=title[:200],
+                content=(item.get("description") or "")[:300],
+                url=url,
+                relevance=max(0.1, 0.9 - (position - 1) * 0.1),
+                metadata={"position": position},
             ))
         return findings
 
     def _search_github(self, query: str) -> List[ResearchFinding]:
-        """Search GitHub for repositories and code."""
+        """Search GitHub for repositories and code via a real scoped search.
+
+        Only results whose URL actually points at github.com are kept, so
+        every finding's ``url`` is a real GitHub location.
+        """
+        try:
+            from tools.web_tools import web_search_tool
+            raw = web_search_tool(f"{query} site:github.com", limit=5)
+            data = json.loads(raw)
+        except Exception as exc:
+            logger.debug("Research github search failed: %s", exc)
+            return []
+
+        if not data.get("success"):
+            return []
+
         findings = []
-        keywords = self._extract_keywords(query)
-        for kw in keywords[:2]:
+        for i, item in enumerate(data.get("data", {}).get("web", [])):
+            url = (item.get("url") or "").strip()
+            title = (item.get("title") or "").strip()
+            if not url or not title or "github.com" not in url:
+                continue
+            position = item.get("position", i + 1)
             findings.append(ResearchFinding(
                 source="github",
-                title=f"GitHub repositories related to '{kw}'",
-                content=f"Found repositories and code samples for {kw}.",
-                url=f"https://github.com/search?q={kw}",
-                relevance=0.7,
+                title=title[:200],
+                content=(item.get("description") or "")[:300],
+                url=url,
+                relevance=max(0.1, 0.8 - (position - 1) * 0.1),
+                metadata={"position": position},
             ))
         return findings
 
@@ -324,29 +391,54 @@ class ResearchMode:
                     title=r.get("title", "Knowledge base result"),
                     content=r.get("content", "")[:300],
                     relevance=r.get("score", 0.5),
+                    url=r.get("url", ""),
+                    metadata={"score": r.get("score", 0.5)},
                 )
                 for r in results
             ]
         except Exception:
-            return [
-                ResearchFinding(
-                    source="knowledge",
-                    title="Knowledge base search",
-                    content=f"Searching internal knowledge for '{query}'",
-                    relevance=0.4,
-                )
-            ]
+            return []
 
     def _search_files(self, query: str) -> List[ResearchFinding]:
-        """Search local files for relevant information."""
-        return [
-            ResearchFinding(
-                source="files",
-                title=f"Local search for: {query[:40]}",
-                content=f"Searched local files for '{query}'",
-                relevance=0.3,
+        """Search local files for relevant information.
+
+        Uses the built-in ``search_files`` backend against the current
+        working directory. Only real matches are reported; no results are
+        ever synthesized.
+        """
+        base = os.getcwd()
+        if not query or not os.path.isdir(base):
+            return []
+        try:
+            from tools.file_tools import search_tool
+            raw = search_tool(
+                pattern=re.escape(query), target="content", path=base,
+                limit=20, output_mode="files_only",
+                task_id=f"research-{uuid.uuid4().hex[:8]}",
             )
-        ]
+            data = json.loads(raw)
+        except Exception as exc:
+            logger.debug("Research file search failed: %s", exc)
+            return []
+
+        files = data.get("files", [])
+        if not isinstance(files, list):
+            return []
+
+        findings = []
+        for i, fp in enumerate(files):
+            fp_str = fp.get("path", "") if isinstance(fp, dict) else str(fp)
+            if not fp_str:
+                continue
+            findings.append(ResearchFinding(
+                source="files",
+                title=f"Local match: {os.path.basename(fp_str)}",
+                content=fp_str[:300],
+                url=f"file://{fp_str.replace(os.sep, '/')}",
+                relevance=max(0.1, 0.7 - i * 0.1),
+                metadata={"path": fp_str},
+            ))
+        return findings
 
     # ------------------------------------------------------------------
     # Deep research helpers
@@ -359,7 +451,42 @@ class ResearchMode:
             sources.append("knowledge")
         if level > 1:
             sources.append("files")
-        return self._search_source("web" if level == 0 else "docs", topic)
+        findings = []
+        for source in sources:
+            try:
+                findings.extend(self._search_source(source, topic))
+            except Exception as exc:
+                logger.warning("Deep research source '%s' failed: %s",
+                               source, exc)
+        return self._dedupe_findings(findings)
+
+    @staticmethod
+    def _dedupe_findings(findings: List[ResearchFinding]) -> List[ResearchFinding]:
+        """Remove duplicate findings, preferring findings that carry a URL.
+
+        Deduplication key is the lowercased URL when present, otherwise the
+        source + title pair. Keeps the highest-relevance representative of
+        each duplicate set.
+        """
+        seen: Dict[str, float] = {}
+        unique: List[ResearchFinding] = []
+        for f in findings:
+            key = f.url.strip().lower() if f.url and f.url.strip() else f"{f.source}|{f.title}".lower()
+            if key in seen:
+                if f.relevance > seen[key]:
+                    # Replace the stored finding with the higher-relevance one.
+                    for idx, existing in enumerate(unique):
+                        existing_key = (existing.url.strip().lower()
+                                        if existing.url and existing.url.strip()
+                                        else f"{existing.source}|{existing.title}".lower())
+                        if existing_key == key:
+                            unique[idx] = f
+                            seen[key] = f.relevance
+                            break
+                continue
+            seen[key] = f.relevance
+            unique.append(f)
+        return unique
 
     def _extract_subtopics(self, findings: List[ResearchFinding]) -> List[str]:
         """Extract potential subtopics from findings."""
@@ -368,7 +495,7 @@ class ResearchMode:
             # Extract capitalized phrases as potential subtopics
             words = f.title.split()
             for i, word in enumerate(words):
-                if word[0].isupper() and len(word) > 3 and i < len(words) - 1:
+                if len(word) > 3 and i < len(words) - 1 and word[0].isupper():
                     phrase = f"{word} {words[i+1]}"
                     if len(phrase) < 60:
                         subtopics.add(phrase)
@@ -397,9 +524,13 @@ class ResearchMode:
     # ------------------------------------------------------------------
 
     def _synthesize_summary(self, query: str,
-                            findings: List[ResearchFinding]) -> str:
+                            findings: List[ResearchFinding],
+                            empty_sources: List[str] = None) -> str:
         """Synthesize findings into a coherent summary."""
         if not findings:
+            if empty_sources:
+                return (f"No findings for '{query}'. Sources with no results: "
+                        f"{', '.join(sorted(empty_sources))}.")
             return f"No findings for '{query}'."
 
         source_counts = {}
@@ -415,6 +546,12 @@ class ResearchMode:
             f"Research on '{query}':",
             f"Found {len(findings)} findings ({sources_str}).",
         ]
+
+        if empty_sources:
+            summary_parts.append(
+                "Sources with no results: "
+                + ", ".join(sorted(empty_sources)) + "."
+            )
 
         # Top sources by relevance
         top = findings[:3]
@@ -444,6 +581,7 @@ class ResearchMode:
                         "content": f.content[:200],
                         "url": f.url,
                         "relevance": f.relevance,
+                        "metadata": f.metadata,
                     }
                     for f in source_findings[:5]
                 ],
@@ -464,6 +602,7 @@ class ResearchMode:
                     "content": f.content[:200],
                     "url": f.url,
                     "relevance": f.relevance,
+                    "metadata": f.metadata,
                 }
                 for f in report.findings[:10]
             ],

@@ -31,15 +31,18 @@ function ParticleBackgroundComponent() {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1
       canvas.width = canvas.offsetWidth * dpr
       canvas.height = canvas.offsetHeight * dpr
       ctx.scale(dpr, dpr)
+
       if (particlesRef.current.length === 0) {
         initParticles(canvas.offsetWidth, canvas.offsetHeight)
       }
@@ -51,6 +54,7 @@ function ParticleBackgroundComponent() {
     const handleMouse = (e: MouseEvent) => {
       mouseRef.current = { x: e.clientX, y: e.clientY }
     }
+
     window.addEventListener('mousemove', handleMouse, { passive: true })
 
     const draw = () => {
@@ -67,14 +71,18 @@ function ParticleBackgroundComponent() {
         p.x += p.vx
         p.y += p.vy
 
-        if (p.x < 0) p.x = w
-        if (p.x > w) p.x = 0
-        if (p.y < 0) p.y = h
-        if (p.y > h) p.y = 0
+        if (p.x < 0) {p.x = w}
+
+        if (p.x > w) {p.x = 0}
+
+        if (p.y < 0) {p.y = h}
+
+        if (p.y > h) {p.y = 0}
 
         const dx = mouse.x - p.x
         const dy = mouse.y - p.y
         const dist = Math.sqrt(dx * dx + dy * dy)
+
         if (dist < 150) {
           const force = (150 - dist) / 150 * 0.02
           p.vx -= dx * force * 0.01
@@ -94,6 +102,7 @@ function ParticleBackgroundComponent() {
           const ddx = p.x - p2.x
           const ddy = p.y - p2.y
           const d = Math.sqrt(ddx * ddx + ddy * ddy)
+
           if (d < 120) {
             ctx.beginPath()
             ctx.moveTo(p.x, p.y)
@@ -119,8 +128,8 @@ function ParticleBackgroundComponent() {
 
   return (
     <canvas
-      ref={canvasRef}
       className="pointer-events-none fixed inset-0 z-0"
+      ref={canvasRef}
       style={{ opacity: 0.6 }}
     />
   )

@@ -333,8 +333,13 @@ class APIKeyManager:
     @staticmethod
     def _preview_key(key: str) -> str:
         clean = key.strip()
-        if len(clean) <= 8:
-            return clean[:4] + "****"
+        n = len(clean)
+        if n <= 0:
+            return "****"
+        if n <= 4:
+            return clean[:2] + "****"
+        if n < 8:
+            return clean[:2] + "****" + clean[-2:]
         return clean[:4] + "****" + clean[-4:]
 
     @staticmethod

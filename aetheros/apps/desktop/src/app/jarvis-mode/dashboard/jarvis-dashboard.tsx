@@ -1,29 +1,31 @@
 import { useStore } from '@nanostores/react'
-import { memo, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
-import { GlassPanel } from '../shared/glass-panel'
-import {
-  $jarvisEnginePhase,
-  $jarvisEngineCycleCount,
-  $jarvisEngineActive,
-  $jarvisAutonomyEnabled,
-  $jarvisAutonomyLevel,
-  $jarvisEngineTaskStats,
-  $jarvisEngineNotificationCount,
-  $jarvisEngineSkillsCount,
-  $jarvisEngineMemoryCount,
-  $jarvisSystemStatus,
-  $jarvisActiveAgentCount,
-  $jarvisRunningJobCount,
-  syncEngineState,
-  updateEngineStats,
-  type EnginePhase
-} from '@/store/jarvis-mode'
+import { memo, useEffect, useRef } from 'react'
+
 import { getEngineState } from '@/lib/jarvis/core/engine'
-import { getTaskStats } from '@/lib/jarvis/core/task-manager'
+import { getMemoryStats } from '@/lib/jarvis/core/memory'
 import { getUnreadCount } from '@/lib/jarvis/core/notifications'
 import { getSkillStats } from '@/lib/jarvis/core/skills'
-import { getMemoryStats } from '@/lib/jarvis/core/memory'
+import { getTaskStats } from '@/lib/jarvis/core/task-manager'
+import {
+  $jarvisActiveAgentCount,
+  $jarvisAutonomyEnabled,
+  $jarvisAutonomyLevel,
+  $jarvisEngineActive,
+  $jarvisEngineCycleCount,
+  $jarvisEngineMemoryCount,
+  $jarvisEngineNotificationCount,
+  $jarvisEnginePhase,
+  $jarvisEngineSkillsCount,
+  $jarvisEngineTaskStats,
+  $jarvisRunningJobCount,
+  $jarvisSystemStatus,
+  type EnginePhase,
+  syncEngineState,
+  updateEngineStats
+} from '@/store/jarvis-mode'
+
+import { GlassPanel } from '../shared/glass-panel'
 
 const SPARKLINE_WIDTH = 200
 const SPARKLINE_HEIGHT = 48
@@ -35,11 +37,14 @@ function CpuSparkline() {
 
   useEffect(() => {
     pointsRef.current.push(status.cpu)
-    if (pointsRef.current.length > 60) pointsRef.current = pointsRef.current.slice(-60)
+
+    if (pointsRef.current.length > 60) {pointsRef.current = pointsRef.current.slice(-60)}
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
     const dpr = window.devicePixelRatio || 1
     canvas.width = SPARKLINE_WIDTH * dpr
     canvas.height = SPARKLINE_HEIGHT * dpr
@@ -47,7 +52,8 @@ function CpuSparkline() {
     ctx.clearRect(0, 0, SPARKLINE_WIDTH, SPARKLINE_HEIGHT)
 
     const pts = pointsRef.current
-    if (pts.length < 2) return
+
+    if (pts.length < 2) {return}
     const step = SPARKLINE_WIDTH / 60
 
     ctx.beginPath()
@@ -79,7 +85,7 @@ const PHASE_COLORS: Record<EnginePhase, string> = {
 
 function StatTile({ label, value, color, icon, subtitle }: { label: string; value: string | number; color: string; icon: string; subtitle?: string }) {
   return (
-    <GlassPanel intensity="light" glow="none" className="p-3 rounded-xl">
+    <GlassPanel className="p-3 rounded-xl" glow="none" intensity="light">
       <motion.div whileHover={{ scale: 1.02 }}>
         <div className="flex items-center gap-2 mb-2">
           <div className="size-2 rounded-full" style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}` }} />
@@ -96,13 +102,13 @@ function PhaseIndicator({ phase }: { phase: EnginePhase }) {
   return (
     <div className="flex items-center gap-2">
       <motion.div
-        className="size-2.5 rounded-full"
         animate={{
           scale: phase === 'idle' ? [1, 1, 1] : [1, 1.5, 1],
           opacity: phase === 'idle' ? [0.3, 0.3, 0.3] : [0.8, 0.4, 0.8]
         }}
-        transition={{ duration: 1.5, repeat: Infinity }}
+        className="size-2.5 rounded-full"
         style={{ backgroundColor: PHASE_COLORS[phase], boxShadow: `0 0 8px ${PHASE_COLORS[phase]}` }}
+        transition={{ duration: 1.5, repeat: Infinity }}
       />
       <span className="text-[13px] font-medium text-white/60">{PHASE_LABELS[phase]}</span>
     </div>
@@ -151,6 +157,7 @@ export function JarvisDashboardComponent() {
         })
       } catch { /* ignore */ }
     }, 2000)
+
     return () => clearInterval(interval)
   }, [])
 
@@ -164,7 +171,7 @@ export function JarvisDashboardComponent() {
         </div>
 
         {/* Engine Status */}
-        <GlassPanel intensity="medium" glow="cyan" className="p-4 rounded-2xl">
+        <GlassPanel className="p-4 rounded-2xl" glow="cyan" intensity="medium">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <PhaseIndicator phase={phase} />
@@ -179,7 +186,7 @@ export function JarvisDashboardComponent() {
 
           <div className="flex items-center gap-1">
             {(['idle', 'observing', 'thinking', 'planning', 'executing', 'learning'] as EnginePhase[]).map((p, i) => (
-              <div key={p} className="flex items-center gap-1">
+              <div className="flex items-center gap-1" key={p}>
                 <div className={`px-2 py-0.5 rounded text-[9px] font-medium transition-all
                   ${phase === p ? 'bg-white/[0.1] text-white/80 border border-white/[0.1]' :
                     ['idle', 'observing', 'thinking', 'planning', 'executing', 'learning'].indexOf(phase) > i ? 'opacity-50 text-white/40' : 'opacity-20 text-white/20'}`}>
@@ -203,22 +210,22 @@ export function JarvisDashboardComponent() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-4 gap-3">
-          <StatTile label="Agents" value={agentCount} color="#00d4ff" icon="hubot" subtitle="Active agents" />
-          <StatTile label="Tasks" value={`${taskStats.running}/${taskStats.total}`} color="#22c55e" icon="run-all" subtitle={`${taskStats.queued} queued`} />
-          <StatTile label="Jobs" value={jobCount} color="#f59e0b" icon="clock" subtitle="Background jobs" />
-          <StatTile label="Memory" value={memCount} color="#a78bfa" icon="database" subtitle="Memory entries" />
-          <StatTile label="Skills" value={skillsCount} color="#0066ff" icon="book" subtitle="Skills loaded" />
-          <StatTile label="Notifications" value={notifCount} color="#f59e0b" icon="bell" subtitle="Unread" />
-          <StatTile label="CPU" value={`${Math.round(status.cpu)}%`} color={status.cpu > 80 ? '#ef4444' : '#22c55e'} icon="dashboard" subtitle={`${Math.round(status.memory.percent)}% RAM`} />
-          <StatTile label="Autonomy" value={autonomyEnabled ? autonomyLevel : 'Off'} color={autonomyEnabled ? '#22c55e' : '#64748b'} icon="hubot" subtitle={autonomyEnabled ? 'Proactive mode' : 'Manual mode'} />
+          <StatTile color="#00d4ff" icon="hubot" label="Agents" subtitle="Active agents" value={agentCount} />
+          <StatTile color="#22c55e" icon="run-all" label="Tasks" subtitle={`${taskStats.queued} queued`} value={`${taskStats.running}/${taskStats.total}`} />
+          <StatTile color="#f59e0b" icon="clock" label="Jobs" subtitle="Background jobs" value={jobCount} />
+          <StatTile color="#a78bfa" icon="database" label="Memory" subtitle="Memory entries" value={memCount} />
+          <StatTile color="#0066ff" icon="book" label="Skills" subtitle="Skills loaded" value={skillsCount} />
+          <StatTile color="#f59e0b" icon="bell" label="Notifications" subtitle="Unread" value={notifCount} />
+          <StatTile color={status.cpu > 80 ? '#ef4444' : '#22c55e'} icon="dashboard" label="CPU" subtitle={`${Math.round(status.memory.percent)}% RAM`} value={`${Math.round(status.cpu)}%`} />
+          <StatTile color={autonomyEnabled ? '#22c55e' : '#64748b'} icon="hubot" label="Autonomy" subtitle={autonomyEnabled ? 'Proactive mode' : 'Manual mode'} value={autonomyEnabled ? autonomyLevel : 'Off'} />
         </div>
 
         {/* Task Status */}
-        <GlassPanel intensity="medium" glow="blue" className="p-4 rounded-2xl">
+        <GlassPanel className="p-4 rounded-2xl" glow="blue" intensity="medium">
           <div className="text-[9px] uppercase tracking-[0.15em] text-white/15 font-medium mb-3">Task Queue</div>
           <div className="flex gap-4">
             {(['total', 'running', 'queued', 'completed', 'failed', 'paused'] as const).map(key => (
-              <div key={key} className="flex-1 text-center p-2 rounded-lg bg-white/[0.02]">
+              <div className="flex-1 text-center p-2 rounded-lg bg-white/[0.02]" key={key}>
                 <div className={`text-lg font-bold ${
                   key === 'failed' ? 'text-red-400' :
                   key === 'completed' ? 'text-emerald-400' :
@@ -233,7 +240,7 @@ export function JarvisDashboardComponent() {
         </GlassPanel>
 
         {/* System Health */}
-        <GlassPanel intensity="medium" glow="none" className="p-4 rounded-2xl">
+        <GlassPanel className="p-4 rounded-2xl" glow="none" intensity="medium">
           <div className="text-[9px] uppercase tracking-[0.15em] text-white/15 font-medium mb-2">System Health</div>
           <HealthRow label="Engine" ok={engineActive} value={engineActive ? 'Running' : 'Stopped'} />
           <HealthRow label="Autonomy" ok={autonomyEnabled} value={autonomyEnabled ? `${autonomyLevel}` : 'Disabled'} />

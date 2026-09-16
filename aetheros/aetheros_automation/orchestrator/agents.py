@@ -73,8 +73,8 @@ ROLE_DEFINITIONS: dict[AgentRole, AgentDefinition] = {
         personality="Professional, clear, courteous",
         temperature=0.6,
     ),
-    AgentRole.PLANNING: AgentDefinition(
-        role=AgentRole.PLANNING,
+    AgentRole.PLANNER: AgentDefinition(
+        role=AgentRole.PLANNER,
         name="Planning Agent",
         description="Creates and organizes execution plans",
         tools=[],
@@ -123,8 +123,8 @@ ROLE_DEFINITIONS: dict[AgentRole, AgentDefinition] = {
         personality="Organized, communicative, decisive",
         temperature=0.5,
     ),
-    AgentRole.GENERAL: AgentDefinition(
-        role=AgentRole.GENERAL,
+    AgentRole.COORDINATOR: AgentDefinition(
+        role=AgentRole.COORDINATOR,
         name="General Agent",
         description="Versatile agent capable of handling various tasks",
         tools=["read_file", "write_file", "run_terminal", "web_search", "search_files"],

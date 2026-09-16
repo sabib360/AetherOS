@@ -7,8 +7,10 @@ import logging
 import sqlite3
 import threading
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Optional
 
+from aetheros_constants import get_aetheros_home
 from aetheros_knowledge.models import (
     KnowledgeDocument, DocumentChunk, KnowledgeCollection,
     Annotation, MemoryEntry, RAGPipeline, KnowledgeSource,
@@ -18,10 +20,25 @@ from aetheros_knowledge.models import (
 logger = logging.getLogger(__name__)
 
 
+DEFAULT_DB_NAME = "knowledge.db"
+
+
+def _default_db_path() -> str:
+    """Profile-aware default knowledge database path."""
+    try:
+        return str(get_aetheros_home() / "knowledge" / DEFAULT_DB_NAME)
+    except Exception:
+        return ":memory:"
+
+
 class KnowledgeStore:
-    def __init__(self, db_path: str = ":memory:"):
+    def __init__(self, db_path: str = None):
+        if db_path is None:
+            db_path = _default_db_path()
         self.db_path = db_path
         self._lock = threading.Lock()
+        if db_path != ":memory:":
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA foreign_keys=ON")
@@ -100,6 +117,20 @@ class KnowledgeStore:
                     resource_id TEXT NOT NULL, user_id TEXT,
                     permission TEXT NOT NULL, created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS claim_evidence (
+                    claim_id TEXT NOT NULL, claim_text TEXT NOT NULL,
+                    evidence_id TEXT NOT NULL, evidence_type TEXT DEFAULT 'chunk',
+                    support_type TEXT DEFAULT 'supports', confidence REAL DEFAULT 0.5,
+                    context TEXT DEFAULT '', created_at TEXT NOT NULL,
+                    created_by TEXT DEFAULT '',
+                    FOREIGN KEY (evidence_id) REFERENCES chunks(id) ON DELETE CASCADE
+                );
+                CREATE TABLE IF NOT EXISTS secure_delete_audit (
+                    id TEXT PRIMARY KEY, resource_type TEXT NOT NULL,
+                    resource_id TEXT NOT NULL, deletion_type TEXT DEFAULT 'hard',
+                    requested_by TEXT, reason TEXT, deleted_at TEXT NOT NULL,
+                    metadata TEXT DEFAULT '{}'
+                );
                 CREATE INDEX IF NOT EXISTS idx_docs_collection ON documents(collection_id);
                 CREATE INDEX IF NOT EXISTS idx_docs_status ON documents(status);
                 CREATE INDEX IF NOT EXISTS idx_docs_source ON documents(source_type);
@@ -108,6 +139,8 @@ class KnowledgeStore:
                 CREATE INDEX IF NOT EXISTS idx_memory_type ON memory(memory_type);
                 CREATE INDEX IF NOT EXISTS idx_memory_key ON memory(key);
                 CREATE INDEX IF NOT EXISTS idx_sources_type ON sources(source_type);
+                CREATE INDEX IF NOT EXISTS idx_claim_evidence_claim_id ON claim_evidence(claim_id);
+                CREATE INDEX IF NOT EXISTS idx_claim_evidence_evidence_id ON claim_evidence(evidence_id);
             """)
             self._seed_collections()
 

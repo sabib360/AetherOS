@@ -2,15 +2,16 @@ import { useEffect } from 'react'
 
 import { addActivityEvent, setBackupState, setDashboardMetrics, setHealthChecks, setRuntimeStatus } from '@/store/dashboard'
 import { updateHealthStatus } from '@/store/system'
+
+import { backupEngine } from '../../../engine/backup/backup-engine'
+import { runtimeManager } from '../../../engine/installer/runtime-manager'
+import { type DashboardData, performanceDashboardStore } from '../../../engine/performance/dashboard-store'
 import { healthEngine } from '../../../engine/self-healing/health-engine'
 import { repairSystem } from '../../../engine/self-healing/repair-system'
-import { runtimeManager } from '../../../engine/installer/runtime-manager'
-import { backupEngine } from '../../../engine/backup/backup-engine'
-import { performanceDashboardStore, type DashboardData } from '../../../engine/performance/dashboard-store'
 
 export function useEngineBridge() {
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined') {return}
 
     healthEngine.onReport(report => {
       setHealthChecks(
@@ -71,11 +72,13 @@ export function useEngineBridge() {
           id: `health-critical-${Date.now()}`, type: 'health', message: `${report.critical} critical health issue(s) detected`, timestamp: Date.now(), status: 'error'
         })
       }
+
       if (report.warning > 0) {
         addActivityEvent({
           id: `health-warning-${Date.now()}`, type: 'health', message: `${report.warning} health warning(s) found`, timestamp: Date.now(), status: 'warning'
         })
       }
+
       if (report.score === 100) {
         addActivityEvent({
           id: `health-pass-${Date.now()}`, type: 'health', message: 'All health checks passed', timestamp: Date.now(), status: 'success'
@@ -94,8 +97,11 @@ export function useEngineBridge() {
 function statusMessage(status: string): string {
   switch (status) {
     case 'healthy': return 'Check passed'
+
     case 'warning': return 'Needs attention'
+
     case 'critical': return 'Requires immediate action'
+
     default: return 'Status unknown'
   }
 }
@@ -103,16 +109,21 @@ function statusMessage(status: string): string {
 function scheduleMs(schedule: string): number {
   switch (schedule) {
     case 'hourly': return 3600000
+
     case 'daily': return 86400000
+
     case 'weekly': return 604800000
+
     default: return 86400000
   }
 }
 
 function formatTotalSize(backups: Array<{ size?: number }>): string {
   const total = backups.reduce((s, b) => s + (b.size ?? 0), 0)
-  if (total === 0) return '0 B'
+
+  if (total === 0) {return '0 B'}
   const units = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(total) / Math.log(1024))
+
   return `${(total / Math.pow(1024, i)).toFixed(1)} ${units[i]}`
 }

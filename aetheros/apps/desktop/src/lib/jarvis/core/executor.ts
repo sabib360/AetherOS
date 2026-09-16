@@ -28,6 +28,7 @@ export interface ExecutorTask {
 }
 
 const activeTasks = new Map<string, ExecutorTask>()
+
 const CAPABILITY_AVAILABILITY: Record<ExecutorCapability, boolean> = {
   mcp: false, agent: true, skill: true, python: false,
   browser: false, gateway: false, desktop: false, terminal: false,
@@ -50,20 +51,24 @@ export async function executeTask(capability: ExecutorCapability, action: string
     progress: 0,
     startedAt: Date.now()
   }
+
   activeTasks.set(task.id, task)
+
   return task
 }
 
 export function updateTask(id: string, update: Partial<ExecutorTask>): void {
   const task = activeTasks.get(id)
-  if (!task) return
+
+  if (!task) {return}
   Object.assign(task, update)
   task.startedAt = task.startedAt ?? Date.now()
 }
 
 export function completeTask(id: string, result?: unknown): void {
   const task = activeTasks.get(id)
-  if (!task) return
+
+  if (!task) {return}
   task.status = 'completed'
   task.progress = 100
   task.result = result
@@ -71,7 +76,8 @@ export function completeTask(id: string, result?: unknown): void {
 
 export function failTask(id: string, error: string): void {
   const task = activeTasks.get(id)
-  if (!task) return
+
+  if (!task) {return}
   task.status = 'failed'
   task.error = error
 }
@@ -90,7 +96,8 @@ export function getAllTasks(): ExecutorTask[] {
 
 export function cancelTask(id: string): void {
   const task = activeTasks.get(id)
-  if (!task) return
+
+  if (!task) {return}
   task.status = 'cancelled'
 }
 

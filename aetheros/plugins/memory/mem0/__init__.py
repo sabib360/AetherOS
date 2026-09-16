@@ -8,7 +8,7 @@ Original PR #2933 by kartik-mem0, adapted to MemoryProvider ABC.
 Config via environment variables:
   MEM0_API_KEY       — Mem0 Platform API key (required)
   MEM0_USER_ID       — User identifier (default: hermes-user)
-  MEM0_AGENT_ID      — Agent identifier (default: hermes)
+  MEM0_AGENT_ID      — Agent identifier (default: aetheros)
 
 Or via $AETHEROS_HOME/mem0.json.
 """

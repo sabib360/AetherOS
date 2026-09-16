@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  $scheduler, scheduleMessage, cancelScheduledMessage, pauseScheduledMessage,
-  resumeScheduledMessage, rescheduleMessage, updateScheduledContent,
-  approveScheduledMessage, markScheduledSent, markScheduledFailed,
-  getFilteredScheduledMessages, setSchedulerFilter,
+  $scheduler, approveScheduledMessage, cancelScheduledMessage, getFilteredScheduledMessages,
+  markScheduledFailed, markScheduledSent, pauseScheduledMessage,
+  rescheduleMessage, resumeScheduledMessage, scheduleMessage,
+  setSchedulerFilter, updateScheduledContent,
 } from './communications-scheduler'
 
 describe('communications-scheduler store', () => {

@@ -220,7 +220,7 @@ def build_nous_credits_snapshot(account_info) -> Optional[AccountUsageSnapshot]:
             provider="nous",
             source="portal-account",
             fetched_at=_utc_now(),
-            title="Nous credits",
+            title="AetherOS credits",
             plan=plan,
             windows=tuple(windows),
             details=tuple(details),
@@ -232,7 +232,7 @@ def build_nous_credits_snapshot(account_info) -> Optional[AccountUsageSnapshot]:
 def credits_lines(*, markdown: bool = False, timeout: float = 10.0) -> list[str]:
     """Return rendered credits /usage lines, or [] when there's nothing to show.
 
-    Account-independent of any live agent: gated on "a Nous account is logged in"
+    Account-independent of any live agent: gated on "an AetherOS account is logged in"
     (a cheap local auth-state check), then a wall-clock-bounded portal fetch. Shared
     by the CLI ``_show_usage``, the TUI ``session.usage`` RPC, and the gateway
     ``/usage`` command so all surfaces show the same block regardless of session
@@ -334,7 +334,7 @@ def _snapshot_from_credits_state(state) -> Optional[AccountUsageSnapshot]:
             provider="nous",
             source="dev-fixture",
             fetched_at=_utc_now(),
-            title="Nous credits",
+            title="AetherOS credits",
             windows=tuple(windows),
             details=tuple(details),
         )

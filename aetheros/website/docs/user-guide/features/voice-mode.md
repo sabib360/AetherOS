@@ -15,15 +15,15 @@ If you want a practical setup walkthrough with recommended configurations and re
 Before using voice features, make sure you have:
 
 1. **Aetheros installed** — `pip install aetheros` (see [Installation](/getting-started/installation))
-2. **An LLM provider configured** — run `hermes model` or set your preferred provider credentials in `~/.aetheros/.env`
-3. **A working base setup** — run `hermes` to verify the agent responds to text before enabling voice
+2. **An LLM provider configured** — run `aetheros model` or set your preferred provider credentials in `~/.aetheros/.env`
+3. **A working base setup** — run `aetheros` to verify the agent responds to text before enabling voice
 
 :::tip
-The `~/.aetheros/` directory and default `config.yaml` are created automatically the first time you run `hermes`. You only need to create `~/.aetheros/.env` manually for API keys.
+The `~/.aetheros/` directory and default `config.yaml` are created automatically the first time you run `aetheros`. You only need to create `~/.aetheros/.env` manually for API keys.
 :::
 
-:::tip Nous Portal covers both
-A paid [Nous Portal](/user-guide/features/tool-gateway) subscription supplies the LLM (step 2) **and** OpenAI TTS via the Tool Gateway — no separate OpenAI key needed. On a fresh install, `hermes setup --portal` wires both up at once.
+:::tip AetherOS covers both
+A paid [AetherOS](/user-guide/features/tool-gateway) subscription supplies the LLM (step 2) **and** OpenAI TTS via the Tool Gateway — no separate OpenAI key needed. On a fresh install, `aetheros setup --portal` wires both up at once.
 :::
 
 ## Overview
@@ -109,14 +109,14 @@ If `faster-whisper` is installed, voice mode works with **zero API keys** for ST
 
 ## CLI Voice Mode
 
-Voice mode is available in both the **classic CLI** (`hermes chat`) and the **TUI** (`hermes --tui`). Behavior is identical across both — same slash commands, same VAD silence detection, same streaming TTS, same hallucination filter. The TUI additionally forwards crash-forensic logs to `~/.aetheros/logs/` so push-to-talk failures on exotic audio backends can be reported with a full stack trace rather than disappearing silently.
+Voice mode is available in both the **classic CLI** (`aetheros chat`) and the **TUI** (`aetheros --tui`). Behavior is identical across both — same slash commands, same VAD silence detection, same streaming TTS, same hallucination filter. The TUI additionally forwards crash-forensic logs to `~/.aetheros/logs/` so push-to-talk failures on exotic audio backends can be reported with a full stack trace rather than disappearing silently.
 
 ### Quick Start
 
 Start the CLI and enable voice mode:
 
 ```bash
-hermes                # Start the interactive CLI
+aetheros                # Start the interactive CLI
 ```
 
 Then use these commands inside the CLI:
@@ -131,7 +131,7 @@ Then use these commands inside the CLI:
 
 ### How It Works
 
-1. Start the CLI with `hermes` and enable voice mode with `/voice on`
+1. Start the CLI with `aetheros` and enable voice mode with `/voice on`
 2. **Press Ctrl+B** — a beep plays (880Hz), recording starts
 3. **Speak** — a live audio level bar shows your input: `● [▁▂▃▅▇▇▅▂] ❯`
 4. **Stop speaking** — after 3 seconds of silence, recording auto-stops
@@ -180,8 +180,8 @@ If you haven't set up your messaging bots yet, see the platform-specific guides:
 Start the gateway to connect to your messaging platforms:
 
 ```bash
-hermes gateway        # Start the gateway (connects to configured platforms)
-hermes gateway setup  # Interactive setup wizard for first-time configuration
+aetheros gateway        # Start the gateway (connects to configured platforms)
+aetheros gateway setup  # Interactive setup wizard for first-time configuration
 ```
 
 ### Discord: Channels vs DMs
@@ -326,7 +326,7 @@ DISCORD_ALLOWED_USERS=your-user-id
 ### Start the Gateway
 
 ```bash
-hermes gateway        # Start with existing configuration
+aetheros gateway        # Start with existing configuration
 ```
 
 The bot should come online in Discord within a few seconds.

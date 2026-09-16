@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  $contacts, addContact, updateContact, removeContact, selectContact,
-  setContactSearch, setSelectedTag, getFilteredContacts, getAllTags,
-  addLinkToContact, mergeContacts,
-  type UnifiedContact,
+  $contacts, addContact, addLinkToContact, getAllTags, getFilteredContacts,
+  mergeContacts, removeContact, selectContact, setContactSearch,
+  setSelectedTag,
+  updateContact,
 } from './communications-contacts'
 
 describe('communications-contacts store', () => {

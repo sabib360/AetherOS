@@ -1,4 +1,4 @@
-"""Tests for hermes backup and import commands."""
+"""Tests for aetheros backup and import commands."""
 
 import json
 import os
@@ -269,7 +269,10 @@ class TestBackup:
 
         with zipfile.ZipFile(out_zip, "r") as zf:
             names = zf.namelist()
-            agent_files = [n for n in names if "aetheros" in n]
+            # Root aetheros/ REPO directory must be excluded (prefix match —
+            # a substring match would false-positive on aetheros_state.db,
+            # which is session state that belongs in the backup).
+            agent_files = [n for n in names if n.startswith("aetheros/")]
             assert agent_files == [], f"aetheros files leaked into backup: {agent_files}"
 
     def test_includes_nested_aetheros_agent_in_skills(self, tmp_path, monkeypatch):
@@ -438,7 +441,7 @@ class TestImport:
                     zf.writestr(name, content)
 
     def test_restores_files(self, tmp_path, monkeypatch):
-        """Import extracts files into hermes home."""
+        """Import extracts files into aetheros home."""
         aetheros_home = tmp_path / ".aetheros"
         aetheros_home.mkdir()
         monkeypatch.setenv("AETHEROS_HOME", str(aetheros_home))
@@ -501,7 +504,7 @@ class TestImport:
             run_import(args)
 
     def test_rejects_non_aetheros_zip(self, tmp_path, monkeypatch):
-        """Import rejects a zip that doesn't look like a hermes backup."""
+        """Import rejects a zip that doesn't look like a aetheros backup."""
         aetheros_home = tmp_path / ".aetheros"
         aetheros_home.mkdir()
         monkeypatch.setenv("AETHEROS_HOME", str(aetheros_home))
@@ -725,7 +728,7 @@ class TestValidation:
         assert ok
 
     def test_validate_rejects_random(self):
-        """Zip without hermes markers fails validation."""
+        """Zip without aetheros markers fails validation."""
         import io
         from aetheros_cli.backup import _validate_backup_zip
 
@@ -784,7 +787,7 @@ class TestValidation:
 
 class TestBackupEdgeCases:
     def test_nonexistent_aetheros_home(self, tmp_path, monkeypatch):
-        """Backup exits when hermes home doesn't exist."""
+        """Backup exits when aetheros home doesn't exist."""
         fake_home = tmp_path / "nonexistent" / ".aetheros"
         monkeypatch.setenv("AETHEROS_HOME", str(fake_home))
         monkeypatch.setattr(Path, "home", lambda: tmp_path / "nonexistent")
@@ -834,7 +837,7 @@ class TestBackupEdgeCases:
         assert (tmp_path / "mybackup.tar.zip").exists()
 
     def test_empty_aetheros_home(self, tmp_path, monkeypatch):
-        """Backup handles empty hermes home (no files to back up)."""
+        """Backup handles empty aetheros home (no files to back up)."""
         aetheros_home = tmp_path / ".aetheros"
         aetheros_home.mkdir()
         # Only excluded dirs, no actual files
@@ -908,7 +911,7 @@ class TestBackupEdgeCases:
             assert "ancient.txt" not in names
 
     def test_skips_output_zip_inside_hermes(self, tmp_path, monkeypatch):
-        """Backup skips its own output zip if it's inside hermes root."""
+        """Backup skips its own output zip if it's inside aetheros root."""
         aetheros_home = tmp_path / ".aetheros"
         aetheros_home.mkdir()
         (aetheros_home / "config.yaml").write_text("model: test\n")
@@ -1050,6 +1053,12 @@ class TestProfileRestoration:
 
     def test_import_creates_profile_wrappers(self, tmp_path, monkeypatch):
         """Import auto-creates wrapper scripts for restored profiles."""
+        import sys as _sys
+
+        def _wrapper(wrapper_dir, name):
+            # create_wrapper_script() emits `<name>.bat` on Windows.
+            return wrapper_dir / (f"{name}.bat" if _sys.platform == "win32" else name)
+
         aetheros_home = tmp_path / ".aetheros"
         aetheros_home.mkdir()
         monkeypatch.setenv("AETHEROS_HOME", str(aetheros_home))
@@ -1077,15 +1086,20 @@ class TestProfileRestoration:
         assert (aetheros_home / "profiles" / "researcher" / "config.yaml").exists()
 
         # Wrapper scripts should be created
-        assert (wrapper_dir / "coder").exists()
-        assert (wrapper_dir / "researcher").exists()
+        assert _wrapper(wrapper_dir, "coder").exists()
+        assert _wrapper(wrapper_dir, "researcher").exists()
 
         # Wrappers should contain the right content
-        coder_wrapper = (wrapper_dir / "coder").read_text()
+        coder_wrapper = _wrapper(wrapper_dir, "coder").read_text()
         assert "aetheros -p coder" in coder_wrapper
 
     def test_import_skips_profile_dirs_without_config(self, tmp_path, monkeypatch):
         """Import doesn't create wrappers for profile dirs without config."""
+        import sys as _sys
+
+        def _wrapper(wrapper_dir, name):
+            return wrapper_dir / (f"{name}.bat" if _sys.platform == "win32" else name)
+
         aetheros_home = tmp_path / ".aetheros"
         aetheros_home.mkdir()
         monkeypatch.setenv("AETHEROS_HOME", str(aetheros_home))
@@ -1107,8 +1121,8 @@ class TestProfileRestoration:
         run_import(args)
 
         # Only valid profile should get a wrapper
-        assert (wrapper_dir / "valid").exists()
-        assert not (wrapper_dir / "empty").exists()
+        assert _wrapper(wrapper_dir, "valid").exists()
+        assert not _wrapper(wrapper_dir, "empty").exists()
 
     def test_import_without_profiles_module(self, tmp_path, monkeypatch):
         """Import gracefully handles missing profiles module (fresh install)."""

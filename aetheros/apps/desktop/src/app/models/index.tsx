@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-
-import { getGlobalModelOptions, getEnvVars, listOAuthProviders } from '@/aetheros'
-import { ModelManager } from '@/app/provider-manager/model-manager'
-import { PageShell } from '@/app/page-shell'
-import { setCurrentModel, setCurrentProvider } from '@/store/session'
-import {
-  setModels,
-  setProviders,
-  type ManagerModel,
-  type ManagerProvider
-} from '@/store/provider-manager'
 import { useEffect } from 'react'
+
+import { getEnvVars, getGlobalModelOptions, listOAuthProviders } from '@/aetheros'
+import { PageShell } from '@/app/page-shell'
+import { ModelManager } from '@/app/provider-manager/model-manager'
+import {
+  type ManagerModel,
+  type ManagerProvider,
+  setModels,
+  setProviders
+} from '@/store/provider-manager'
+import { setCurrentModel, setCurrentProvider } from '@/store/session'
 
 export function ModelsView() {
   const { data: modelOptions } = useQuery({
@@ -32,7 +32,7 @@ export function ModelsView() {
   })
 
   useEffect(() => {
-    if (!modelOptions?.providers) return
+    if (!modelOptions?.providers) {return}
 
     const oauthSet = new Set((oauthProviders?.providers ?? []).map((p: { id: string }) => p.id))
 
@@ -40,6 +40,7 @@ export function ModelsView() {
       const slug = p.provider ?? ''
       const isLocal = ['ollama', 'lm-studio', 'vllm', 'llama-cpp', 'text-generation-webui', 'koboldcpp', 'local'].includes(slug)
       const isCustom = p.auth_type === 'api_key' && !p.is_current && !isLocal && !oauthSet.has(slug)
+
       return {
         slug,
         name: p.name,
@@ -63,9 +64,11 @@ export function ModelsView() {
 
     const allModels: ManagerModel[] = []
     const seen = new Set<string>()
+
     for (const p of modelOptions.providers) {
       const pricing = p.pricing as Record<string, { input: string; output: string; cache: string | null; free: boolean }> | undefined
       const caps = p.capabilities as Record<string, { fast: boolean; reasoning: boolean }> | undefined
+
       for (const m of (p.models ?? [])) {
         if (!seen.has(m)) {
           seen.add(m)
@@ -98,6 +101,7 @@ export function ModelsView() {
         }
       }
     }
+
     setModels(allModels)
 
     if (modelOptions?.provider && modelOptions?.model) {
@@ -105,11 +109,14 @@ export function ModelsView() {
       setCurrentModel(modelOptions.model)
     } else {
       const currentProv = providers.find(p => p.authenticated)
+
       if (currentProv) {
         setCurrentProvider(currentProv.slug)
+
         if (currentProv.modelCount > 0) {
           const firstModel = allModels.find(m => m.provider === currentProv.slug)
-          if (firstModel) setCurrentModel(firstModel.name)
+
+          if (firstModel) {setCurrentModel(firstModel.name)}
         }
       }
     }

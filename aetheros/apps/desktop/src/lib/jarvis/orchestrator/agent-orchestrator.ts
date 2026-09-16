@@ -1,10 +1,11 @@
-import type { AgentType, AgentTask, ExecutionPlan, ExecutionPlanStep } from '../types'
 import {
   addJarvisAgent,
-  updateJarvisAgent,
+  type JarvisAgent,
   removeJarvisAgent,
-  type JarvisAgent
+  updateJarvisAgent
 } from '@/store/jarvis-mode'
+
+import type { AgentTask, AgentType, ExecutionPlanStep } from '../types'
 
 // ─── Agent Registry ───────────────────────────────────────────────────────────
 
@@ -149,27 +150,37 @@ export function getAgentDefinition(type: AgentType): AgentDefinition {
 
 export function getActiveAgentCount(type: AgentType): number {
   let count = 0
+
   for (const task of activeAgents.values()) {
-    if (task.agentType === type && task.status === 'running') count++
+    if (task.agentType === type && task.status === 'running') {count++}
   }
+
   return count
 }
 
 export function canSpawnAgent(type: AgentType): boolean {
   const def = AGENT_DEFINITIONS[type]
+
   return getActiveAgentCount(type) < def.maxConcurrent
 }
 
 export function selectAgentForStep(step: ExecutionPlanStep): AgentType {
-  if (step.agentType) return step.agentType
+  if (step.agentType) {return step.agentType}
 
   const tools = step.tools
-  if (tools.some(t => ['terminal', 'shell.exec'].includes(t))) return 'terminal'
-  if (tools.some(t => ['browser_navigate', 'browser_click', 'browser_extract'].includes(t))) return 'browser'
-  if (tools.some(t => ['read_file', 'write_file', 'search_files', 'patch'].includes(t))) return 'file'
-  if (tools.some(t => ['web_search', 'web_extract'].includes(t))) return 'research'
-  if (tools.some(t => ['memory_search', 'memory_store'].includes(t))) return 'memory'
-  if (tools.some(t => ['cronjob'].includes(t))) return 'automation'
+
+  if (tools.some(t => ['terminal', 'shell.exec'].includes(t))) {return 'terminal'}
+
+  if (tools.some(t => ['browser_navigate', 'browser_click', 'browser_extract'].includes(t))) {return 'browser'}
+
+  if (tools.some(t => ['read_file', 'write_file', 'search_files', 'patch'].includes(t))) {return 'file'}
+
+  if (tools.some(t => ['web_search', 'web_extract'].includes(t))) {return 'research'}
+
+  if (tools.some(t => ['memory_search', 'memory_store'].includes(t))) {return 'memory'}
+
+  if (tools.some(t => ['cronjob'].includes(t))) {return 'automation'}
+
   return 'coding'
 }
 
@@ -206,6 +217,7 @@ export function createAgentTask(
     currentTask: step.label,
     startedAt: task.startTime
   }
+
   addJarvisAgent(jarvisAgent)
 
   return task
@@ -213,10 +225,12 @@ export function createAgentTask(
 
 export function updateAgentProgress(taskId: string, progress: number, log?: string) {
   const task = activeAgents.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
 
   task.progress = progress
-  if (log) task.logs.push(`[${new Date().toISOString()}] ${log}`)
+
+  if (log) {task.logs.push(`[${new Date().toISOString()}] ${log}`)}
 
   updateJarvisAgent(taskId, {
     progress,
@@ -226,7 +240,8 @@ export function updateAgentProgress(taskId: string, progress: number, log?: stri
 
 export function completeAgentTask(taskId: string, result: string) {
   const task = activeAgents.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
 
   task.status = 'completed'
   task.result = result
@@ -245,7 +260,8 @@ export function completeAgentTask(taskId: string, result: string) {
 
 export function failAgentTask(taskId: string, error: string) {
   const task = activeAgents.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
 
   task.status = 'failed'
   task.error = error
@@ -262,7 +278,8 @@ export function failAgentTask(taskId: string, error: string) {
 
 export function cancelAgentTask(taskId: string) {
   const task = activeAgents.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
 
   task.cancelToken?.abort()
   task.status = 'cancelled'

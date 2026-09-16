@@ -14,9 +14,9 @@ export function HistoryView() {
       }
     >
       <EmptyState
+        description="Past conversations and agent activity will appear here"
         icon="history"
         title="Session history"
-        description="Past conversations and agent activity will appear here"
       />
     </PageShell>
   )

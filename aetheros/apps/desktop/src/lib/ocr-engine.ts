@@ -1,5 +1,5 @@
-import { setOCRStatus, setOCRResult, setOCRError } from '@/store/ocr-store'
-import type { OCRResult, OCRProviderType } from '@/store/ocr-store'
+import { setOCRError, setOCRResult, setOCRStatus } from '@/store/ocr-store'
+import type { OCRProviderType, OCRResult } from '@/store/ocr-store'
 
 export interface OCRRequest {
   imageData: string
@@ -12,11 +12,13 @@ export interface OCRRequest {
 
 export async function performOCR(request: OCRRequest): Promise<OCRResult | null> {
   setOCRStatus('processing')
+
   try {
     const raw = await window.aetherosDesktop.api<{ success: boolean; text: string; confidence: number; language: string; pages: { pageNumber: number; text: string; confidence: number }[]; error?: string; processingTimeMs?: number; provider?: string }>({
       path: 'ocr.perform',
       body: request
     })
+
     if (raw?.success) {
       const result: OCRResult = {
         text: raw.text,
@@ -27,16 +29,21 @@ export async function performOCR(request: OCRRequest): Promise<OCRResult | null>
         provider: raw.provider ?? 'unknown',
         error: raw.error
       }
+
       setOCRResult(result)
       setOCRStatus('success')
+
       return result
     }
+
     setOCRError(raw?.error || 'OCR failed')
     setOCRStatus('error')
+
     return null
   } catch (e) {
     setOCRError(String(e))
     setOCRStatus('error')
+
     return null
   }
 }
@@ -48,15 +55,18 @@ export async function performScreenOCR(dataUrl: string): Promise<OCRResult | nul
 export async function extractTextFromImageFile(file: File): Promise<OCRResult | null> {
   return new Promise((resolve) => {
     const reader = new FileReader()
+
     reader.onload = async () => {
       const result = await performOCR({ imageData: reader.result as string, enhance: true })
       resolve(result)
     }
+
     reader.onerror = () => {
       setOCRError('Failed to read file')
       setOCRStatus('error')
       resolve(null)
     }
+
     reader.readAsDataURL(file)
   })
 }
@@ -67,6 +77,7 @@ export async function getSupportedLanguages(): Promise<string[]> {
       path: 'ocr.languages',
       body: {}
     })
+
     return result?.languages || ['eng']
   } catch {
     return ['eng']

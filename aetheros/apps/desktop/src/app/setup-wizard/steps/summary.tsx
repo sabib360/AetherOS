@@ -54,7 +54,7 @@ export function SummaryStep() {
         {state.providers.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {state.providers.map(p => (
-              <Badge key={p.slug} variant="secondary" className="gap-1">
+              <Badge className="gap-1" key={p.slug} variant="secondary">
                 {p.name}
                 {p.authenticated && <span className="text-green-500">✓</span>}
               </Badge>
@@ -69,7 +69,7 @@ export function SummaryStep() {
         {state.models.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {state.models.slice(0, 6).map(m => (
-              <Badge key={m.id} variant="outline" className="font-mono text-xs">{m.name.split('/').pop()}</Badge>
+              <Badge className="font-mono text-xs" key={m.id} variant="outline">{m.name.split('/').pop()}</Badge>
             ))}
             {state.models.length > 6 && (
               <Badge variant="outline">+{state.models.length - 6} more</Badge>
@@ -94,7 +94,7 @@ export function SummaryStep() {
 
       <SummarySection title="Security">
         {Object.entries(state.security).filter(([, v]) => v).map(([key]) => (
-          <Badge key={key} variant="outline" className="mr-1">{key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())}</Badge>
+          <Badge className="mr-1" key={key} variant="outline">{key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())}</Badge>
         ))}
       </SummarySection>
 

@@ -2,9 +2,9 @@ import { useStore } from '@nanostores/react'
 import { useCallback, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { requestPermission } from '@/store/privacy-store'
+import { $privacy } from '@/store/privacy-store'
 import {
   $screenUnderstanding,
   addCaptureToHistory,
@@ -17,7 +17,6 @@ import {
   setScreenOverlayVisible
 } from '@/store/screen-understanding'
 import type { CaptureMode, CaptureResult } from '@/store/screen-understanding'
-import { $privacy } from '@/store/privacy-store'
 
 const CAPTURE_MODES: { value: CaptureMode; label: string; icon: string }[] = [
   { value: 'fullscreen', label: 'Full Screen', icon: 'M4 4h16v16H4z' },
@@ -34,7 +33,8 @@ export function ScreenCapturePanel() {
   const handleCapture = useCallback(async () => {
     if (privacy.requireConsentForScreen && privacy.screen.state !== 'granted') {
       const granted = await requestPermission('screen')
-      if (!granted) return
+
+      if (!granted) {return}
     }
 
     setCapturing(true)
@@ -56,7 +56,10 @@ export function ScreenCapturePanel() {
       canvas.width = bitmap.width
       canvas.height = bitmap.height
       const ctx = canvas.getContext('2d')
-      if (!ctx) { stream.getTracks().forEach(t => t.stop()); return }
+
+      if (!ctx) { stream.getTracks().forEach(t => t.stop());
+
+ return }
 
       ctx.drawImage(bitmap, 0, 0)
       const dataUrl = canvas.toDataURL('image/png')
@@ -96,12 +99,12 @@ export function ScreenCapturePanel() {
         <div className="flex gap-2">
           {CAPTURE_MODES.map(mode => (
             <button
-              key={mode.value}
               className={`flex flex-1 flex-col items-center gap-1.5 rounded-lg border p-3 transition-colors ${
                 state.captureMode === mode.value
                   ? 'border-primary bg-primary/10 text-primary'
                   : 'border-(--ui-stroke-tertiary) text-(--ui-text-secondary) hover:border-(--ui-stroke-secondary)'
               }`}
+              key={mode.value}
               onClick={() => setCaptureMode(mode.value)}
               type="button"
             >
@@ -184,8 +187,8 @@ export function ScreenCapturePanel() {
           <div className="grid grid-cols-4 gap-2">
             {state.captureHistory.slice(0, 8).map((capture, i) => (
               <button
-                key={i}
                 className="overflow-hidden rounded-lg border border-(--ui-stroke-tertiary) transition-opacity hover:opacity-80"
+                key={i}
                 onClick={() => setLastCapture(capture)}
                 type="button"
               >

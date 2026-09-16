@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useCallback, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import {
   $privacy,
@@ -60,8 +60,9 @@ export function ConsentDialog({ open, onOpenChange, resource, onConsent }: Conse
 
   const handleAllow = useCallback(() => {
     if (rememberChoice) {
-      if (resource === 'screen') setScreenPermission({ state: 'granted', lastAccess: Date.now() })
+      if (resource === 'screen') {setScreenPermission({ state: 'granted', lastAccess: Date.now() })}
     }
+
     onConsent(true)
     onOpenChange(false)
   }, [rememberChoice, resource, onConsent, onOpenChange])
@@ -71,7 +72,7 @@ export function ConsentDialog({ open, onOpenChange, resource, onConsent }: Conse
     onOpenChange(false)
   }, [onConsent, onOpenChange])
 
-  if (!info) return null
+  if (!info) {return null}
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -142,12 +143,12 @@ export function PrivacySettingsPanel() {
           <div className="flex gap-1 rounded-lg bg-(--ui-bg-tertiary) p-0.5">
             {(['local', 'hybrid', 'cloud'] as ProcessingMode[]).map(mode => (
               <button
-                key={mode}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   state.processingMode === mode
                     ? 'bg-background text-foreground shadow-xs'
                     : 'text-(--ui-text-tertiary) hover:text-foreground'
                 }`}
+                key={mode}
                 onClick={() => setProcessingMode(mode)}
                 type="button"
               >
@@ -184,7 +185,7 @@ export function PrivacySettingsPanel() {
           { key: 'clipboard' as const, label: 'Clipboard', icon: 'M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1' },
           { key: 'files' as const, label: 'Files', icon: 'M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v1' }
         ]).map(perm => (
-          <div key={perm.key} className="flex items-center justify-between">
+          <div className="flex items-center justify-between" key={perm.key}>
             <div className="flex items-center gap-2">
               <svg className="size-4 text-(--ui-text-tertiary)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path d={perm.icon} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} />
@@ -206,10 +207,12 @@ export function PrivacySettingsPanel() {
               }`}
               onClick={() => {
                 const p = state[perm.key]
+
                 const setter = perm.key === 'microphone' ? setMicrophonePermission :
                               perm.key === 'camera' ? setCameraPermission :
                               perm.key === 'screen' ? setScreenPermission :
                               perm.key === 'clipboard' ? setClipboardPermission : setFilePermission
+
                 setter({ state: p.state === 'granted' ? 'denied' : 'granted', lastAccess: Date.now() })
               }}
               type="button"

@@ -51,7 +51,7 @@ export const TIMEZONE_OPTIONS = Intl.supportedValuesOf?.('timeZone')?.map(tz => 
 ]
 
 export const THEME_OPTIONS = [
-  { value: 'nous', label: 'Nous' },
+  { value: 'aetheros', label: 'AetherOS' },
   { value: 'midnight', label: 'Midnight' },
   { value: 'ember', label: 'Ember' },
   { value: 'mono', label: 'Mono' },

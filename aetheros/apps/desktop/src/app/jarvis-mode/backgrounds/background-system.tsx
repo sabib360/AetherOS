@@ -1,16 +1,18 @@
 import { useStore } from '@nanostores/react'
-import { memo, useRef, useEffect } from 'react'
-import { motion } from 'motion/react'
-import { $jarvisOrbState, $jarvisThinkingStage, type OrbState } from '@/store/jarvis-mode'
+import { memo, useEffect, useRef } from 'react'
+
+import { $jarvisOrbState, type OrbState } from '@/store/jarvis-mode'
 
 function AuroraLayer() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!canvas || !ctx) return
+
+    if (!canvas || !ctx) {return}
 
     let animId: number
     let time = 0
@@ -23,6 +25,7 @@ function AuroraLayer() {
       canvas.style.height = window.innerHeight + 'px'
       ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1)
     }
+
     resize()
     window.addEventListener('resize', resize)
 
@@ -45,6 +48,7 @@ function AuroraLayer() {
           aurora.y + Math.cos(time * aurora.speed * 0.7) * 50,
           400,
         )
+
         gradient.addColorStop(0, aurora.color1)
         gradient.addColorStop(0.5, aurora.color2)
         gradient.addColorStop(1, 'transparent')
@@ -54,11 +58,13 @@ function AuroraLayer() {
 
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', resize) }
   }, [])
 
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }} />
+  return <canvas className="fixed inset-0 pointer-events-none" ref={canvasRef} style={{ zIndex: 0 }} />
 }
 
 function ConstellationLayer() {
@@ -66,9 +72,11 @@ function ConstellationLayer() {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!canvas || !ctx) return
+
+    if (!canvas || !ctx) {return}
 
     const stars: Array<{ x: number; y: number; size: number; speed: number; phase: number; brightness: number }> = []
     const STAR_COUNT = 100
@@ -80,6 +88,7 @@ function ConstellationLayer() {
       w = canvas.width = window.innerWidth
       h = canvas.height = window.innerHeight
       stars.length = 0
+
       for (let i = 0; i < STAR_COUNT; i++) {
         stars.push({
           x: Math.random() * w,
@@ -91,10 +100,12 @@ function ConstellationLayer() {
         })
       }
     }
+
     resize()
     window.addEventListener('resize', resize)
 
     let time = 0
+
     const draw = () => {
       time += 0.01
       ctx.clearRect(0, 0, w, h)
@@ -114,6 +125,7 @@ function ConstellationLayer() {
           const dx = other.x - s.x
           const dy = other.y - s.y
           const dist = Math.sqrt(dx * dx + dy * dy)
+
           if (dist < CONNECTION_DIST) {
             ctx.beginPath()
             ctx.moveTo(s.x, s.y)
@@ -124,13 +136,16 @@ function ConstellationLayer() {
           }
         }
       }
+
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', resize) }
   }, [])
 
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none" style={{ zIndex: 1 }} />
+  return <canvas className="fixed inset-0 pointer-events-none" ref={canvasRef} style={{ zIndex: 1 }} />
 }
 
 function PulseRingLayer({ state }: { state: OrbState }) {
@@ -139,9 +154,11 @@ function PulseRingLayer({ state }: { state: OrbState }) {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!canvas || !ctx) return
+
+    if (!canvas || !ctx) {return}
     let animId: number
 
     const COLORS: Record<OrbState, string> = {
@@ -149,6 +166,7 @@ function PulseRingLayer({ state }: { state: OrbState }) {
       executing: '#22c55e', speaking: '#00d4ff', searching: '#f59e0b', coding: '#0066ff',
       error: '#ef4444', success: '#22c55e',
     }
+
     const cx = window.innerWidth / 2
     const cy = window.innerHeight / 2
 
@@ -157,13 +175,15 @@ function PulseRingLayer({ state }: { state: OrbState }) {
         x: cx, y: cy, radius: 140, maxRadius: Math.min(window.innerWidth, window.innerHeight) * 0.4,
         opacity: 0.3, color: COLORS[state], speed: 0.5 + Math.random() * 0.5,
       })
-      if (ringsRef.current.length > 20) ringsRef.current = ringsRef.current.slice(-20)
+
+      if (ringsRef.current.length > 20) {ringsRef.current = ringsRef.current.slice(-20)}
     }
 
     const draw = () => {
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
 
       ringsRef.current = ringsRef.current.filter(r => r.opacity > 0.01)
+
       for (const ring of ringsRef.current) {
         ring.radius += ring.speed * 2
         ring.opacity *= 0.98
@@ -183,13 +203,16 @@ function PulseRingLayer({ state }: { state: OrbState }) {
         ctx.stroke()
         ctx.globalAlpha = 1
       }
+
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => cancelAnimationFrame(animId)
   }, [state])
 
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none" style={{ zIndex: 2 }} />
+  return <canvas className="fixed inset-0 pointer-events-none" ref={canvasRef} style={{ zIndex: 2 }} />
 }
 
 function BackgroundSystemComponent() {

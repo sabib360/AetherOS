@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Codicon } from '@/components/ui/codicon'
 import {
   Dialog,
   DialogContent,
@@ -8,9 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Codicon } from '@/components/ui/codicon'
-import { ExternalLink, Plus } from '@/lib/icons'
-import { cn } from '@/lib/utils'
+import { Plus } from '@/lib/icons'
 import type { ConnectorCatalogEntry } from '@/store/services'
 
 interface ConnectWizardProps {
@@ -20,7 +19,7 @@ interface ConnectWizardProps {
 }
 
 export function ConnectWizard({ open, onOpenChange, connector }: ConnectWizardProps) {
-  if (!connector) return null
+  if (!connector) {return null}
 
   const authLabels: Record<string, string> = {
     token: 'API Token',
@@ -66,7 +65,7 @@ export function ConnectWizard({ open, onOpenChange, connector }: ConnectWizardPr
           {connector.authType !== 'none' && (
             <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
               <div className="flex items-start gap-2">
-                <Codicon name="info" size="1rem" className="mt-0.5 shrink-0 text-amber-500" />
+                <Codicon className="mt-0.5 shrink-0 text-amber-500" name="info" size="1rem" />
                 <div>
                   <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Authentication Required</p>
                   <p className="mt-0.5 text-xs text-(--ui-text-tertiary)">

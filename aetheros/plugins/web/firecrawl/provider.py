@@ -128,61 +128,127 @@ def _get_direct_firecrawl_config() -> Optional[tuple]:
     return kwargs, ("direct", api_url or None, api_key or None)
 
 
+def _get_firecrawl_gateway_url() -> str:
+    """Return the configured Firecrawl gateway URL."""
+    import tools.web_tools as _wt
+
+    return _wt.build_vendor_gateway_url("firecrawl")
+
+
+def _is_tool_gateway_ready() -> bool:
+    """Return True when gateway URL + AetherOS subscriber token are available.
+
+    Reads ``peek_nous_access_token`` and ``resolve_managed_tool_gateway``
+    via :mod:`tools.web_tools` rather than direct imports, so unit tests
+    that ``patch("tools.web_tools._peek_nous_access_token", ...)`` see
+    their patches honored. The names are re-exported on
+    :mod:`tools.web_tools` for exactly this reason.
+    """
+    import tools.web_tools as _wt
+
+    return _wt.resolve_managed_tool_gateway(
+        "firecrawl", token_reader=_wt._peek_nous_access_token
+    ) is not None
+
+
 def _has_direct_firecrawl_config() -> bool:
     """Return True when direct Firecrawl config is explicitly configured."""
     return _get_direct_firecrawl_config() is not None
 
 
 def check_firecrawl_api_key() -> bool:
-    """Return True when Firecrawl backend is usable.
+    """Return True when Firecrawl backend (direct or gateway) is usable.
 
     Re-exported by :mod:`tools.web_tools` for backward compatibility with
     existing tests and the ``aetheros tools`` setup flow.
     """
-    return _has_direct_firecrawl_config()
+    return _has_direct_firecrawl_config() or _is_tool_gateway_ready()
 
 
 def _firecrawl_backend_help_suffix() -> str:
-    """Return help suffix for Firecrawl help text."""
-    return ""
+    """Return optional managed-gateway guidance for Firecrawl help text."""
+    import tools.web_tools as _wt
+
+    if not _wt.managed_nous_tools_enabled():
+        return ""
+    return (
+        ", or use the AetherOS Tool Gateway via your subscription "
+        "(FIRECRAWL_GATEWAY_URL or TOOL_GATEWAY_DOMAIN)"
+    )
 
 
 def _raise_web_backend_configuration_error() -> None:
     """Raise a clear error for unsupported web backend configuration."""
-    raise ValueError(
+    import tools.web_tools as _wt
+
+    message = (
         "Web tools are not configured. "
         "Set FIRECRAWL_API_KEY for cloud Firecrawl or set FIRECRAWL_API_URL "
         "for a self-hosted Firecrawl instance."
     )
+    if _wt.managed_nous_tools_enabled():
+        message += (
+            " With your AetherOS subscription you can also use the Tool Gateway. "
+            "run `aetheros tools` and select AetherOS Subscription as the web provider."
+        )
+    else:
+        message += " " + _wt.nous_tool_gateway_unavailable_message(
+            "managed Firecrawl web tools",
+        )
+    raise ValueError(message)
 
 
 def _get_firecrawl_client() -> Any:
     """Get or create the cached Firecrawl client.
 
-    Uses direct Firecrawl credentials when configured.
+    When ``web.use_gateway`` is set in config, the managed Tool Gateway is
+    preferred even if direct Firecrawl credentials are present. Otherwise
+    direct Firecrawl takes precedence when explicitly configured.
 
-    Raises ValueError when no direct config is available.
+    Raises ValueError when neither path is usable.
 
     The cached client is stored on :mod:`tools.web_tools` (as
     ``_firecrawl_client`` and ``_firecrawl_client_config``) rather than on
     this plugin module so that unit tests that reset the cache via
-    ``tools.web_tools._firecrawl_client = None`` keep working.
+    ``tools.web_tools._firecrawl_client = None`` keep working. Helper
+    functions (``prefers_gateway``, ``resolve_managed_tool_gateway``,
+    ``_read_nous_access_token``, ``Firecrawl``) are also looked up via
+    :mod:`tools.web_tools` for the same reason — see
+    :func:`_is_tool_gateway_ready`.
     """
     import tools.web_tools as _wt
 
     direct_config = _get_direct_firecrawl_config()
-    if direct_config is None:
-        raise ValueError(
-            "Firecrawl client initialization failed: "
-            "missing direct Firecrawl config (FIRECRAWL_API_KEY or FIRECRAWL_API_URL)."
+    if direct_config is not None and not _wt.prefers_gateway("web"):
+        kwargs, client_config = direct_config
+    else:
+        managed_gateway = _wt.resolve_managed_tool_gateway(
+            "firecrawl", token_reader=_wt._read_nous_access_token
+        )
+        if managed_gateway is None:
+            logger.error(
+                "Firecrawl client initialization failed: "
+                "missing direct config and tool-gateway auth."
+            )
+            _raise_web_backend_configuration_error()
+
+        kwargs = {
+            "api_key": managed_gateway.nous_user_token,
+            "api_url": managed_gateway.gateway_origin,
+        }
+        client_config = (
+            "tool-gateway",
+            kwargs["api_url"],
+            managed_gateway.nous_user_token,
         )
 
-    kwargs, client_config = direct_config
     cached = getattr(_wt, "_firecrawl_client", None)
     cached_config = getattr(_wt, "_firecrawl_client_config", None)
     if cached is not None and cached_config == client_config:
         return cached
 
+    # Construct via the re-exported Firecrawl proxy on tools.web_tools so
+    # unit tests patching ``tools.web_tools.Firecrawl`` see their mock.
     _wt._firecrawl_client = _wt.Firecrawl(**kwargs)
     _wt._firecrawl_client_config = client_config
     return _wt._firecrawl_client

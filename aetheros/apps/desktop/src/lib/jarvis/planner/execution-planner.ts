@@ -1,4 +1,4 @@
-import type { Intent, IntentType, ExecutionPlan, ExecutionPlanStep, AgentType } from '../types'
+import type { AgentType, ExecutionPlan, ExecutionPlanStep, Intent, IntentType } from '../types'
 
 interface PlanningStrategy {
   steps: PlanningStepDef[]
@@ -152,17 +152,21 @@ export function createExecutionPlan(intent: Intent): ExecutionPlan {
 export function getPlanSummary(plan: ExecutionPlan): string {
   const completed = plan.steps.filter(s => s.status === 'completed').length
   const total = plan.steps.length
+
   const elapsed = plan.endTime
     ? ((plan.endTime - plan.startTime) / 1000).toFixed(1)
     : ((Date.now() - plan.startTime) / 1000).toFixed(1)
+
   return `Plan: ${completed}/${total} steps in ${elapsed}s`
 }
 
 export function getNextPendingSteps(plan: ExecutionPlan): ExecutionPlanStep[] {
   return plan.steps.filter(s => {
-    if (s.status !== 'pending') return false
+    if (s.status !== 'pending') {return false}
+
     return s.dependencies.every(depId => {
       const dep = plan.steps.find(s => s.id === depId)
+
       return dep?.status === 'completed'
     })
   })
@@ -177,13 +181,14 @@ export function estimateCompletion(plan: ExecutionPlan): number {
   const running = plan.steps.filter(s => s.status === 'running')
   const pending = plan.steps.filter(s => s.status === 'pending')
 
-  if (running.length === 0 && pending.length === 0) return 0
+  if (running.length === 0 && pending.length === 0) {return 0}
 
   const elapsed = now - plan.startTime
   const completed = plan.steps.filter(s => s.status === 'completed').length
   const total = plan.steps.length
 
-  if (completed === 0) return 0
+  if (completed === 0) {return 0}
   const rate = elapsed / completed
+
   return rate * (total - completed)
 }

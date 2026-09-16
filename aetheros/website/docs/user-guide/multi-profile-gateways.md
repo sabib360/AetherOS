@@ -33,9 +33,9 @@ them collectively.
 
 ```bash
 # Create profiles (once)
-hermes profile create coder
-hermes profile create personal-bot
-hermes profile create research
+aetheros profile create coder
+aetheros profile create personal-bot
+aetheros profile create research
 
 # Configure each
 coder setup
@@ -77,9 +77,9 @@ run_for_profile() {
   profile="$1"
   action="$2"
   if [ "$profile" = "default" ]; then
-    hermes gateway "$action"
+    aetheros gateway "$action"
   else
-    hermes -p "$profile" gateway "$action"
+    aetheros -p "$profile" gateway "$action"
   fi
 }
 
@@ -92,7 +92,7 @@ case "$action" in
     done
     ;;
   list)
-    hermes gateway list
+    aetheros gateway list
     ;;
   *)
     usage
@@ -108,12 +108,12 @@ hermes-gateways start      # start every configured profile
 hermes-gateways stop       # stop every configured profile
 hermes-gateways restart    # restart all
 hermes-gateways status     # status across all
-hermes-gateways list       # delegates to `hermes gateway list`
+hermes-gateways list       # delegates to `aetheros gateway list`
 ```
 
 :::tip
-The `default` profile is targeted with `hermes gateway <action>` (no `-p`),
-not `hermes -p default gateway <action>`. The wrapper above handles both forms.
+The `default` profile is targeted with `aetheros gateway <action>` (no `-p`),
+not `aetheros -p default gateway <action>`. The wrapper above handles both forms.
 :::
 
 ## Manage one profile
@@ -130,7 +130,7 @@ coder gateway install    # create the LaunchAgent / systemd unit
 coder gateway uninstall  # remove the service file
 ```
 
-These are equivalent to `hermes -p coder gateway <action>` — useful if a
+These are equivalent to `aetheros -p coder gateway <action>` — useful if a
 profile alias is not on `PATH` or if you target profiles dynamically from a
 script.
 
@@ -170,17 +170,17 @@ tail -f ~/.aetheros/logs/gateway.log ~/.aetheros/profiles/*/logs/gateway.log
 The CLI also has a structured log viewer:
 
 ```bash
-hermes logs -f                  # follow default profile
-hermes -p coder logs -f         # follow one profile
-hermes logs --help              # filters, levels, JSON output
+aetheros logs -f                  # follow default profile
+aetheros -p coder logs -f         # follow one profile
+aetheros logs --help              # filters, levels, JSON output
 ```
 
 ## Identify what's actually running
 
 ```bash
-hermes profile list             # profiles + model + gateway state
+aetheros profile list             # profiles + model + gateway state
 hermes-gateways status          # full status across every profile
-launchctl list | grep hermes    # macOS — PIDs and labels
+launchctl list | grep aetheros    # macOS — PIDs and labels
 systemctl --user list-units 'hermes-gateway-*'   # Linux — units
 ```
 
@@ -200,7 +200,7 @@ The default profile uses `~/.aetheros/` directly with the same three files.
 Edit them with any editor or via the CLI:
 
 ```bash
-hermes config set model.model anthropic/claude-sonnet-4    # default profile
+aetheros config set model.model anthropic/claude-sonnet-4    # default profile
 coder config set model.model openai/gpt-5                  # named profile
 ```
 
@@ -281,11 +281,11 @@ grep -H 'TELEGRAM_BOT_TOKEN\|DISCORD_BOT_TOKEN' \
 
 ## Updating the code
 
-`hermes update` pulls the latest code once and syncs new bundled skills into
+`aetheros update` pulls the latest code once and syncs new bundled skills into
 every profile:
 
 ```bash
-hermes update
+aetheros update
 hermes-gateways restart
 ```
 
@@ -295,7 +295,7 @@ User-modified skills are never overwritten.
 
 ### "Could not find service in domain for user gui: 501"
 
-You ran `hermes gateway start` after a previous `hermes gateway stop`. The
+You ran `aetheros gateway start` after a previous `aetheros gateway stop`. The
 CLI's `stop` does a full `launchctl unload`, which removes the service from
 launchd's registry. The CLI catches this specific error on `start` and
 automatically re-loads the plist (`↻ launchd job was unloaded; reloading
@@ -327,6 +327,6 @@ systemctl --user restart hermes-gateway-<profile>.service
 ### Health check
 
 ```bash
-hermes doctor                  # default profile
-hermes -p <profile> doctor     # one profile
+aetheros doctor                  # default profile
+aetheros -p <profile> doctor     # one profile
 ```

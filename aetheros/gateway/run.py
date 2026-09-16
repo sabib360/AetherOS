@@ -1741,7 +1741,7 @@ def _resolve_aetheros_bin() -> Optional[list[str]]:
     Tries in order:
     1. ``shutil.which("aetheros")`` — standard PATH lookup
     2. ``sys.executable -m aetheros_cli.main`` — fallback when Aetheros is running
-       from a venv/module invocation and the ``hermes`` shim is not on PATH
+       from a venv/module invocation and the ``aetheros`` shim is not on PATH
 
     Returns argv parts ready for quoting/joining, or ``None`` if neither works.
     """
@@ -4273,7 +4273,7 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
 
         aetheros_cmd = _resolve_aetheros_bin()
         if not aetheros_cmd:
-            logger.error("Could not locate hermes binary for detached /restart")
+            logger.error("Could not locate aetheros binary for detached /restart")
             return
 
         current_pid = os.getpid()
@@ -7197,6 +7197,9 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
 
         if canonical == "kanban":
             return await self._handle_kanban_command(event)
+
+        if canonical == "mission":
+            return await self._handle_mission_command(event)
 
         if canonical == "suggestions":
             return await self._handle_suggestions_command(event)
@@ -11057,7 +11060,7 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
         stream_interval: float = 4.0,
         timeout: float = 1800.0,
     ) -> None:
-        """Watch ``hermes update --gateway``, streaming output + forwarding prompts.
+        """Watch ``aetheros update --gateway``, streaming output + forwarding prompts.
 
         Polls ``.update_output.txt`` for new content and sends chunks to the
         user periodically.  Detects ``.update_prompt.json`` (written by the
@@ -15646,13 +15649,13 @@ def _start_cron_ticker(stop_event: threading.Event, adapters=None, loop=None, in
     Background thread that ticks the cron scheduler at a regular interval.
     
     Runs inside the gateway process so cronjobs fire automatically without
-    needing a separate `hermes cron daemon` or system cron entry.
+    needing a separate `aetheros cron daemon` or system cron entry.
 
     When ``adapters`` and ``loop`` are provided, passes them through to the
     cron delivery path so live adapters can be used for E2EE rooms.
 
     Also refreshes the channel directory every 5 minutes and prunes the
-    image/audio/document cache + expired ``hermes debug share`` pastes
+    image/audio/document cache + expired ``aetheros debug share`` pastes
     once per hour.
     """
     from cron.scheduler import tick as cron_tick
@@ -15882,7 +15885,7 @@ async def start_gateway(config: Optional[GatewayConfig] = None, replace: bool = 
                 f"\n❌ Gateway already running (PID {existing_pid}).\n"
                 f"   Use 'aetheros gateway restart' to replace it,\n"
                 f"   or 'aetheros gateway stop' to kill it first.\n"
-                f"   Or use 'hermes gateway run --replace' to auto-replace.\n"
+                f"   Or use 'aetheros gateway run --replace' to auto-replace.\n"
             )
             return False
 

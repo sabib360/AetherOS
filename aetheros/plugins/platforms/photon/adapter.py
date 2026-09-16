@@ -89,8 +89,8 @@ _SIDECAR_DIR = Path(__file__).parent / "sidecar"
 # behavior and defaults as the BlueBubbles iMessage channel so the two
 # iMessage adapters gate group chats identically.
 _DEFAULT_MENTION_PATTERNS = [
-    r"(?<![\w@])@?hermes\s+agent\b[,:\-]?",
-    r"(?<![\w@])@?hermes\b[,:\-]?",
+    r"(?<![\w@])@?aetheros\s+agent\b[,:\-]?",
+    r"(?<![\w@])@?aetheros\b[,:\-]?",
 ]
 
 
@@ -557,7 +557,7 @@ class PhotonAdapter(BasePlatformAdapter):
         if not (_SIDECAR_DIR / "node_modules").exists():
             raise RuntimeError(
                 f"Photon sidecar deps not installed. Run: "
-                f"cd {_SIDECAR_DIR} && npm install   (or `hermes photon setup`)"
+                f"cd {_SIDECAR_DIR} && npm install   (or `aetheros photon setup`)"
             )
         env = os.environ.copy()
         env["PHOTON_PROJECT_ID"] = self._project_id

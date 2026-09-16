@@ -3,6 +3,8 @@ import { JsonRpcGatewayClient } from '@aetheros/shared'
 import type {
   ActionResponse,
   ActionStatusResponse,
+  AetherosConfig,
+  AetherosConfigRecord,
   AnalyticsResponse,
   AudioSpeakResponse,
   AudioTranscriptionResponse,
@@ -14,8 +16,6 @@ import type {
   CronJobUpdates,
   ElevenLabsVoicesResponse,
   EnvVarInfo,
-  AetherosConfig,
-  AetherosConfigRecord,
   LogsResponse,
   MessagingPlatformsResponse,
   MessagingPlatformTestResponse,
@@ -48,6 +48,8 @@ const SESSION_LIST_REQUEST_TIMEOUT_MS = 60_000
 export type {
   ActionResponse,
   ActionStatusResponse,
+  AetherosConfig,
+  AetherosConfigRecord,
   AnalyticsDailyEntry,
   AnalyticsModelEntry,
   AnalyticsResponse,
@@ -68,8 +70,6 @@ export type {
   ElevenLabsVoicesResponse,
   EnvVarInfo,
   GatewayReadyPayload,
-  AetherosConfig,
-  AetherosConfigRecord,
   LogsResponse,
   MessagingEnvVarInfo,
   MessagingHomeChannel,
@@ -630,12 +630,12 @@ export function getGlobalModelOptions(): Promise<ModelOptionsResponse> {
 export interface RecommendedDefaultModel {
   provider: string
   model: string
-  /** True/false for Nous (free vs paid tier); null for other providers. */
+  /** True/false for AetherOS (free vs paid tier); null for other providers. */
   free_tier: boolean | null
 }
 
 // Recommended default model for a freshly-authenticated provider. Mirrors the
-// curation `hermes model` does — for Nous it honors the free/paid tier so a
+// curation `hermes model` does — for AetherOS it honors the free/paid tier so a
 // free user gets a free model instead of a paid default.
 export function getRecommendedDefaultModel(provider: string): Promise<RecommendedDefaultModel> {
   return window.aetherosDesktop.api<RecommendedDefaultModel>({
@@ -687,6 +687,28 @@ export function updateAetheros(): Promise<ActionResponse> {
   return window.aetherosDesktop.api<ActionResponse>({
     path: '/api/aetheros/update',
     method: 'POST'
+  })
+}
+
+/** Spawn a real `aetheros backup` run. Track it with getActionStatus('backup'). */
+export function runBackup(output?: string): Promise<ActionResponse> {
+  return window.aetherosDesktop.api<ActionResponse>({
+    path: '/api/ops/backup',
+    method: 'POST',
+    body: output ? { output } : {}
+  })
+}
+
+/**
+ * Restore from a backup archive (`aetheros import`). Destructive: the caller
+ * must confirm explicitly (the backend aborts without force when a config
+ * already exists). Track with getActionStatus('import').
+ */
+export function runImport(archive: string, force = false): Promise<ActionResponse> {
+  return window.aetherosDesktop.api<ActionResponse>({
+    path: '/api/ops/import',
+    method: 'POST',
+    body: { archive, force }
   })
 }
 

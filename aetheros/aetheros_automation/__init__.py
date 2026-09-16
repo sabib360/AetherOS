@@ -3,6 +3,9 @@ from __future__ import annotations
 from aetheros_automation.core.engine import AutomationEngine
 from aetheros_automation.core.config import AutomationConfigManager
 from aetheros_automation.core.scheduler import TaskScheduler
+from aetheros_automation.core.task_queue import TaskQueue
+from aetheros_automation.lifecycle import AgentLifecycle, LifecycleRegistry, LifecycleState
+from aetheros_automation.monitoring import TaskMonitor
 from aetheros_automation.models.models import (
     AutomationConfig, Task, TaskStatus, Workflow, TaskStep,
     ExecutionMode, AgentRole, Permission, GraphExecutionMode,
@@ -61,6 +64,11 @@ __all__ = [
     "AutomationEngine",
     "AutomationConfigManager",
     "TaskScheduler",
+    "TaskQueue",
+    "AgentLifecycle",
+    "LifecycleRegistry",
+    "LifecycleState",
+    "TaskMonitor",
     "ModeController",
     "LiveDisplay",
     "AutomationConfig",

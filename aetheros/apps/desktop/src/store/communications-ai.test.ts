@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  $commsAI, generateDraft, generateSummary, classifyPriority,
-  extractTasks, detectPendingRequests, clearAssistantHistory,
-  setAssistantMode, setDraftStyle, addHistory,
-} from './communications-ai'
 import type { UnifiedMessage } from './communications'
+import {
+  $commsAI, addHistory, classifyPriority, clearAssistantHistory,
+  detectPendingRequests, extractTasks, generateDraft,
+  generateSummary, setAssistantMode, setDraftStyle,
+} from './communications-ai'
 
 describe('communications-ai store', () => {
   beforeEach(() => {
@@ -30,6 +30,7 @@ describe('communications-ai store', () => {
       archived: false, important: false, aiReplied: false, aiResponse: null,
       attachments: [],
     }]
+
     generateDraft(messages, 'professional')
     const draft = $commsAI.get().draftResult
     expect(draft).not.toBeNull()
@@ -45,6 +46,7 @@ describe('communications-ai store', () => {
       archived: false, important: false, aiReplied: false, aiResponse: null,
       attachments: [],
     }]
+
     generateDraft(messages, 'casual')
     expect($commsAI.get().draftResult?.content).toContain('Hey')
   })
@@ -54,6 +56,7 @@ describe('communications-ai store', () => {
       { id: '1', platform: 'telegram', conversationId: 'c1', senderId: 's1', senderName: 'Alice', content: 'Hello', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
       { id: '2', platform: 'telegram', conversationId: 'c1', senderId: 's2', senderName: 'Bob', content: 'Hi there! Important update', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
     ]
+
     generateSummary(messages)
     const summary = $commsAI.get().currentSummary
     expect(summary).not.toBeNull()
@@ -67,6 +70,7 @@ describe('communications-ai store', () => {
       { id: '2', platform: 'telegram', conversationId: 'c2', senderId: 's2', senderName: 'Spam Sender', content: 'Free money!!! Click here', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
       { id: '3', platform: 'telegram', conversationId: 'c3', senderId: 's3', senderName: 'Normal', content: 'Just checking in', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
     ]
+
     const result = classifyPriority(messages)
     expect(result.urgent).toHaveLength(1)
     expect(result.spam).toHaveLength(1)
@@ -78,6 +82,7 @@ describe('communications-ai store', () => {
       { id: '1', platform: 'telegram', conversationId: 'c1', senderId: 's1', senderName: 'Manager', content: 'I will review the PR by Friday', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
       { id: '2', platform: 'telegram', conversationId: 'c1', senderId: 's1', senderName: 'Manager', content: 'Please update the documentation', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
     ]
+
     const tasks = extractTasks(messages)
     expect(tasks.length).toBeGreaterThanOrEqual(1)
     expect(tasks.some(t => t.task.toLowerCase().includes('update'))).toBe(true)
@@ -88,6 +93,7 @@ describe('communications-ai store', () => {
       { id: '1', platform: 'telegram', conversationId: 'c1', senderId: 's1', senderName: 'Alice', content: 'Can you send me the report?', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
       { id: '2', platform: 'telegram', conversationId: 'c1', senderId: 's1', senderName: 'Alice', content: 'Please review my pull request', timestamp: new Date().toISOString(), direction: 'incoming', status: 'sent', read: false, pinned: false, archived: false, important: false, aiReplied: false, aiResponse: null, attachments: [] },
     ]
+
     const pending = detectPendingRequests(messages)
     expect(pending.length).toBeGreaterThanOrEqual(2)
   })

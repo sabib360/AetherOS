@@ -1,14 +1,11 @@
 import { useStore } from '@nanostores/react'
-import { useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
 import {
   $automation,
-  setWorkflowSchedule,
   type ScheduleType,
-  type WorkflowSchedule,
+  setWorkflowSchedule,
 } from '@/store/automation'
 
 export function WorkflowScheduler() {
@@ -29,7 +26,7 @@ export function WorkflowScheduler() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 py-3">
         <div className="flex items-center gap-2">
-          <Codicon name="calendar" size="1rem" className="text-cyan-400" />
+          <Codicon className="text-cyan-400" name="calendar" size="1rem" />
           <h2 className="text-base font-semibold">Workflow Schedule</h2>
         </div>
       </div>
@@ -41,18 +38,18 @@ export function WorkflowScheduler() {
             <div className="grid grid-cols-4 gap-2">
               {(['manual', 'once', 'hourly', 'daily', 'weekly', 'monthly', 'cron'] as ScheduleType[]).map(type => (
                 <button
-                  key={type}
-                  type="button"
-                  onClick={() => setWorkflowSchedule(type === 'manual' ? null : { type, cronExpression: type === 'cron' ? '0 * * * *' : undefined })}
                   className={cn(
                     'rounded-lg border px-3 py-2 text-center text-xs transition-all',
                     (schedule?.type === type || (!schedule && type === 'manual'))
                       ? 'border-primary/50 bg-primary/5 text-primary'
                       : 'border-(--ui-stroke-tertiary) text-(--ui-text-tertiary) hover:text-foreground'
                   )}
+                  key={type}
+                  onClick={() => setWorkflowSchedule(type === 'manual' ? null : { type, cronExpression: type === 'cron' ? '0 * * * *' : undefined })}
+                  type="button"
                 >
                   <div className="mb-1 text-sm">
-                    <Codicon name={
+                    <Codicon className="mx-auto" name={
                       type === 'manual' ? 'play' :
                       type === 'once' ? 'circle' :
                       type === 'hourly' ? 'clock' :
@@ -60,7 +57,7 @@ export function WorkflowScheduler() {
                       type === 'weekly' ? 'calendar' :
                       type === 'monthly' ? 'calendar' :
                       'settings'
-                    } size="1rem" className="mx-auto" />
+                    } size="1rem" />
                   </div>
                   {type.charAt(0).toUpperCase() + type.slice(1)}
                 </button>
@@ -78,22 +75,22 @@ export function WorkflowScheduler() {
                     <div>
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Cron Expression</label>
                       <input
-                        type="text"
-                        value={schedule.cronExpression ?? ''}
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 font-mono text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         onChange={e => setWorkflowSchedule({ ...schedule, cronExpression: e.target.value })}
                         placeholder="*/5 * * * *"
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 font-mono text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        type="text"
+                        value={schedule.cronExpression ?? ''}
                       />
                       <p className="mt-1 text-[10px] text-(--ui-text-tertiary)">Format: minute hour day month weekday</p>
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Timezone</label>
                       <input
-                        type="text"
-                        value={schedule.timezone ?? 'UTC'}
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         onChange={e => setWorkflowSchedule({ ...schedule, timezone: e.target.value })}
                         placeholder="UTC"
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        type="text"
+                        value={schedule.timezone ?? 'UTC'}
                       />
                     </div>
                   </div>
@@ -103,10 +100,10 @@ export function WorkflowScheduler() {
                   <div>
                     <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Start Date & Time</label>
                     <input
+                      className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      onChange={e => setWorkflowSchedule({ ...schedule, startDate: e.target.value })}
                       type="datetime-local"
                       value={schedule.startDate?.slice(0, 16) ?? ''}
-                      onChange={e => setWorkflowSchedule({ ...schedule, startDate: e.target.value })}
-                      className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                 )}
@@ -121,11 +118,11 @@ export function WorkflowScheduler() {
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-(--ui-text-tertiary)">Every</span>
                           <input
+                            className="w-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            min={1}
+                            onChange={e => setWorkflowSchedule({ ...schedule, interval: parseInt(e.target.value) || 1 })}
                             type="number"
                             value={schedule.interval ?? 1}
-                            onChange={e => setWorkflowSchedule({ ...schedule, interval: parseInt(e.target.value) || 1 })}
-                            min={1}
-                            className="w-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           />
                           <span className="text-xs text-(--ui-text-tertiary)">hours</span>
                         </div>
@@ -134,11 +131,11 @@ export function WorkflowScheduler() {
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-(--ui-text-tertiary)">Every</span>
                           <input
+                            className="w-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            min={1}
+                            onChange={e => setWorkflowSchedule({ ...schedule, interval: parseInt(e.target.value) || 1 })}
                             type="number"
                             value={schedule.interval ?? 1}
-                            onChange={e => setWorkflowSchedule({ ...schedule, interval: parseInt(e.target.value) || 1 })}
-                            min={1}
-                            className="w-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           />
                           <span className="text-xs text-(--ui-text-tertiary)">days</span>
                         </div>
@@ -147,19 +144,19 @@ export function WorkflowScheduler() {
                         <div className="flex items-center gap-1">
                           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => (
                             <button
-                              key={day}
-                              type="button"
-                              onClick={() => {
-                                const current = schedule.dayOfWeek ?? []
-                                const next = current.includes(i) ? current.filter(d => d !== i) : [...current, i]
-                                setWorkflowSchedule({ ...schedule, dayOfWeek: next })
-                              }}
                               className={cn(
                                 'rounded-md px-2 py-1 text-xs font-medium transition-colors',
                                 (schedule.dayOfWeek ?? []).includes(i)
                                   ? 'bg-primary/10 text-primary'
                                   : 'bg-(--ui-control-hover-background) text-(--ui-text-tertiary)'
                               )}
+                              key={day}
+                              onClick={() => {
+                                const current = schedule.dayOfWeek ?? []
+                                const next = current.includes(i) ? current.filter(d => d !== i) : [...current, i]
+                                setWorkflowSchedule({ ...schedule, dayOfWeek: next })
+                              }}
+                              type="button"
                             >
                               {day}
                             </button>
@@ -168,22 +165,22 @@ export function WorkflowScheduler() {
                       )}
                       {schedule.type === 'monthly' && (
                         <input
+                          className="w-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                          max={31}
+                          min={1}
+                          onChange={e => setWorkflowSchedule({ ...schedule, dayOfMonth: [parseInt(e.target.value) || 1] })}
                           type="number"
                           value={schedule.dayOfMonth?.[0] ?? 1}
-                          onChange={e => setWorkflowSchedule({ ...schedule, dayOfMonth: [parseInt(e.target.value) || 1] })}
-                          min={1}
-                          max={31}
-                          className="w-20 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       )}
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Time</label>
                       <input
+                        className="w-32 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        onChange={e => setWorkflowSchedule({ ...schedule, startDate: `2024-01-01T${e.target.value}:00` })}
                         type="time"
                         value={schedule.startDate?.slice(11, 16) ?? '09:00'}
-                        onChange={e => setWorkflowSchedule({ ...schedule, startDate: `2024-01-01T${e.target.value}:00` })}
-                        className="w-32 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                   </>
@@ -194,19 +191,19 @@ export function WorkflowScheduler() {
                     <div>
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Start Date</label>
                       <input
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        onChange={e => setWorkflowSchedule({ ...schedule, startDate: e.target.value })}
                         type="date"
                         value={schedule.startDate?.slice(0, 10) ?? ''}
-                        onChange={e => setWorkflowSchedule({ ...schedule, startDate: e.target.value })}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">End Date (optional)</label>
                       <input
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        onChange={e => setWorkflowSchedule({ ...schedule, endDate: e.target.value })}
                         type="date"
                         value={schedule.endDate?.slice(0, 10) ?? ''}
-                        onChange={e => setWorkflowSchedule({ ...schedule, endDate: e.target.value })}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                   </>
@@ -220,32 +217,32 @@ export function WorkflowScheduler() {
                     <div className="flex-1">
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Max Retries</label>
                       <input
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        max={10}
+                        min={0}
+                        onChange={e => {}}
                         type="number"
                         value={workflow.retryPolicy.maxRetries}
-                        onChange={e => {}}
-                        min={0}
-                        max={10}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                     <div className="flex-1">
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Retry Delay</label>
                       <input
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        min={0}
+                        onChange={e => {}}
                         type="number"
                         value={workflow.retryPolicy.retryDelay}
-                        onChange={e => {}}
-                        min={0}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                     <div className="flex-1">
                       <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Max Duration (s)</label>
                       <input
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        min={0}
+                        onChange={e => {}}
                         type="number"
                         value={workflow.retryPolicy.maxDuration}
-                        onChange={e => {}}
-                        min={0}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                       />
                     </div>
                   </div>
@@ -256,7 +253,7 @@ export function WorkflowScheduler() {
 
           {(!schedule || schedule.type === 'manual') && (
             <div className="rounded-xl border border-dashed border-(--ui-stroke-tertiary) p-8 text-center">
-              <Codicon name="play" size="2rem" className="mx-auto mb-2 text-(--ui-text-tertiary)" />
+              <Codicon className="mx-auto mb-2 text-(--ui-text-tertiary)" name="play" size="2rem" />
               <p className="text-sm text-(--ui-text-tertiary)">Manual only</p>
               <p className="text-xs text-(--ui-text-tertiary) mt-1">This workflow will only run when triggered manually</p>
             </div>

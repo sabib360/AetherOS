@@ -11,7 +11,7 @@ This guide is the practical companion to the [Voice Mode feature reference](/use
 If the feature page explains what voice mode can do, this guide shows how to actually use it well.
 
 :::tip
-[Nous Portal](/integrations/nous-portal) bundles both the LLM and TTS through one OAuth — voice mode works end-to-end with no extra credentials.
+[AetherOS](/integrations/aetheros-portal) bundles both the LLM and TTS through one OAuth — voice mode works end-to-end with no extra credentials.
 :::
 
 ## What voice mode is good for
@@ -45,7 +45,7 @@ Before touching voice mode, verify that:
 - the agent can answer text prompts normally
 
 ```bash
-hermes
+aetheros
 ```
 
 Ask something simple:
@@ -151,7 +151,7 @@ ELEVENLABS_API_KEY=***
 - `openai` → good middle ground
 - `mistral` → multilingual, native Opus
 
-### If you use `hermes setup`
+### If you use `aetheros setup`
 
 If you choose NeuTTS in the setup wizard, Aetheros checks whether `neutts` is already installed. If it is missing, the wizard tells you NeuTTS needs the Python package `neutts` and the system package `espeak-ng`, offers to install them for you, installs `espeak-ng` with your platform package manager, and then runs:
 
@@ -204,7 +204,7 @@ tts:
 Start Aetheros:
 
 ```bash
-hermes
+aetheros
 ```
 
 Inside the CLI:
@@ -302,7 +302,7 @@ Aetheros stays a normal chat bot, but can speak replies.
 ### Start the gateway
 
 ```bash
-hermes gateway
+aetheros gateway
 ```
 
 ### Turn on voice replies

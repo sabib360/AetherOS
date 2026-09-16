@@ -47,7 +47,7 @@ class TestGatewayLifecyclePattern:
         assert _contains_gateway_lifecycle_command(text), f"Should match: {text!r}"
 
     @pytest.mark.parametrize("text", [
-        "kill hermes gateway process",
+        "kill aetheros gateway process",
         "pkill -f hermes.*gateway",
     ])
     def test_kill_commands(self, text):
@@ -84,7 +84,7 @@ class TestCronCreateLifecycleBlock:
         args = Namespace(
             cron_command="create",
             schedule="30m",
-            prompt="Upgrade hermes then run aetheros gateway restart",
+            prompt="Upgrade aetheros then run aetheros gateway restart",
             name=None,
             deliver=None,
             repeat=None,
@@ -123,7 +123,7 @@ class TestCronCreateLifecycleBlock:
 
     def test_block_script_with_lifecycle_command(self, tmp_path, capsys):
         script = tmp_path / "restart.sh"
-        script.write_text("#!/bin/bash\nhermes gateway restart\n")
+        script.write_text("#!/bin/bash\naetheros gateway restart\n")
         args = Namespace(
             cron_command="create",
             schedule="1h",
@@ -194,7 +194,7 @@ class TestCronCreateLifecycleBlock:
 # ---------------------------------------------------------------------------
 
 class TestGatewaySelfTargetingGuard:
-    """Verify hermes gateway stop/restart refuse when _AETHEROS_GATEWAY=1."""
+    """Verify aetheros gateway stop/restart refuse when _AETHEROS_GATEWAY=1."""
 
     def test_stop_refuses_inside_gateway(self, monkeypatch):
         monkeypatch.setenv("_AETHEROS_GATEWAY", "1")

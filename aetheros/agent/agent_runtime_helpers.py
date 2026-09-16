@@ -1204,7 +1204,7 @@ def anthropic_prompt_cache_policy(
     provider_lower = eff_provider.lower()
     is_claude = "claude" in model_lower
     is_openrouter = base_url_host_matches(eff_base_url, "openrouter.ai")
-    # Nous Portal proxies to OpenRouter behind the scenes — identical
+    # AetherOS proxies to OpenRouter behind the scenes — identical
     # OpenAI-wire envelope cache_control semantics. Treat it as an
     # OpenRouter-equivalent endpoint for caching layout purposes.
     is_nous_portal = "aetheros" in eff_base_url.lower()
@@ -1218,7 +1218,7 @@ def anthropic_prompt_cache_policy(
         return True, True
     if (is_openrouter or is_nous_portal) and is_claude:
         return True, False
-    # Nous Portal Qwen (e.g. qwen3.6-plus) takes the same envelope-layout
+    # AetherOS Qwen (e.g. qwen3.6-plus) takes the same envelope-layout
     # cache_control path as Portal Claude. Portal proxies to OpenRouter
     # and the upstream Qwen route accepts cache_control markers; without
     # this branch the alibaba-family check below only matches
@@ -1759,12 +1759,34 @@ def invoke_tool(agent, function_name: str, function_args: dict, effective_task_i
         def _execute(next_args: dict) -> Any:
             target = next_args.get("target", "memory")
             from tools.memory_tool import memory_tool as _memory_tool
+            
+            # Determine the appropriate scope for the memory entry
+            scope = "default"  # Default scope for backward compatibility
+            
+            # Use task scope if task_id is available
+            if task_id:
+                scope = "task"
+            # Use conversation scope based on session_id
+            elif agent.session_id:
+                scope = "conversation"
+            # Use agent scope as fallback
+            else:
+                scope = "agent"
+            
+            # Build metadata for provenance tracking
+            metadata = agent._build_memory_write_metadata(
+                task_id=effective_task_id,
+                tool_call_id=tool_call_id,
+            )
+            
             result = _memory_tool(
                 action=next_args.get("action"),
                 target=target,
                 content=next_args.get("content"),
                 old_text=next_args.get("old_text"),
+                scope=scope,
                 store=agent._memory_store,
+                metadata=metadata,
             )
             # Bridge: notify external memory provider of built-in memory writes
             if agent._memory_manager and next_args.get("action") in {"add", "replace"}:

@@ -2,11 +2,11 @@ import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
 import {
-  $browserAutomation, createWorkflow, deleteWorkflow, setActiveWorkflow,
-  setBuilderOpen, setSelectedNode,
-  addNodeToWorkflow, removeNodeFromWorkflow, connectNodes,
-  updateNodeConfig, setWorkflowSchedule,
-  addExecution, updateExecution,
+  $browserAutomation, addExecution, addNodeToWorkflow, connectNodes,
+  createWorkflow, deleteWorkflow,
+  removeNodeFromWorkflow, setActiveWorkflow, setBuilderOpen,
+  setSelectedNode, setWorkflowSchedule,
+  updateExecution, updateNodeConfig,
   type WorkflowNodeType,
 } from '@/store/browser-automation'
 
@@ -50,8 +50,8 @@ export function BrowserAutomationBuilder() {
             <span className="codicon codicon-run-all text-4xl text-(--ui-text-tertiary) mb-3" />
             <h2 className="text-lg font-semibold mb-1">Web Automation</h2>
             <p className="text-sm text-(--ui-text-tertiary) mb-4">Create automated browser workflows</p>
-            <button onClick={() => setBuilderOpen(true)}
-              className="px-4 py-2 bg-(--ui-accent) text-white text-sm rounded hover:opacity-90">
+            <button className="px-4 py-2 bg-(--ui-accent) text-white text-sm rounded hover:opacity-90"
+              onClick={() => setBuilderOpen(true)}>
               Create Your First Workflow
             </button>
           </div>
@@ -59,19 +59,19 @@ export function BrowserAutomationBuilder() {
           <div className="p-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-medium">Workflows</h2>
-              <button onClick={() => {
+              <button className="px-3 py-1 text-xs bg-(--ui-accent) text-white rounded hover:opacity-90"
+                onClick={() => {
                 const id = createWorkflow(`Workflow ${browserAuto.workflows.length + 1}`)
                 setActiveWorkflow(id)
-              }}
-                className="px-3 py-1 text-xs bg-(--ui-accent) text-white rounded hover:opacity-90">
+              }}>
                 + New
               </button>
             </div>
             <div className="space-y-2">
               {browserAuto.workflows.map(wf => (
-                <div key={wf.id}
+                <div className={`flex items-center gap-2 px-3 py-2 text-xs border border-(--ui-border) rounded cursor-pointer hover:bg-(--ui-surface-hover) ${wf.id === browserAuto.activeWorkflowId ? 'border-(--ui-accent) bg-(--ui-accent)/5' : ''}`}
+                  key={wf.id}
                   onClick={() => setActiveWorkflow(wf.id)}
-                  className={`flex items-center gap-2 px-3 py-2 text-xs border border-(--ui-border) rounded cursor-pointer hover:bg-(--ui-surface-hover) ${wf.id === browserAuto.activeWorkflowId ? 'border-(--ui-accent) bg-(--ui-accent)/5' : ''}`}
                 >
                   <span className="codicon codicon-run-all text-(--ui-accent)" />
                   <div className="flex-1 min-w-0">
@@ -81,8 +81,8 @@ export function BrowserAutomationBuilder() {
                   <span className={`px-1.5 py-0.5 rounded text-[10px] ${wf.status === 'active' ? 'bg-green-100 text-green-700' : wf.status === 'draft' ? 'bg-gray-100 text-gray-600' : 'bg-yellow-100 text-yellow-700'}`}>
                     {wf.status}
                   </span>
-                  <button onClick={e => { e.stopPropagation(); deleteWorkflow(wf.id) }}
-                    className="p-0.5 hover:bg-(--ui-surface-hover) rounded opacity-0 hover:opacity-100">
+                  <button className="p-0.5 hover:bg-(--ui-surface-hover) rounded opacity-0 hover:opacity-100"
+                    onClick={e => { e.stopPropagation(); deleteWorkflow(wf.id) }}>
                     <span className="codicon codicon-trash text-[10px]" />
                   </button>
                 </div>
@@ -93,7 +93,7 @@ export function BrowserAutomationBuilder() {
                 <h3 className="text-xs font-medium mb-2 text-(--ui-text-tertiary)">Recent Executions</h3>
                 <div className="space-y-1">
                   {browserAuto.executions.slice(-5).reverse().map(ex => (
-                    <div key={ex.id} className="flex items-center gap-2 px-2 py-1 text-xs text-(--ui-text-tertiary)">
+                    <div className="flex items-center gap-2 px-2 py-1 text-xs text-(--ui-text-tertiary)" key={ex.id}>
                       <span className={`codicon codicon-${ex.status === 'completed' ? 'check' : ex.status === 'failed' ? 'error' : 'clock'} ${ex.status === 'completed' ? 'text-green-600' : ex.status === 'failed' ? 'text-red-600' : ''}`} />
                       <span className="flex-1 truncate">{ex.workflowId}</span>
                       <span>{ex.status}</span>
@@ -125,10 +125,10 @@ export function BrowserAutomationBuilder() {
         <div className="flex-1 overflow-auto p-2 space-y-1">
           <div className="text-[10px] font-medium text-(--ui-text-tertiary) uppercase tracking-wider mb-1">Nodes</div>
           {activeWorkflow.nodes.map((node, i) => (
-            <div key={node.id}
-              onClick={() => setSelectedNode(node.id)}
-              className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded cursor-pointer
+            <div className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded cursor-pointer
                 ${browserAuto.selectedNodeId === node.id ? 'bg-(--ui-accent)/10 text-(--ui-accent)' : 'hover:bg-(--ui-surface-hover)'}`}
+              key={node.id}
+              onClick={() => setSelectedNode(node.id)}
             >
               <span className="codicon codicon-{getNodeIcon(node.type)} text-[10px]" />
               <span className="truncate flex-1">{node.label || node.type}</span>
@@ -137,8 +137,8 @@ export function BrowserAutomationBuilder() {
           ))}
         </div>
         <div className="p-2 border-t border-(--ui-border)">
-          <button onClick={() => setShowNodePalette(!showNodePalette)}
-            className="w-full px-2 py-1 text-xs bg-(--ui-accent) text-white rounded hover:opacity-90 flex items-center gap-1 justify-center">
+          <button className="w-full px-2 py-1 text-xs bg-(--ui-accent) text-white rounded hover:opacity-90 flex items-center gap-1 justify-center"
+            onClick={() => setShowNodePalette(!showNodePalette)}>
             <span className="codicon codicon-add" /> Add Node
           </button>
         </div>
@@ -150,18 +150,18 @@ export function BrowserAutomationBuilder() {
             <div className="flex flex-col items-center justify-center h-full text-sm text-(--ui-text-tertiary)">
               <span className="codicon codicon-run-all text-3xl mb-2" />
               <p>Add nodes to build your workflow</p>
-              <button onClick={() => setShowNodePalette(true)}
-                className="mt-2 px-3 py-1 text-xs bg-(--ui-accent) text-white rounded hover:opacity-90">
+              <button className="mt-2 px-3 py-1 text-xs bg-(--ui-accent) text-white rounded hover:opacity-90"
+                onClick={() => setShowNodePalette(true)}>
                 Add First Node
               </button>
             </div>
           ) : (
             <div className="relative">
               {activeWorkflow.nodes.map((node, i) => (
-                <div key={node.id}
-                  onClick={() => setSelectedNode(node.id)}
-                  className={`absolute p-3 border rounded shadow-sm bg-white cursor-pointer min-w-[160px]
+                <div className={`absolute p-3 border rounded shadow-sm bg-white cursor-pointer min-w-[160px]
                     ${browserAuto.selectedNodeId === node.id ? 'border-(--ui-accent) ring-1 ring-(--ui-accent)' : 'border-(--ui-border) hover:shadow'}`}
+                  key={node.id}
+                  onClick={() => setSelectedNode(node.id)}
                   style={{ left: node.position.x, top: node.position.y }}
                 >
                   <div className="flex items-center gap-1 text-xs font-medium mb-1">
@@ -185,37 +185,38 @@ export function BrowserAutomationBuilder() {
         <div className="px-3 py-2 border-b border-(--ui-border) text-xs font-medium">Config</div>
         <div className="flex-1 overflow-auto p-3">
           {browserAuto.selectedNodeId ? (
-            <NodeConfigPanel workflowId={activeWorkflow.id} nodeId={browserAuto.selectedNodeId} />
+            <NodeConfigPanel nodeId={browserAuto.selectedNodeId} workflowId={activeWorkflow.id} />
           ) : (
             <div className="text-xs text-(--ui-text-tertiary)">Select a node to configure</div>
           )}
         </div>
         <div className="p-3 border-t border-(--ui-border)">
-          <button onClick={() => {
+          <button className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded hover:bg-(--ui-surface-hover) mb-2"
+            onClick={() => {
             setEditingSchedule(!editingSchedule)
-            if (!editingSchedule) setScheduleInput(activeWorkflow.schedule)
-          }}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded hover:bg-(--ui-surface-hover) mb-2">
+
+            if (!editingSchedule) {setScheduleInput(activeWorkflow.schedule)}
+          }}>
             {activeWorkflow.schedule ? `Schedule: ${activeWorkflow.schedule}` : 'Set Schedule'}
           </button>
           {editingSchedule && (
             <div className="flex gap-1 mb-2">
-              <input type="text" value={scheduleInput}
-                onChange={e => setScheduleInput(e.target.value)}
-                className="flex-1 px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+              <input className="flex-1 px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => setScheduleInput(e.target.value)}
                 placeholder="daily, weekly, cron..."
+                type="text"
+                value={scheduleInput}
               />
-              <button onClick={() => { setWorkflowSchedule(activeWorkflow.id, scheduleInput); setEditingSchedule(false) }}
-                className="px-2 py-1 text-xs bg-(--ui-accent) text-white rounded">Set</button>
+              <button className="px-2 py-1 text-xs bg-(--ui-accent) text-white rounded"
+                onClick={() => { setWorkflowSchedule(activeWorkflow.id, scheduleInput); setEditingSchedule(false) }}>Set</button>
             </div>
           )}
-          <button onClick={() => {
+          <button className="w-full px-2 py-1 text-xs bg-green-600 text-white rounded hover:opacity-90 flex items-center gap-1 justify-center"
+            onClick={() => {
             addExecution({ id: `exec_${Date.now()}`, workflowId: activeWorkflow.id, status: 'running', currentNodeId: '', results: {}, errors: [], startedAt: new Date().toISOString(), completedAt: '' })
             setTimeout(() => {
               updateExecution(`exec_${Date.now()}`, { status: 'completed' })
             }, 2000)
-          }}
-            className="w-full px-2 py-1 text-xs bg-green-600 text-white rounded hover:opacity-90 flex items-center gap-1 justify-center">
+          }}>
             <span className="codicon codicon-play" /> Run Workflow
           </button>
         </div>
@@ -228,22 +229,22 @@ export function BrowserAutomationBuilder() {
             onClick={e => e.stopPropagation()}>
             <div className="px-4 py-2 border-b border-(--ui-border) flex items-center justify-between">
               <span className="text-sm font-medium">Add Node</span>
-              <button onClick={() => setShowNodePalette(false)} className="p-0.5 hover:bg-(--ui-surface-hover) rounded">
+              <button className="p-0.5 hover:bg-(--ui-surface-hover) rounded" onClick={() => setShowNodePalette(false)}>
                 <span className="codicon codicon-close" />
               </button>
             </div>
             <div className="p-4">
               {nodeCategories.map(cat => (
-                <div key={cat} className="mb-4">
+                <div className="mb-4" key={cat}>
                   <h4 className="text-[10px] font-medium text-(--ui-text-tertiary) uppercase tracking-wider mb-2">{cat}</h4>
                   <div className="grid grid-cols-2 gap-1">
                     {nodeTypes.filter(n => n.category === cat).map(nt => (
-                      <button key={nt.type}
+                      <button className="flex items-center gap-1.5 px-2 py-1.5 text-xs rounded hover:bg-(--ui-surface-hover) border border-(--ui-border) text-left"
+                        key={nt.type}
                         onClick={() => {
                           addNodeToWorkflow(activeWorkflow.id, nt.type, nt.label)
                           setShowNodePalette(false)
                         }}
-                        className="flex items-center gap-1.5 px-2 py-1.5 text-xs rounded hover:bg-(--ui-surface-hover) border border-(--ui-border) text-left"
                       >
                         <span className={`codicon codicon-${nt.icon} text-(--ui-accent)`} />
                         {nt.label}
@@ -265,24 +266,24 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
   const wf = browserAuto.workflows.find(w => w.id === workflowId)
   const node = wf?.nodes.find(n => n.id === nodeId)
 
-  if (!node) return <div className="text-xs text-(--ui-text-tertiary)">Node not found</div>
+  if (!node) {return <div className="text-xs text-(--ui-text-tertiary)">Node not found</div>}
 
   return (
     <div className="space-y-3">
       <div>
         <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Label</label>
-        <input type="text" value={node.label}
-          onChange={e => updateNodeConfig(workflowId, nodeId, { label: e.target.value })}
-          className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+        <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { label: e.target.value })}
+          type="text"
+          value={node.label}
         />
       </div>
 
       {node.type === 'open_url' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">URL</label>
-          <input type="text" placeholder="https://example.com"
-            onChange={e => updateNodeConfig(workflowId, nodeId, { url: e.target.value })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { url: e.target.value })}
+            placeholder="https://example.com"
+            type="text"
           />
         </div>
       )}
@@ -290,9 +291,9 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
       {node.type === 'search' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Search Query</label>
-          <input type="text" placeholder="Enter search query"
-            onChange={e => updateNodeConfig(workflowId, nodeId, { query: e.target.value })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { query: e.target.value })}
+            placeholder="Enter search query"
+            type="text"
           />
         </div>
       )}
@@ -300,9 +301,9 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
       {node.type === 'click' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">CSS Selector</label>
-          <input type="text" placeholder=".button, #submit, a[href='...']"
-            onChange={e => updateNodeConfig(workflowId, nodeId, { selector: e.target.value })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { selector: e.target.value })}
+            placeholder=".button, #submit, a[href='...']"
+            type="text"
           />
         </div>
       )}
@@ -311,16 +312,16 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
         <>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">CSS Selector</label>
-            <input type="text" placeholder="input[name='...']"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { selector: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { selector: e.target.value })}
+              placeholder="input[name='...']"
+              type="text"
             />
           </div>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Text / Value</label>
-            <input type="text" placeholder="Enter text"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { text: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { text: e.target.value })}
+              placeholder="Enter text"
+              type="text"
             />
           </div>
         </>
@@ -329,9 +330,9 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
       {node.type === 'wait' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Seconds</label>
-          <input type="number" min="0.1" step="0.1" defaultValue="1"
-            onChange={e => updateNodeConfig(workflowId, nodeId, { seconds: parseFloat(e.target.value) })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" defaultValue="1" min="0.1" onChange={e => updateNodeConfig(workflowId, nodeId, { seconds: parseFloat(e.target.value) })}
+            step="0.1"
+            type="number"
           />
         </div>
       )}
@@ -339,9 +340,9 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
       {node.type === 'extract' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">CSS Selector</label>
-          <input type="text" placeholder=".result, .price, table"
-            onChange={e => updateNodeConfig(workflowId, nodeId, { selector: e.target.value })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { selector: e.target.value })}
+            placeholder=".result, .price, table"
+            type="text"
           />
         </div>
       )}
@@ -349,9 +350,9 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
       {node.type === 'condition' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Expression</label>
-          <input type="text" placeholder="{{count}} > 0"
-            onChange={e => updateNodeConfig(workflowId, nodeId, { expression: e.target.value })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { expression: e.target.value })}
+            placeholder="{{count}} > 0"
+            type="text"
           />
         </div>
       )}
@@ -359,9 +360,9 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
       {node.type === 'loop' && (
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Max Iterations</label>
-          <input type="number" min="1" max="100" defaultValue="10"
+          <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" defaultValue="10" max="100" min="1"
             onChange={e => updateNodeConfig(workflowId, nodeId, { max_iterations: parseInt(e.target.value) })}
-            className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            type="number"
           />
         </div>
       )}
@@ -370,16 +371,16 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
         <>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">File URL</label>
-            <input type="text" placeholder="https://example.com/file.pdf"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { url: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { url: e.target.value })}
+              placeholder="https://example.com/file.pdf"
+              type="text"
             />
           </div>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Destination Path</label>
-            <input type="text" placeholder="~/Downloads/file.pdf"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { destination: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { destination: e.target.value })}
+              placeholder="~/Downloads/file.pdf"
+              type="text"
             />
           </div>
         </>
@@ -390,15 +391,15 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Content</label>
             <textarea
-              onChange={e => updateNodeConfig(workflowId, nodeId, { content: e.target.value })}
               className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none h-20 resize-none"
+              onChange={e => updateNodeConfig(workflowId, nodeId, { content: e.target.value })}
             />
           </div>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">File Path</label>
-            <input type="text" placeholder="/path/to/output.txt"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { filepath: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { filepath: e.target.value })}
+              placeholder="/path/to/output.txt"
+              type="text"
             />
           </div>
         </>
@@ -408,19 +409,19 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
         <>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Webhook URL</label>
-            <input type="text" placeholder="https://hooks.example.com/..."
-              onChange={e => updateNodeConfig(workflowId, nodeId, { webhook_url: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { webhook_url: e.target.value })}
+              placeholder="https://hooks.example.com/..."
+              type="text"
             />
           </div>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Payload (JSON)</label>
             <textarea
+              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none h-20 font-mono resize-none"
               onChange={e => {
                 try { updateNodeConfig(workflowId, nodeId, { payload: JSON.parse(e.target.value) }) }
                 catch { }
               }}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none h-20 font-mono resize-none"
               placeholder='{"key": "value"}'
             />
           </div>
@@ -431,16 +432,16 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
         <>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Name</label>
-            <input type="text" placeholder="variable_name"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { name: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { name: e.target.value })}
+              placeholder="variable_name"
+              type="text"
             />
           </div>
           <div>
             <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Value</label>
-            <input type="text" placeholder="Initial value"
-              onChange={e => updateNodeConfig(workflowId, nodeId, { value: e.target.value })}
-              className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+            <input className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" onChange={e => updateNodeConfig(workflowId, nodeId, { value: e.target.value })}
+              placeholder="Initial value"
+              type="text"
             />
           </div>
         </>
@@ -450,8 +451,8 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
         <div>
           <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Message</label>
           <textarea
-            onChange={e => updateNodeConfig(workflowId, nodeId, { message: e.target.value })}
             className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none h-20 resize-none"
+            onChange={e => updateNodeConfig(workflowId, nodeId, { message: e.target.value })}
             placeholder="Workflow completed!"
           />
         </div>
@@ -459,20 +460,20 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
 
       <div className="pt-2 border-t border-(--ui-border)">
         <label className="text-[10px] font-medium text-(--ui-text-tertiary) block mb-0.5">Connections</label>
-        <select multiple size={3}
-          className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+        <select className="w-full px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none" multiple
+          size={3}
         >
           {wf?.nodes.filter(n => n.id !== nodeId).map(n => (
-            <option key={n.id} value={n.id}
+            <option key={n.id} onClick={() => connectNodes(workflowId, nodeId, n.id)}
               selected={node.connections.includes(n.id)}
-              onClick={() => connectNodes(workflowId, nodeId, n.id)}
+              value={n.id}
             >{n.label}</option>
           ))}
         </select>
       </div>
 
-      <button onClick={() => removeNodeFromWorkflow(workflowId, nodeId)}
-        className="w-full px-2 py-1 text-xs text-red-600 border border-red-200 rounded hover:bg-red-50">
+      <button className="w-full px-2 py-1 text-xs text-red-600 border border-red-200 rounded hover:bg-red-50"
+        onClick={() => removeNodeFromWorkflow(workflowId, nodeId)}>
         Delete Node
       </button>
     </div>
@@ -481,5 +482,6 @@ function NodeConfigPanel({ workflowId, nodeId }: { workflowId: string; nodeId: s
 
 function getNodeIcon(type: string): string {
   const found = nodeTypes.find(n => n.type === type)
+
   return found?.icon ?? 'gear'
 }

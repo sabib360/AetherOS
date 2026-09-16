@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import { type Translations, useI18n } from '@/i18n'
+import { BRAND } from '@/lib/brand'
 import { CheckCircle2, ExternalLink, Loader2, RefreshCw, Sparkles } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import {
@@ -103,7 +104,7 @@ export function AboutSettings() {
         </div>
         <div>
           <h2 className="text-xl font-bold tracking-tight">
-            <span className="bg-gradient-to-r from-[#0066FF] via-[#00D4FF] to-[#9933FF] bg-clip-text text-transparent">
+            <span className={BRAND.textGradient}>
               {a.heading}
             </span>
           </h2>

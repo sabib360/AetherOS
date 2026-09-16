@@ -96,7 +96,7 @@ class TestClassifySandboxMirrorTarget:
         assert classify_sandbox_mirror_target(str(target)) is None
 
     def test_sandboxes_segment_with_home_but_no_aetheros_returns_none(self, tmp_path):
-        """``sandboxes/<backend>/<task>/home/anything-not-hermes`` is not a mirror."""
+        """``sandboxes/<backend>/<task>/home/anything-not-aetheros`` is not a mirror."""
         from agent.file_safety import classify_sandbox_mirror_target
 
         target = (

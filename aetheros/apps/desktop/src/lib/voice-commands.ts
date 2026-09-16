@@ -1,5 +1,5 @@
 import { addHistoryEntry } from '@/store/command-center'
-import type { AIAction, CommandMatch, CommandSource } from '@/store/command-center'
+import type { AIAction, CommandMatch } from '@/store/command-center'
 
 export interface VoiceCommand {
   phrase: string
@@ -24,10 +24,13 @@ const COMMAND_PATTERNS: { pattern: RegExp; actionId: string; extractParams?: (ma
 
 export function matchCommand(input: string, actions: AIAction[]): CommandMatch | null {
   const trimmed = input.trim().toLowerCase()
+
   for (const cp of COMMAND_PATTERNS) {
     const match = trimmed.match(cp.pattern)
+
     if (match) {
       const action = actions.find(a => a.id === cp.actionId)
+
       if (action) {
         return {
           action,
@@ -38,19 +41,23 @@ export function matchCommand(input: string, actions: AIAction[]): CommandMatch |
       }
     }
   }
+
   for (const action of actions) {
-    if (!action.enabled) continue
+    if (!action.enabled) {continue}
     const keywords = action.command.toLowerCase().split(/\s+/)
     const matchCount = keywords.filter(k => trimmed.includes(k)).length
+
     if (matchCount === keywords.length) {
       return { action, confidence: 0.7, source: 'voice', input }
     }
   }
+
   return null
 }
 
 export function processVoiceCommand(input: string, actions: AIAction[]): CommandMatch | null {
   const match = matchCommand(input, actions)
+
   if (match) {
     const startTime = performance.now()
     addHistoryEntry({
@@ -63,8 +70,10 @@ export function processVoiceCommand(input: string, actions: AIAction[]): Command
       timestamp: Date.now(),
       durationMs: 0
     })
+
     return match
   }
+
   return null
 }
 
@@ -83,5 +92,6 @@ export function getNaturalLanguageResponse(command: CommandMatch): string {
     'new-chat': 'Starting a new chat...',
     'toggle-dark-mode': 'Toggling theme...'
   }
+
   return responses[command.action.id] || `Executing ${command.action.name}...`
 }

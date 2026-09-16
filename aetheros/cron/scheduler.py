@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 
 # fcntl is Unix-only; on Windows use msvcrt for file locking
 try:
@@ -220,6 +221,8 @@ atexit.register(_shutdown_parallel_pool)
 
 # Backward-compatible module override used by tests and emergency monkeypatches.
 _aetheros_home: Path | None = None
+
+_startup_event_emitted = False
 
 
 def _get_aetheros_home() -> Path:
@@ -1637,6 +1640,14 @@ def run_job(job: dict) -> tuple[bool, str, str, Optional[str]]:
         # Max iterations
         max_iterations = _cfg.get("agent", {}).get("max_turns") or _cfg.get("max_turns") or 90
 
+        # Master-13 Phase 30: per-automation resource limits. max_turns
+        # overrides the global agent.max_turns for this job only.
+        _job_limits = job.get("resource_limits")
+        if isinstance(_job_limits, dict):
+            _job_max_turns = _job_limits.get("max_turns")
+            if isinstance(_job_max_turns, (int, float)) and int(_job_max_turns) > 0:
+                max_iterations = int(_job_max_turns)
+
         # Provider routing
         pr = _cfg.get("provider_routing", {})
 
@@ -1776,16 +1787,28 @@ def run_job(job: dict) -> tuple[bool, str, str, Optional[str]]:
         else:
             _cron_timeout = 600.0
         _cron_inactivity_limit = _cron_timeout if _cron_timeout > 0 else None
+
+        # Master-13 Phase 30: optional total wall-clock runtime cap per run.
+        # Unlike the inactivity limit this fires even when the job is actively
+        # streaming — a hard ceiling for runaway automations.
+        _runtime_limit: Optional[float] = None
+        if isinstance(_job_limits, dict):
+            _raw_runtime = _job_limits.get("max_runtime_seconds")
+            if isinstance(_raw_runtime, (int, float)) and float(_raw_runtime) > 0:
+                _runtime_limit = float(_raw_runtime)
+
         _POLL_INTERVAL = 5.0
         _cron_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
         # Preserve scheduler-scoped ContextVar state (for example skill-declared
         # env passthrough registrations) when the cron run hops into the worker
         # thread used for inactivity timeout monitoring.
         _cron_context = contextvars.copy_context()
+        _run_started_monotonic = time.monotonic()
         _cron_future = _cron_pool.submit(_cron_context.run, agent.run_conversation, prompt)
         _inactivity_timeout = False
+        _runtime_exceeded = False
         try:
-            if _cron_inactivity_limit is None:
+            if _cron_inactivity_limit is None and _runtime_limit is None:
                 # Unlimited — just wait for the result.
                 result = _cron_future.result()
             else:
@@ -1797,7 +1820,14 @@ def run_job(job: dict) -> tuple[bool, str, str, Optional[str]]:
                     if done:
                         result = _cron_future.result()
                         break
-                    # Agent still running — check inactivity.
+                    # Agent still running — check wall-clock runtime cap first,
+                    # then inactivity.
+                    if (
+                        _runtime_limit is not None
+                        and (time.monotonic() - _run_started_monotonic) >= _runtime_limit
+                    ):
+                        _runtime_exceeded = True
+                        break
                     _idle_secs = 0.0
                     if hasattr(agent, "get_activity_summary"):
                         try:
@@ -1813,6 +1843,14 @@ def run_job(job: dict) -> tuple[bool, str, str, Optional[str]]:
             raise
         finally:
             _cron_pool.shutdown(wait=False, cancel_futures=True)
+
+        if _runtime_exceeded:
+            if hasattr(agent, "interrupt"):
+                agent.interrupt("Cron job exceeded resource_limits.max_runtime_seconds")
+            raise TimeoutError(
+                f"Cron job '{job_name}' exceeded its max runtime of "
+                f"{int(_runtime_limit)}s (resource_limits.max_runtime_seconds)"
+            )
 
         if _inactivity_timeout:
             # Build diagnostic summary from the agent's activity tracker.
@@ -1966,6 +2004,147 @@ def run_job(job: dict) -> tuple[bool, str, str, Optional[str]]:
             logger.debug("Job '%s': failed to reap stale auxiliary clients: %s", job_id, e)
 
 
+def _gate_automation(job: dict) -> tuple:
+    """Master-13 breaker/quarantine gate for a job about to execute.
+
+    Kept separate from get_due_jobs' gate so both layers agree defensively:
+    a job that slips through due-list gating (e.g. trigger_job racing an
+    opening breaker) is still refused here.
+    """
+    try:
+        from automation.guard import gate_job
+
+        return gate_job(job)
+    except Exception:
+        logger.debug("Automation gate unavailable; allowing job", exc_info=True)
+        return True, "", False
+
+
+def _safe_mode_active() -> bool:
+    """Whether automation.safe_mode is enabled (external deliveries suppressed)."""
+    try:
+        from automation.guard import safe_mode_enabled
+
+        return safe_mode_enabled()
+    except Exception:
+        return False
+
+
+def _deliver_workflow_notice(
+    job: dict,
+    message: str,
+    adapters=None,
+    loop=None,
+    event_type: str = "automation.progress",
+) -> None:
+    """Deliver a workflow notification through normal channels.
+
+    Phase 49: automation.safe_mode suppresses external deliveries entirely.
+    Phases 59-61: user notification preferences (allowlist, quiet hours)
+    gate non-critical lifecycle notices; critical events (waiting approval,
+    quarantine) always reach the user — ``should_notify`` enforces that.
+    """
+    if _safe_mode_active():
+        logger.info(
+            "Job '%s': automation.safe_mode is on — suppressing workflow notice",
+            job.get("id"),
+        )
+        return
+    try:
+        from automation.notifications import should_notify
+
+        if not should_notify(event_type):
+            logger.info(
+                "Job '%s': notification preferences suppress %s notice",
+                job.get("id"), event_type,
+            )
+            return
+    except Exception:
+        logger.debug("Notification preference check failed; delivering", exc_info=True)
+    _deliver_result(job, message, adapters=adapters, loop=loop)
+
+
+def _run_workflow_job(job: dict, notify_fn=None):
+    """Execute a Master-13 workflow via the automation engine."""
+    from automation.workflow_engine import run_workflow
+
+    return run_workflow(job, notify_fn=notify_fn)
+
+
+def _emit_run_event(job: dict, success: bool, error: Optional[str]) -> None:
+    """Publish the automation lifecycle event for one finished run (Phase 15)."""
+    try:
+        from automation.events import publish_internal
+
+        publish_internal(
+            "automation.completed" if success else "automation.failed",
+            {
+                "automation_id": job.get("id"),
+                "name": job.get("name"),
+                "error": (str(error) if not success and error else None),
+                "definition_version": job.get("definition_version", 1),
+            },
+            source="scheduler",
+        )
+    except Exception:
+        logger.debug("Run-event emission failed", exc_info=True)
+
+
+def _record_breaker_result(job: dict, success: bool, error: Optional[str]) -> None:
+    """Update circuit-breaker state after one run and notify on transitions.
+
+    Quarantine notices are safety-critical and are delivered even when safe
+    mode suppresses ordinary output delivery.
+    """
+    job_id = job.get("id")
+    if not job_id:
+        return
+    try:
+        from automation.guard import breaker_notice, record_result, safe_mode_enabled
+
+        action = record_result(str(job_id), success, error)
+        if action not in {"open", "quarantine"}:
+            return
+        name = str(job.get("name") or job_id)
+        logger.warning("Job '%s': circuit breaker %s", name, action)
+        try:
+            from automation.events import publish_internal
+
+            publish_internal(
+                "automation.quarantined" if action == "quarantine" else "automation.blocked",
+                {"automation_id": job_id, "name": name, "error": str(error or "")[:300]},
+                source="breaker",
+            )
+        except Exception:
+            logger.debug("Breaker event emission failed", exc_info=True)
+        notice = breaker_notice(action, name, str(job_id), error)
+        if not notice:
+            return
+        if action == "open" and safe_mode_enabled():
+            logger.info("Job '%s': safe mode on — breaker notice logged only", job_id)
+            return
+        # Phases 59-61: cooldown-opening notices honor user notification
+        # preferences; quarantine notices are critical and always deliver.
+        if action == "open":
+            try:
+                from automation.notifications import should_notify
+
+                if not should_notify("automation.blocked"):
+                    logger.info(
+                        "Job '%s': notification preferences suppress breaker notice",
+                        job_id,
+                    )
+                    return
+            except Exception:
+                logger.debug("Notification preference check failed; delivering", exc_info=True)
+        try:
+            _deliver_result(job, notice)
+        except Exception as exc:
+            logger.error("Job '%s': failed to deliver breaker notice: %s", job_id, exc)
+    except Exception:
+        logger.exception("Breaker bookkeeping failed for job %s", job_id)
+
+
 def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> int:
     """
     Check and run all due jobs.
@@ -1999,6 +2178,45 @@ def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> i
         return 0
 
     try:
+        # Master-13 Phase 48: emergency stop halts all NEW background work
+        # immediately. In-flight runs already dispatched to the worker pools
+        # finish naturally; no new job is picked up until the stop is lifted.
+        try:
+            from automation.guard import estop_active
+
+            _estop = estop_active()
+        except Exception:
+            _estop = None
+        if _estop is not None:
+            logger.warning(
+                "%s - EMERGENCY STOP active (%s) — skipping all background automation",
+                _aetheros_now().strftime("%H:%M:%S"),
+                _estop.get("reason") or "no reason given",
+            )
+            return 0
+
+        # Master-13 Phase 9/15/16: lazy pump start + one-shot startup event
+        # per process. Both are best-effort and never block the tick.
+        try:
+            from automation.dispatcher import ensure_dispatcher_running
+
+            ensure_dispatcher_running()
+        except Exception:
+            logger.debug("Dispatcher startup check failed", exc_info=True)
+        global _startup_event_emitted
+        if not _startup_event_emitted:
+            _startup_event_emitted = True
+            try:
+                from automation.events import publish_internal
+
+                publish_internal(
+                    "automation.system.startup",
+                    {"pid": os.getpid()},
+                    source="scheduler",
+                )
+            except Exception:
+                logger.debug("Startup event emission failed", exc_info=True)
+
         due_jobs = get_due_jobs()
 
         if verbose and not due_jobs:
@@ -2046,7 +2264,26 @@ def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> i
         def _process_job(job: dict) -> bool:
             """Run one due job end-to-end: execute, save, deliver, mark."""
             try:
-                success, output, final_response, error = run_job(job)
+                _allowed, _reason, _half_open = _gate_automation(job)
+                if not _allowed:
+                    logger.info(
+                        "Job '%s' blocked by automation gate (%s) — skipping",
+                        job.get("name", job["id"]),
+                        _reason,
+                    )
+                    return True
+
+                if isinstance(job.get("workflow"), dict) and job["workflow"].get("steps"):
+                    success, output, final_response, error = _run_workflow_job(
+                        job,
+                        notify_fn=lambda msg, event_type="automation.progress", _j=job:
+                            _deliver_workflow_notice(
+                                _j, msg, adapters=adapters, loop=loop,
+                                event_type=event_type,
+                            ),
+                    )
+                else:
+                    success, output, final_response, error = run_job(job)
 
                 output_file = save_job_output(job["id"], output)
                 if verbose:
@@ -2062,6 +2299,22 @@ def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> i
                 should_deliver = bool(deliver_content.strip())
                 if should_deliver and success and SILENT_MARKER in deliver_content.strip().upper():
                     logger.info("Job '%s': agent returned %s — skipping delivery", job["id"], SILENT_MARKER)
+                    should_deliver = False
+
+                # Master-13 Phase 8: policy-recovered late runs announce why
+                # they fired late instead of appearing silently.
+                _recovery_note = job.get("_missed_recovery")
+                if should_deliver and _recovery_note:
+                    deliver_content = f"{_recovery_note}\n\n{deliver_content}"
+
+                # Master-13 Phase 49: safe mode suppresses all external side
+                # effects; outputs are still saved locally for inspection.
+                if should_deliver and _safe_mode_active():
+                    logger.info(
+                        "Job '%s': automation.safe_mode is on — suppressing "
+                        "external delivery (output saved locally)",
+                        job["id"],
+                    )
                     should_deliver = False
 
                 delivery_error = None
@@ -2080,11 +2333,15 @@ def tick(verbose: bool = True, adapters=None, loop=None, sync: bool = True) -> i
                     error = "Agent completed but produced empty response (model error, timeout, or misconfiguration)"
 
                 mark_job_run(job["id"], success, error, delivery_error=delivery_error)
+                _record_breaker_result(job, success, error)
+                _emit_run_event(job, success, error)
                 return True
 
             except Exception as e:
                 logger.error("Error processing job %s: %s", job['id'], e)
                 mark_job_run(job["id"], False, str(e))
+                _record_breaker_result(job, False, str(e))
+                _emit_run_event(job, False, str(e))
                 return False
 
         # Partition due jobs: those with a per-job workdir mutate

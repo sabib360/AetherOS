@@ -1,14 +1,11 @@
-import { memo } from 'react'
 import { motion } from 'motion/react'
+import { memo } from 'react'
 
 function WaveformComponent({ active = true, barCount = 32, color = '#00d4ff' }) {
   return (
     <div className="flex items-center justify-center gap-[2px] h-full w-full">
       {Array.from({ length: barCount }, (_, i) => (
         <motion.div
-          key={i}
-          className="w-[2px] rounded-full"
-          style={{ backgroundColor: color, minHeight: 2 }}
           animate={
             active
               ? {
@@ -21,6 +18,9 @@ function WaveformComponent({ active = true, barCount = 32, color = '#00d4ff' }) 
                 }
               : { height: 2, opacity: 0.1 }
           }
+          className="w-[2px] rounded-full"
+          key={i}
+          style={{ backgroundColor: color, minHeight: 2 }}
           transition={{
             duration: 0.8 + Math.random() * 0.6,
             repeat: Infinity,

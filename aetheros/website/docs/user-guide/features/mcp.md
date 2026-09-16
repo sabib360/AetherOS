@@ -39,7 +39,7 @@ mcp_servers:
 3. Start Aetheros:
 
 ```bash
-hermes chat
+aetheros chat
 ```
 
 4. Ask Aetheros to use the MCP-backed capability.
@@ -52,16 +52,16 @@ List the files in /home/user/projects and summarize the repo structure.
 
 Aetheros will discover the MCP server's tools and use them like any other tool.
 
-## Catalog: one-click install for Nous-approved MCPs
+## Catalog: one-click install for AetherOS-approved MCPs
 
-Aetheros ships a curated catalog of MCP servers that Nous staff has reviewed
+Aetheros ships a curated catalog of MCP servers that AetherOS staff has reviewed
 and merged. They're disabled by default — install only what you actually
 want.
 
 ```bash
-hermes mcp                # interactive picker (default)
-hermes mcp catalog        # plain-text list, scriptable
-hermes mcp install n8n    # install a catalog entry by name
+aetheros mcp                # interactive picker (default)
+aetheros mcp catalog        # plain-text list, scriptable
+aetheros mcp install n8n    # install a catalog entry by name
 ```
 
 The picker shows each entry with its current status:
@@ -75,7 +75,7 @@ github       installed (disabled)   GitHub repo + PR tools
 Hit `Enter` on a row to install (and walk through any required credentials),
 enable, disable, or uninstall. Catalog entries are stored under
 `optional-mcps/` in the aetheros repo — presence in that directory means
-Nous approval. There is no community submission tier; entries are added by
+AetherOS approval. There is no community submission tier; entries are added by
 merging a PR.
 
 Catalog entries can require:
@@ -85,7 +85,7 @@ Catalog entries can require:
 - **OAuth** (remote MCP) — written as `auth: oauth` in your config; the MCP
   client opens a browser on first connection.
 - **OAuth** (third-party provider like Google/GitHub) — Aetheros points you at
-  `hermes auth <provider>` if you haven't authenticated already.
+  `aetheros auth <provider>` if you haven't authenticated already.
 
 ### Tool selection at install time
 
@@ -116,7 +116,7 @@ written (cleanest config shape, identical behavior).
 **If the probe fails** (server unreachable, OAuth not yet completed,
 backing service not running), the install still succeeds: the manifest's
 `tools.default_enabled` is applied directly (if declared), or no filter is
-written (if not). Re-run `hermes mcp configure <name>` once the server is
+written (if not). Re-run `aetheros mcp configure <name>` once the server is
 reachable to refine.
 
 ### Trust model
@@ -124,7 +124,7 @@ reachable to refine.
 Installing a catalog entry runs whatever the manifest specifies — `git clone`,
 the entry's `bootstrap` commands (`pip install`, `npm install`, etc.), and
 ultimately the MCP server's own code. Manifests are gated by PR review into
-the aetheros repo, so Nous has reviewed each entry before it shipped —
+the aetheros repo, so AetherOS has reviewed each entry before it shipped —
 **but you should still read the manifest before installing**, especially the
 `source:` field's repository, the `install.bootstrap:` commands, and any
 `transport.command:` invocation.
@@ -139,7 +139,7 @@ time so you can quickly verify the upstream repo.
 Manifests pin a `manifest_version`. The catalog is forward-compatible: if a
 PR adds an entry with a newer `manifest_version` than your installed Aetheros
 understands, the picker will surface a warning (`⚠ '<name>' requires a newer
-Aetheros`) for that entry instead of silently hiding it. Run `hermes update`
+Aetheros`) for that entry instead of silently hiding it. Run `aetheros update`
 to install the latest Aetheros when you see that.
 
 ### Runtime `${ENV_VAR}` substitution
@@ -157,7 +157,7 @@ repo into.
 ### Updating tool selection later
 
 ```bash
-hermes mcp configure linear
+aetheros mcp configure linear
 ```
 
 Reopens the same checklist with your current selection pre-checked. Use this
@@ -166,7 +166,7 @@ you want to opt into.
 
 ### Updating the catalog manifest
 
-MCPs are never auto-updated. Re-run `hermes mcp install <name>` to refresh
+MCPs are never auto-updated. Re-run `aetheros mcp install <name>` to refresh
 after a Aetheros update if a manifest version changed.
 
 To add an MCP to the catalog, open a PR against
@@ -227,9 +227,9 @@ On first connect, Aetheros prints an authorize URL, opens your browser when poss
 - **Paste-back (no setup):** on an interactive terminal Aetheros prints "Or paste the redirect URL here…" alongside the authorize URL. Open the URL in your browser, approve, copy the full URL the browser ends up on (the redirect will show a connection error — that's expected), paste it at the prompt. Bare `?code=…&state=…` query strings work too.
 - **SSH port forward:** `ssh -N -L <port>:127.0.0.1:<port> user@host` in a separate terminal, then let the redirect flow normally.
 
-See [OAuth over SSH / Remote Hosts](../../guides/oauth-over-ssh.md#mcp-servers) for the full walkthrough, including DCR-less servers (e.g. Slack), pre-registered `client_id`/`client_secret`, scope customization, and re-auth via `hermes mcp login <server>`.
+See [OAuth over SSH / Remote Hosts](../../guides/oauth-over-ssh.md#mcp-servers) for the full walkthrough, including DCR-less servers (e.g. Slack), pre-registered `client_id`/`client_secret`, scope customization, and re-auth via `aetheros mcp login <server>`.
 
-**Pitfall — providers that don't support automatic registration (Google Drive, Atlassian).** Some servers reject the dynamic client registration step (RFC 7591) that bare `auth: oauth` relies on — Google's official Drive server (`https://drivemcp.googleapis.com/mcp/v1`) returns a `400 Bad Request`, so no OAuth client is created and no token is acquired. The symptom is subtle: these servers also serve `tools/list` *without* auth, so `hermes mcp login` can list the tools and look like it worked, but every real tool call later times out. `hermes mcp login` now detects this (it checks that a token actually landed on disk) and tells you to supply your own OAuth client. Create one in the provider's console and add it to config:
+**Pitfall — providers that don't support automatic registration (Google Drive, Atlassian).** Some servers reject the dynamic client registration step (RFC 7591) that bare `auth: oauth` relies on — Google's official Drive server (`https://drivemcp.googleapis.com/mcp/v1`) returns a `400 Bad Request`, so no OAuth client is created and no token is acquired. The symptom is subtle: these servers also serve `tools/list` *without* auth, so `aetheros mcp login` can list the tools and look like it worked, but every real tool call later times out. `aetheros mcp login` now detects this (it checks that a token actually landed on disk) and tells you to supply your own OAuth client. Create one in the provider's console and add it to config:
 
 ```yaml
 mcp_servers:
@@ -241,9 +241,9 @@ mcp_servers:
       client_secret: "<your-oauth-client-secret>"
 ```
 
-Then run `hermes mcp login googledrive` — with the pre-registered client, Aetheros skips registration and runs the normal browser authorization flow.
+Then run `aetheros mcp login googledrive` — with the pre-registered client, Aetheros skips registration and runs the normal browser authorization flow.
 
-**Pitfall — config auto-reload race.** When you edit `~/.aetheros/config.yaml` from inside a running Aetheros session, the CLI auto-reloads MCP connections with a 30s timeout. That's not enough for an interactive OAuth flow. Add the entry, then run `hermes mcp login <server>` from a fresh terminal — it waits the full 5 minutes for you to complete auth.
+**Pitfall — config auto-reload race.** When you edit `~/.aetheros/config.yaml` from inside a running Aetheros session, the CLI auto-reloads MCP connections with a 30s timeout. That's not enough for an interactive OAuth flow. Add the entry, then run `aetheros mcp login <server>` from a fresh terminal — it waits the full 5 minutes for you to complete auth.
 
 ## mTLS / client certificates
 
@@ -322,7 +322,7 @@ mcp_servers:
 
 ## Built-in presets
 
-For well-known MCP servers, `hermes mcp add` accepts a `--preset` flag that fills in the transport details so you don't have to look up the command and args. The preset only supplies defaults — anything else (env vars, headers, filtering) you pass on the same command line still wins.
+For well-known MCP servers, `aetheros mcp add` accepts a `--preset` flag that fills in the transport details so you don't have to look up the command and args. The preset only supplies defaults — anything else (env vars, headers, filtering) you pass on the same command line still wins.
 
 | Preset | What it wires up |
 |---|---|
@@ -330,7 +330,7 @@ For well-known MCP servers, `hermes mcp add` accepts a `--preset` flag that fill
 
 ```bash
 # Add Codex CLI as an MCP server in one line
-hermes mcp add codex --preset codex
+aetheros mcp add codex --preset codex
 ```
 
 That writes the equivalent of:
@@ -342,7 +342,7 @@ mcp_servers:
     args: ["mcp-server"]
 ```
 
-You can pick any local name (`hermes mcp add my-codex --preset codex` is fine); the preset only provides the `command`/`args` defaults.
+You can pick any local name (`aetheros mcp add my-codex --preset codex` is fine); the preset only provides the `command`/`args` defaults.
 
 ## How Aetheros registers MCP tools
 
@@ -690,7 +690,7 @@ In addition to connecting **to** MCP servers, Aetheros can also **be** an MCP se
 ### Quick start
 
 ```bash
-hermes mcp serve
+aetheros mcp serve
 ```
 
 This starts a stdio MCP server. The MCP client (not you) manages the process lifecycle.
@@ -759,8 +759,8 @@ The event queue is in-memory and starts when the bridge connects. Older messages
 ### Options
 
 ```bash
-hermes mcp serve              # Normal mode
-hermes mcp serve --verbose    # Debug logging on stderr
+aetheros mcp serve              # Normal mode
+aetheros mcp serve --verbose    # Debug logging on stderr
 ```
 
 ### How it works
@@ -771,7 +771,7 @@ The gateway does NOT need to be running for read operations (listing conversatio
 
 ### Current limits
 
-- The embedded `hermes mcp serve` exposes a **stdio-only** MCP server today. If you need an HTTP MCP server, run a separate adapter — or, much more commonly, use the MCP **client** side of Aetheros, which already speaks both stdio and HTTP (`url` + `headers` in `mcp_servers.yaml` / `config.yaml`; see [HTTP servers](#http-servers) above).
+- The embedded `aetheros mcp serve` exposes a **stdio-only** MCP server today. If you need an HTTP MCP server, run a separate adapter — or, much more commonly, use the MCP **client** side of Aetheros, which already speaks both stdio and HTTP (`url` + `headers` in `mcp_servers.yaml` / `config.yaml`; see [HTTP servers](#http-servers) above).
 - Event polling at ~200ms intervals via mtime-optimized DB polling (skips work when files are unchanged)
 - No `claude/channel` push notification protocol yet
 - Text-only sends (no media/attachment sending through `messages_send`)

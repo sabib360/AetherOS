@@ -14,9 +14,9 @@ export function BrowserView() {
       }
     >
       <EmptyState
+        description="Agent web browsing sessions will appear here"
         icon="globe"
         title="Browser automation"
-        description="Agent web browsing sessions will appear here"
       />
     </PageShell>
   )

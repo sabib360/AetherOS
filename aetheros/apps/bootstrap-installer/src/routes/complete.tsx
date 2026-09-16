@@ -59,7 +59,7 @@ export default function Complete() {
           Aetheros has been installed successfully. You can launch it now, or
           any time from your terminal with{' '}
           <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-sm">
-            hermes desktop
+            aetheros desktop
           </code>
           .
         </p>

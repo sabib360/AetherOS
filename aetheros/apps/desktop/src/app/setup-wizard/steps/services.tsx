@@ -1,7 +1,6 @@
 import { useStore } from '@nanostores/react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { $setupWizard, toggleService } from '@/store/setup-wizard'
@@ -51,11 +50,11 @@ export function ServicesStep() {
       <div className="grid grid-cols-2 gap-3">
         {services.map(service => (
           <div
-            key={service.id}
             className={cn(
               'flex items-center gap-3 rounded-xl border p-4 transition-all',
               service.enabled ? 'border-primary/30 bg-primary/[0.03]' : 'border-border'
             )}
+            key={service.id}
           >
             <div className={cn(
               'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ring-1 ring-white/10',
@@ -67,7 +66,7 @@ export function ServicesStep() {
               <div className="truncate text-sm font-medium">{service.name}</div>
               <div className="flex items-center gap-2">
                 {service.connected ? (
-                  <Badge variant="outline" className="h-5 px-1.5 text-[10px] text-green-600 border-green-500/30">Connected</Badge>
+                  <Badge className="h-5 px-1.5 text-[10px] text-green-600 border-green-500/30" variant="outline">Connected</Badge>
                 ) : (
                   <span className="text-xs text-muted-foreground">Not connected</span>
                 )}

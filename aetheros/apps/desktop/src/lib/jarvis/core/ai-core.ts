@@ -1,14 +1,14 @@
-import type { Intent, IntentType, ExecutionPlan, ExecutionPlanStep } from '../types'
-import { createExecutionPlan, getNextPendingSteps, hasParallelSteps } from '../planner/execution-planner'
-import { analyzeContext, generateSuggestions, validateStep, reflectOnExecution, type ReasoningContext } from '../reasoner/reasoner'
-import { selectModel, getModelFallbackChain } from '../models/model-router'
-import { createAgentTask, completeAgentTask, failAgentTask, updateAgentProgress, selectAgentForStep, canSpawnAgent } from '../orchestrator/agent-orchestrator'
-import { createBackgroundJob, startJob, updateJobProgress, completeJob, failJob } from '../background/job-manager'
-import { searchMemory, createMemory } from '../memory/memory-graph'
-import { getWorkspaceContext, buildContextPrompt, trackCommand } from '../workspace/workspace-awareness'
-import { requestPermission } from '../security/security-manager'
-import { updateHealthCheck } from '../monitoring/health-monitor'
 import { addJarvisNotification } from '@/store/jarvis-mode'
+
+import { completeJob, createBackgroundJob, startJob, updateJobProgress } from '../background/job-manager'
+import { createMemory, searchMemory } from '../memory/memory-graph'
+import { getModelFallbackChain, selectModel } from '../models/model-router'
+import { updateHealthCheck } from '../monitoring/health-monitor'
+import { canSpawnAgent, completeAgentTask, createAgentTask, selectAgentForStep, updateAgentProgress } from '../orchestrator/agent-orchestrator'
+import { createExecutionPlan } from '../planner/execution-planner'
+import { analyzeContext, generateSuggestions, reflectOnExecution } from '../reasoner/reasoner'
+import type { ExecutionPlan, ExecutionPlanStep, Intent, IntentType } from '../types'
+import { buildContextPrompt, getWorkspaceContext, trackCommand } from '../workspace/workspace-awareness'
 
 const INTENT_PATTERNS: Record<IntentType, RegExp[]> = {
   code: [/\b(write|create|build|generate|fix|refactor|debug|implement|code|program|script|function|class|component|module|landing.page)\b/i],
@@ -35,6 +35,7 @@ export function analyzeIntent(input: string): Intent {
     for (const pattern of patterns) {
       if (pattern.test(lower)) {
         const confidence = 0.7 + (Math.random() * 0.25)
+
         if (confidence > bestConfidence) {
           bestConfidence = confidence
           bestType = type as IntentType
@@ -44,13 +45,20 @@ export function analyzeIntent(input: string): Intent {
   }
 
   const requiresTools: string[] = []
-  if (bestType === 'code') requiresTools.push('terminal', 'read_file', 'write_file', 'patch')
-  if (bestType === 'research') requiresTools.push('web_search', 'web_extract')
-  if (bestType === 'browser') requiresTools.push('browser_navigate', 'browser_click')
-  if (bestType === 'terminal') requiresTools.push('terminal')
-  if (bestType === 'file-operation') requiresTools.push('read_file', 'write_file', 'search_files')
-  if (bestType === 'deploy') requiresTools.push('terminal', 'read_file')
-  if (bestType === 'database') requiresTools.push('terminal')
+
+  if (bestType === 'code') {requiresTools.push('terminal', 'read_file', 'write_file', 'patch')}
+
+  if (bestType === 'research') {requiresTools.push('web_search', 'web_extract')}
+
+  if (bestType === 'browser') {requiresTools.push('browser_navigate', 'browser_click')}
+
+  if (bestType === 'terminal') {requiresTools.push('terminal')}
+
+  if (bestType === 'file-operation') {requiresTools.push('read_file', 'write_file', 'search_files')}
+
+  if (bestType === 'deploy') {requiresTools.push('terminal', 'read_file')}
+
+  if (bestType === 'database') {requiresTools.push('terminal')}
 
   return {
     type: bestType,
@@ -64,11 +72,15 @@ export function analyzeIntent(input: string): Intent {
 function extractEntities(input: string): Record<string, string> {
   const entities: Record<string, string> = {}
   const fileMatch = input.match(/(?:file|folder|directory)\s+([^\s]+)/i)
-  if (fileMatch) entities.file = fileMatch[1]
+
+  if (fileMatch) {entities.file = fileMatch[1]}
   const urlMatch = input.match(/(https?:\/\/[^\s]+)/i)
-  if (urlMatch) entities.url = urlMatch[1]
+
+  if (urlMatch) {entities.url = urlMatch[1]}
   const projectMatch = input.match(/(?:project|repo)\s+['"]?([^'"\s]+)['"]?/i)
-  if (projectMatch) entities.project = projectMatch[1]
+
+  if (projectMatch) {entities.project = projectMatch[1]}
+
   return entities
 }
 
@@ -114,10 +126,11 @@ export async function executePipeline(
     type: 'ai-task',
     maxRetries: 2
   })
+
   startJob(planJob.id)
 
   for (const step of plan.steps) {
-    if (step.status === 'completed') continue
+    if (step.status === 'completed') {continue}
     step.status = 'running'
     onStepUpdate(step.id, 'running', 0)
     onThinkingStage('executing', step.label)
@@ -137,7 +150,8 @@ export async function executePipeline(
 
     for (let s = 0; s < steps; s++) {
       const elapsed = Date.now() - startTime
-      if (elapsed >= duration) break
+
+      if (elapsed >= duration) {break}
       const progress = Math.min(90, ((elapsed) / duration) * 100)
       step.progress = progress
       onStepUpdate(step.id, 'running', progress)
@@ -207,6 +221,7 @@ function generateResponse(
 ): string {
   const completed = plan.steps.filter(s => s.status === 'completed').length
   const total = plan.steps.length
+
   const elapsed = plan.endTime
     ? ((plan.endTime - plan.startTime) / 1000).toFixed(1)
     : '0'
@@ -217,16 +232,19 @@ function generateResponse(
   const stepDescriptions = plan.steps.map((s, i) =>
     `  ${i + 1}. ${s.label} ${s.status === 'completed' ? '✓' : s.status === 'failed' ? '✗' : '…'}`
   ).join('\n')
+
   response += `**Execution Plan:**\n${stepDescriptions}\n`
 
   if (validation.warnings.length > 0) {
     response += `\n**Warnings:**\n${validation.warnings.map(w => `  ⚠ ${w}`).join('\n')}\n`
   }
+
   if (validation.improvements.length > 0) {
     response += `\n**Optimization Suggestions:**\n${validation.improvements.map(i => `  → ${i}`).join('\n')}\n`
   }
 
   response += `\n_Routed through AI Core pipeline · ${model.provider} · ${model.model}_`
+
   return response
 }
 

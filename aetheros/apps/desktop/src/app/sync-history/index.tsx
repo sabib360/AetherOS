@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import { $syncHistory, clearSyncHistory, type SyncEvent } from '@/store/sync'
@@ -36,10 +36,14 @@ export function SyncHistoryView() {
 
   const filteredEvents = useMemo(() => {
     const q = search.trim().toLowerCase()
+
     return events.filter(e => {
-      if (scopeFilter !== 'all' && e.scope !== scopeFilter) return false
-      if (statusFilter !== 'all' && e.status !== statusFilter) return false
-      if (q && !e.scope.toLowerCase().includes(q) && !e.type.toLowerCase().includes(q) && !e.id.toLowerCase().includes(q)) return false
+      if (scopeFilter !== 'all' && e.scope !== scopeFilter) {return false}
+
+      if (statusFilter !== 'all' && e.status !== statusFilter) {return false}
+
+      if (q && !e.scope.toLowerCase().includes(q) && !e.type.toLowerCase().includes(q) && !e.id.toLowerCase().includes(q)) {return false}
+
       return true
     })
   }, [events, search, scopeFilter, statusFilter])
@@ -199,7 +203,9 @@ export function SyncHistoryView() {
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
               const start = Math.max(1, Math.min(page - 2, totalPages - 4))
               const pageNum = start + i
-              if (pageNum > totalPages) return null
+
+              if (pageNum > totalPages) {return null}
+
               return (
                 <Button
                   className={cn('min-w-7 px-1 text-xs', pageNum === page && 'bg-primary/10 text-primary')}

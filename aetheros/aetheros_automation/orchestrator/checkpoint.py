@@ -10,13 +10,21 @@ from typing import Any
 
 from aetheros_automation.orchestrator.types import ExecutionState
 
+try:
+    from aetheros_constants import get_aetheros_home
+except Exception:  # pragma: no cover - fallback for standalone use
+    from pathlib import Path
+
+    def get_aetheros_home():
+        return Path.home() / ".aetheros"
+
 logger = logging.getLogger(__name__)
 
 
 class CheckpointManager:
     def __init__(self, base_dir: str | None = None):
-        self._base_dir = base_dir or os.path.expanduser(
-            "~/.aetheros/automation/checkpoints"
+        self._base_dir = base_dir or str(
+            get_aetheros_home() / "automation" / "checkpoints"
         )
         os.makedirs(self._base_dir, exist_ok=True)
         self._checkpoints: dict[str, dict[str, Any]] = {}

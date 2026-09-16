@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
-import { memo, useRef, useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
-import { $jarvisOrbState, $jarvisSystemStatus, $jarvisThinkingStage, $jarvisOrchestra, type OrbState } from '@/store/jarvis-mode'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo, useEffect, useRef, useState } from 'react'
+
+import { $jarvisOrbState, $jarvisSystemStatus, type OrbState } from '@/store/jarvis-mode'
 
 interface OrbConfig {
   scale: number
@@ -34,15 +35,18 @@ function EnergyRings({ config, time }: { config: OrbConfig; time: number }) {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
     const dpr = window.devicePixelRatio || 1
     canvas.width = ORB_SIZE * dpr
     canvas.height = ORB_SIZE * dpr
     ctx.scale(dpr, dpr)
 
     let animId: number
+
     const draw = () => {
       ctx.clearRect(0, 0, ORB_SIZE, ORB_SIZE)
       const speed = config.ringSpeed * 0.02
@@ -71,13 +75,16 @@ function EnergyRings({ config, time }: { config: OrbConfig; time: number }) {
         ctx.stroke()
         ctx.restore()
       }
+
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => cancelAnimationFrame(animId)
   }, [config])
 
-  return <canvas ref={canvasRef} className="absolute inset-0 size-full" style={{ width: ORB_SIZE, height: ORB_SIZE }} />
+  return <canvas className="absolute inset-0 size-full" ref={canvasRef} style={{ width: ORB_SIZE, height: ORB_SIZE }} />
 }
 
 function OrbParticles({ config, time }: { config: OrbConfig; time: number }) {
@@ -98,9 +105,11 @@ function OrbParticles({ config, time }: { config: OrbConfig; time: number }) {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
     const dpr = window.devicePixelRatio || 1
     canvas.width = ORB_SIZE * dpr
     canvas.height = ORB_SIZE * dpr
@@ -120,6 +129,7 @@ function OrbParticles({ config, time }: { config: OrbConfig; time: number }) {
         p.y += p.vy * speed
         const dist = Math.sqrt(p.x * p.x + p.y * p.y)
         const maxDist = 95
+
         if (dist > maxDist) {
           p.x *= maxDist / dist
           p.y *= maxDist / dist
@@ -137,10 +147,11 @@ function OrbParticles({ config, time }: { config: OrbConfig; time: number }) {
 
         if (dist < 60) {
           for (const other of particles) {
-            if (other === p) continue
+            if (other === p) {continue}
             const ox = other.x - p.x
             const oy = other.y - p.y
             const odist = Math.sqrt(ox * ox + oy * oy)
+
             if (odist < 40) {
               ctx.beginPath()
               ctx.moveTo(cx + p.x, cy + p.y)
@@ -154,19 +165,21 @@ function OrbParticles({ config, time }: { config: OrbConfig; time: number }) {
           }
         }
       }
+
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => cancelAnimationFrame(animId)
   }, [config])
 
-  return <canvas ref={canvasRef} className="absolute inset-0 size-full" style={{ width: ORB_SIZE, height: ORB_SIZE }} />
+  return <canvas className="absolute inset-0 size-full" ref={canvasRef} style={{ width: ORB_SIZE, height: ORB_SIZE }} />
 }
 
 function OrbGlow({ config }: { config: OrbConfig }) {
   return (
     <motion.div
-      className="absolute inset-0 rounded-full"
       animate={{
         boxShadow: [
           `0 0 40px ${config.color}${Math.round(config.glowOpacity * 15).toString(16).padStart(2, '0')}, 0 0 80px ${config.color}${Math.round(config.glowOpacity * 8).toString(16).padStart(2, '0')}, 0 0 160px ${config.color}${Math.round(config.glowOpacity * 4).toString(16).padStart(2, '0')}`,
@@ -174,6 +187,7 @@ function OrbGlow({ config }: { config: OrbConfig }) {
           `0 0 40px ${config.color}${Math.round(config.glowOpacity * 15).toString(16).padStart(2, '0')}, 0 0 80px ${config.color}${Math.round(config.glowOpacity * 8).toString(16).padStart(2, '0')}, 0 0 160px ${config.color}${Math.round(config.glowOpacity * 4).toString(16).padStart(2, '0')}`,
         ],
       }}
+      className="absolute inset-0 rounded-full"
       transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
     />
   )
@@ -183,28 +197,28 @@ function OrbCore({ config }: { config: OrbConfig }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center">
       <motion.div
+        animate={{
+          scale: [1, 1.05, 1],
+          opacity: [0.6, 0.9, 0.6],
+        }}
         className="rounded-full"
         style={{
           width: 100,
           height: 100,
           background: `radial-gradient(circle at 35% 35%, ${config.color}40, ${config.color}20 40%, transparent 70%)`,
         }}
-        animate={{
-          scale: [1, 1.05, 1],
-          opacity: [0.6, 0.9, 0.6],
-        }}
         transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
+        animate={{
+          scale: [0.8, 1.2, 0.8],
+          opacity: [0.3, 0.7, 0.3],
+        }}
         className="absolute rounded-full"
         style={{
           width: 60,
           height: 60,
           background: `radial-gradient(circle, ${config.color}60, transparent 70%)`,
-        }}
-        animate={{
-          scale: [0.8, 1.2, 0.8],
-          opacity: [0.3, 0.7, 0.3],
         }}
         transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
       />
@@ -228,20 +242,21 @@ function StateLabel({ state, config }: { state: OrbState; config: OrbConfig }) {
     executing: 'EXECUTING', speaking: 'SPEAKING', searching: 'SEARCHING', coding: 'CODING',
     error: 'ERROR', success: 'SUCCESS',
   }
+
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        key={state}
-        className="absolute -bottom-10 left-1/2 -translate-x-1/2 text-center"
-        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
+        className="absolute -bottom-10 left-1/2 -translate-x-1/2 text-center"
         exit={{ opacity: 0, y: -4 }}
+        initial={{ opacity: 0, y: 8 }}
+        key={state}
         transition={{ duration: 0.2 }}
       >
         <motion.div
+          animate={{ textShadow: [`0 0 8px ${config.color}80`, `0 0 16px ${config.color}40`, `0 0 8px ${config.color}80`] }}
           className="text-[10px] font-semibold tracking-[0.2em]"
           style={{ color: config.color }}
-          animate={{ textShadow: [`0 0 8px ${config.color}80`, `0 0 16px ${config.color}40`, `0 0 8px ${config.color}80`] }}
           transition={{ duration: 2, repeat: Infinity }}
         >
           {LABELS[state]}
@@ -259,11 +274,11 @@ function AiOrbComponent() {
 
   return (
     <motion.div
-      className="relative flex items-center justify-center select-none"
-      style={{ width: ORB_SIZE, height: ORB_SIZE + 40 }}
       animate={{
         scale: config.scale,
       }}
+      className="relative flex items-center justify-center select-none"
+      style={{ width: ORB_SIZE, height: ORB_SIZE + 40 }}
       transition={{ type: 'spring', stiffness: 250, damping: 18 }}
     >
       <div className="relative" style={{ width: ORB_SIZE, height: ORB_SIZE }}>
@@ -276,7 +291,7 @@ function AiOrbComponent() {
           <span>RAM {Math.round(status.memory.percent)}%</span>
         </div>
       </div>
-      <StateLabel state={orbState} config={config} />
+      <StateLabel config={config} state={orbState} />
     </motion.div>
   )
 }
@@ -287,11 +302,14 @@ function useAnimationTime() {
 
   useEffect(() => {
     let id: number
+
     const tick = () => {
       setTime(Date.now() - startRef.current)
       id = requestAnimationFrame(tick)
     }
+
     id = requestAnimationFrame(tick)
+
     return () => cancelAnimationFrame(id)
   }, [])
 

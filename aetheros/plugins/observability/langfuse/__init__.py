@@ -4,7 +4,7 @@ Traces Aetheros conversations, LLM calls, and tool usage to Langfuse.
 
 Activation is handled by the Aetheros plugin system — standalone plugins only
 load when listed in ``plugins.enabled`` (via ``aetheros plugins enable
-observability/langfuse`` or ``hermes tools → Langfuse Observability``). At
+observability/langfuse`` or ``aetheros tools → Langfuse Observability``). At
 runtime the plugin also requires the ``langfuse`` SDK and credentials; if
 either is missing the hooks are inert.
 

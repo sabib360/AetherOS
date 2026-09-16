@@ -40,8 +40,9 @@ const TEXT_MIME_TYPES = new Set([
 ])
 
 export function isTextBased(mimeType: string, fileName: string): boolean {
-  if (TEXT_MIME_TYPES.has(mimeType)) return true
+  if (TEXT_MIME_TYPES.has(mimeType)) {return true}
   const ext = fileName.split('.').pop()?.toLowerCase()
+
   const textExts = new Set([
     'txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'xml', 'yaml', 'yml',
     'toml', 'ini', 'cfg', 'conf', 'log', 'env', 'gitignore', 'dockerfile',
@@ -50,6 +51,7 @@ export function isTextBased(mimeType: string, fileName: string): boolean {
     'sh', 'bash', 'zsh', 'fish', 'ps1', 'bat', 'sql', 'html', 'css',
     'scss', 'less', 'tex', 'bib', 'makefile'
   ])
+
   return textExts.has(ext || '')
 }
 
@@ -64,8 +66,10 @@ export function isOfficeDocument(mimeType: string, fileName: string): boolean {
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'application/rtf'
   ])
-  if (officeMimes.has(mimeType)) return true
+
+  if (officeMimes.has(mimeType)) {return true}
   const ext = fileName.split('.').pop()?.toLowerCase()
+
   return ext ? ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf'].includes(ext) : false
 }
 
@@ -73,7 +77,9 @@ export function estimatePageCount(fileSizeBytes: number, mimeType: string): numb
   if (mimeType === 'application/pdf') {
     return Math.max(1, Math.round(fileSizeBytes / 15000))
   }
+
   const textPages = Math.max(1, Math.round(fileSizeBytes / 3000))
+
   return textPages
 }
 
@@ -86,6 +92,7 @@ export async function extractDocumentText(
   if (isTextBased(mimeType, fileName)) {
     try {
       const text = await file.text()
+
       return {
         text,
         confidence: 1.0,
@@ -100,6 +107,7 @@ export async function extractDocumentText(
   if (mimeType === 'application/pdf' || fileName.endsWith('.pdf')) {
     try {
       const text = await file.text()
+
       if (text && text.length > 50) {
         const cleaned = text
           .replace(/<<[\s\S]*?>>/g, '')
@@ -107,6 +115,7 @@ export async function extractDocumentText(
           .replace(/endobj|endstream|stream|obj|\d+ \d+ obj|\d+ \d+ endobj/g, '')
           .replace(/\n{3,}/g, '\n\n')
           .trim()
+
         if (cleaned.length > 100) {
           return {
             text: cleaned,
@@ -118,6 +127,7 @@ export async function extractDocumentText(
     } catch {
       // Fall through to extraction note
     }
+
     return {
       text: `[Document: ${fileName} — PDF, ${Math.round(file.size / 1024)} KB]`,
       confidence: 0.3,
@@ -127,6 +137,7 @@ export async function extractDocumentText(
 
   if (isOfficeDocument(mimeType, fileName)) {
     const ext = fileName.split('.').pop()?.toUpperCase() || 'DOC'
+
     return {
       text: `[Document: ${fileName} — ${ext}, ${Math.round(file.size / 1024)} KB]`,
       confidence: 0.3,
@@ -146,6 +157,7 @@ export async function extractDocumentTextByPath(path: string): Promise<Extracted
     const response = await fetch(path)
     const blob = await response.blob()
     const fileName = path.split('/').pop() || path.split('\\').pop() || 'document'
+
     return extractDocumentText(blob, fileName)
   } catch {
     return {
@@ -158,6 +170,7 @@ export async function extractDocumentTextByPath(path: string): Promise<Extracted
 
 export function getDocumentIcon(mimeType: string, fileName: string): string {
   const ext = fileName.split('.').pop()?.toLowerCase()
+
   const icons: Record<string, string> = {
     pdf: 'file-pdf',
     doc: 'file-word',
@@ -175,11 +188,13 @@ export function getDocumentIcon(mimeType: string, fileName: string): string {
     html: 'file-code',
     htm: 'file-code'
   }
+
   return icons[ext || ''] || 'file'
 }
 
 export function getDocumentColor(mimeType: string, fileName: string): string {
   const ext = fileName.split('.').pop()?.toLowerCase()
+
   const colors: Record<string, string> = {
     pdf: '#e74c3c',
     doc: '#2b579a',
@@ -189,5 +204,6 @@ export function getDocumentColor(mimeType: string, fileName: string): string {
     ppt: '#d04526',
     pptx: '#d04526'
   }
+
   return colors[ext || ''] || '#6b7280'
 }

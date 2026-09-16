@@ -1,5 +1,5 @@
 import { atom } from 'nanostores'
-import type { DeviceInfo } from './devices'
+
 
 export type PermissionCategory =
   | 'filesystem' | 'network' | 'browser' | 'clipboard'
@@ -260,6 +260,7 @@ export function updateSecurityState(partial: Partial<SecurityState>) {
 export function addGrant(grant: PermissionGrant) {
   const grants = $securityState.get().grants
   const existing = grants.findIndex(g => g.granteeId === grant.granteeId && g.permissionId === grant.permissionId)
+
   if (existing >= 0) {
     const updated = [...grants]
     updated[existing] = grant
@@ -287,6 +288,7 @@ export function resolveApprovalRequest(id: string, status: 'approved' | 'denied'
   const requests = $securityState.get().approvalRequests.map(r =>
     r.id === id ? { ...r, status } : r
   )
+
   const recentApprovals = $securityState.get().recentApprovals + (status === 'approved' ? 1 : 0)
   $securityState.set({ ...$securityState.get(), approvalRequests: requests, recentApprovals })
 }
@@ -326,6 +328,7 @@ export function addAuditEntry(entry: AuditEntry) {
 export function addAlert(alert: SecurityAlert) {
   const alerts = $securityState.get().alerts
   const existing = alerts.find(a => a.category === alert.category && a.source === alert.source && !a.resolved)
+
   if (existing) {
     $securityState.set({
       ...$securityState.get(),
@@ -364,7 +367,8 @@ export function resolveAlert(id: string) {
 
 export function addSecret(secret: SecretEntry) {
   const secrets = $securityState.get().secrets
-  if (secrets.some(s => s.id === secret.id)) return
+
+  if (secrets.some(s => s.id === secret.id)) {return}
   $securityState.set({ ...$securityState.get(), secrets: [...secrets, secret] })
 }
 

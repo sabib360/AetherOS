@@ -2,17 +2,16 @@ import { useStore } from '@nanostores/react'
 import { useMemo } from 'react'
 
 import { StatusDot, type StatusTone } from '@/components/status-dot'
-import { Badge } from '@/components/ui/badge'
+import { Activity, AlertTriangle, BarChart3, MessageCircle, MessageSquareText, Zap } from '@/lib/icons'
+import { cn } from '@/lib/utils'
 import {
   $communications,
-  getCommsStats,
-  getAllPlatformMeta,
   type ActivityEntry,
+  getAllPlatformMeta,
+  getCommsStats,
   type PlatformConnection,
   setPlatformStatus
 } from '@/store/communications'
-import { Activity, AlertTriangle, BarChart3, MessageCircle, MessageSquareText, Zap } from '@/lib/icons'
-import { cn } from '@/lib/utils'
 
 const STAT_CARDS: { key: keyof ReturnType<typeof getCommsStats>; icon: typeof BarChart3; label: string }[] = [
   { key: 'connectedAccounts', icon: MessageCircle, label: 'Connected Accounts' },
@@ -24,9 +23,12 @@ const STAT_CARDS: { key: keyof ReturnType<typeof getCommsStats>; icon: typeof Ba
 ]
 
 function statTone(key: string, value: number): StatusTone {
-  if (key === 'failedMessages') return value > 0 ? 'bad' : 'good'
-  if (key === 'queuedMessages') return value > 0 ? 'warn' : 'good'
-  if (key === 'aiReplies') return 'good'
+  if (key === 'failedMessages') {return value > 0 ? 'bad' : 'good'}
+
+  if (key === 'queuedMessages') {return value > 0 ? 'warn' : 'good'}
+
+  if (key === 'aiReplies') {return 'good'}
+
   return value > 0 ? 'good' : 'muted'
 }
 
@@ -41,11 +43,11 @@ export function DashboardView() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {STAT_CARDS.map(card => (
               <StatCard
-                key={card.key}
                 icon={card.icon}
+                key={card.key}
                 label={card.label}
-                value={stats[card.key]}
                 tone={statTone(card.key, stats[card.key])}
+                value={stats[card.key]}
               />
         ))}
       </div>
@@ -55,8 +57,9 @@ export function DashboardView() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {platforms.map(meta => {
             const conn = connections.find(c => c.id === meta.id)
+
             return (
-              <PlatformCard key={meta.id} connection={conn} meta={meta} />
+              <PlatformCard connection={conn} key={meta.id} meta={meta} />
             )
           })}
         </div>
@@ -69,7 +72,7 @@ export function DashboardView() {
             <p className="py-8 text-center text-xs text-(--ui-text-tertiary)">No recent activity</p>
           )}
           {state.activityFeed.slice(0, 20).map(entry => (
-            <ActivityRow key={entry.id} entry={entry} />
+            <ActivityRow entry={entry} key={entry.id} />
           ))}
         </div>
       </section>
@@ -93,9 +96,9 @@ function StatCard({ icon: Icon, label, value, tone }: { icon: typeof BarChart3; 
 function PlatformCard({ connection, meta }: { connection?: PlatformConnection; meta: { id: string; name: string; icon: string; color: string } }) {
   const connected = connection?.connected ?? false
   const online = connection?.online ?? false
+
   return (
     <button
-      type="button"
       className={cn(
         'flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5 text-left transition-colors',
         connected ? 'hover:bg-(--chrome-action-hover)' : 'opacity-60'
@@ -105,6 +108,7 @@ function PlatformCard({ connection, meta }: { connection?: PlatformConnection; m
           setPlatformStatus(meta.id as any, true, true)
         }
       }}
+      type="button"
     >
       <span
         className="inline-grid size-8 shrink-0 place-items-center rounded-md text-sm font-medium"
@@ -146,6 +150,7 @@ const ACTIVITY_TONES: Record<ActivityEntry['type'], StatusTone> = {
 
 function ActivityRow({ entry }: { entry: ActivityEntry }) {
   const Icon = ACTIVITY_ICONS[entry.type]
+
   return (
     <div className="flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-(--chrome-action-hover)">
       <span className="inline-flex size-6 items-center justify-center rounded-full bg-(--ui-row-active-background)">
@@ -160,10 +165,14 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
 function formatRelativeTime(timestamp: string): string {
   const diff = Date.now() - new Date(timestamp).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'now'
-  if (mins < 60) return `${mins}m ago`
+
+  if (mins < 1) {return 'now'}
+
+  if (mins < 60) {return `${mins}m ago`}
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+
+  if (hours < 24) {return `${hours}h ago`}
   const days = Math.floor(hours / 24)
+
   return `${days}d ago`
 }

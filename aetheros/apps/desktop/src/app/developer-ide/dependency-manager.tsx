@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+
 import { $dependencyManager, $selectedManagerData, setSelectedManager } from '../../store/dependency-manager'
 
 export function DependencyManager() {
@@ -12,11 +13,11 @@ export function DependencyManager() {
           <span className="font-medium">Dependencies</span>
           {dm.managers.map(m => (
             <button
-              key={m.name}
-              onClick={() => setSelectedManager(m.name)}
               className={`px-1.5 py-0.5 text-2xs rounded ${
                 dm.selectedManager === m.name ? 'bg-accent text-white' : 'bg-surface-hover text-foreground-secondary'
               }`}
+              key={m.name}
+              onClick={() => setSelectedManager(m.name)}
             >
               {m.name}
             </button>
@@ -31,7 +32,7 @@ export function DependencyManager() {
           </div>
         ) : (
           dm.dependencies.map(dep => (
-            <div key={dep.name} className="flex items-center justify-between px-2 py-1 hover:bg-surface-hover rounded">
+            <div className="flex items-center justify-between px-2 py-1 hover:bg-surface-hover rounded" key={dep.name}>
               <div className="flex items-center gap-1">
                 <span className="codicon codicon-package text-2xs" />
                 <span>{dep.name}</span>

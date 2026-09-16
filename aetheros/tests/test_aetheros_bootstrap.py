@@ -1,7 +1,7 @@
 """Tests for aetheros_bootstrap — Windows UTF-8 stdio shim.
 
 The bootstrap module is imported at the top of every Aetheros entry point
-(hermes, aetheros, hermes-acp, gateway, batch_runner, cli.py).  It
+(aetheros, aetheros, hermes-acp, gateway, batch_runner, cli.py).  It
 fixes Python's Windows UTF-8 defaults so print("café") doesn't crash and
 subprocess children inherit UTF-8 mode.
 
@@ -261,7 +261,7 @@ class TestEntryPointsImportBootstrap:
         points may guard the import against ``ModuleNotFoundError`` so a
         half-finished ``aetheros update`` (git-reset landed new code but
         ``uv pip install -e .`` didn't finish re-registering
-        ``aetheros_bootstrap`` as a top-level module) leaves hermes
+        ``aetheros_bootstrap`` as a top-level module) leaves aetheros
         recoverable instead of crashing on every invocation.  When the
         first top-level node is such a guarded-import block, we peek
         inside it to verify bootstrap is the imported module.

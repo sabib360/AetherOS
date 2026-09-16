@@ -24,7 +24,7 @@ def _make_agent(aetheros_home: Path) -> Path:
 
 
 def _make_gui_build(aetheros_home: Path) -> None:
-    """Create the source-built GUI artifacts a `hermes desktop` run produces."""
+    """Create the source-built GUI artifacts a `aetheros desktop` run produces."""
     desktop = aetheros_home / "aetheros" / "apps" / "desktop"
     (desktop / "dist").mkdir(parents=True)
     (desktop / "dist" / "index.html").write_text("<html>")

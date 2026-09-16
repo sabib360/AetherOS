@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
-import { $projectWorkspace, setFileTreeLoading, toggleFolder, setSelectedFile } from '../../store/project-workspace'
-import { openFile } from '../../store/developer-ide'
 import { useState } from 'react'
+
+import { openFile } from '../../store/developer-ide'
+import { $projectWorkspace, setSelectedFile, toggleFolder } from '../../store/project-workspace'
 
 const fileIconMap: Record<string, string> = {
   tsx: 'symbol-event', ts: 'symbol-class', js: 'symbol-variable', jsx: 'symbol-event',
@@ -11,8 +12,9 @@ const fileIconMap: Record<string, string> = {
 }
 
 function getFileIcon(name: string, isDir: boolean): string {
-  if (isDir) return 'folder'
+  if (isDir) {return 'folder'}
   const ext = name.split('.').pop() || ''
+
   return fileIconMap[ext] || 'symbol-file'
 }
 
@@ -26,10 +28,10 @@ export function ProjectExplorer() {
         <div className="relative">
           <span className="codicon codicon-search absolute left-2 top-1/2 -translate-y-1/2 text-foreground-secondary text-xs" />
           <input
-            value={search}
+            className="w-full pl-7 pr-2 py-1 text-xs bg-surface border border-border rounded placeholder-foreground-secondary outline-none focus:border-accent"
             onChange={e => setSearch(e.target.value)}
             placeholder="Search files..."
-            className="w-full pl-7 pr-2 py-1 text-xs bg-surface border border-border rounded placeholder-foreground-secondary outline-none focus:border-accent"
+            value={search}
           />
         </div>
       </div>
@@ -45,20 +47,21 @@ export function ProjectExplorer() {
         ) : (
           ws.fileTree.map((file) => (
             <FileTreeItem
-              key={file.path}
-              item={file}
               depth={0}
-              search={search}
               expandedFolders={ws.expandedFolders}
-              onToggle={() => toggleFolder(file.path)}
+              item={file}
+              key={file.path}
               onSelect={() => {
                 setSelectedFile(file.path)
+
                 if (!file.isDirectory) {
                   openFile(file.path)
                 } else {
                   toggleFolder(file.path)
                 }
               }}
+              onToggle={() => toggleFolder(file.path)}
+              search={search}
             />
           ))
         )}
@@ -88,13 +91,14 @@ interface FileTreeItemProps {
 function FileTreeItem({ item, depth, search, expandedFolders, onToggle, onSelect }: FileTreeItemProps) {
   const isExpanded = expandedFolders.includes(item.path)
   const matchesSearch = !search || item.name.toLowerCase().includes(search.toLowerCase())
-  if (search && !matchesSearch) return null
+
+  if (search && !matchesSearch) {return null}
 
   return (
     <div>
       <div
-        onClick={onSelect}
         className="flex items-center gap-1 px-2 py-0.5 cursor-pointer hover:bg-surface-hover rounded-sm"
+        onClick={onSelect}
         style={{ paddingLeft: `${8 + depth * 16}px` }}
       >
         {item.isDirectory && (
@@ -105,16 +109,16 @@ function FileTreeItem({ item, depth, search, expandedFolders, onToggle, onSelect
       </div>
       {item.isDirectory && isExpanded && item.children?.map((child: any) => (
         <FileTreeItem
-          key={child.path}
-          item={child}
           depth={depth + 1}
-          search={search}
           expandedFolders={expandedFolders}
-          onToggle={() => {}}
+          item={child}
+          key={child.path}
           onSelect={() => {
-            if (!child.isDirectory) openFile(child.path)
-            else toggleFolder(child.path)
+            if (!child.isDirectory) {openFile(child.path)}
+            else {toggleFolder(child.path)}
           }}
+          onToggle={() => {}}
+          search={search}
         />
       ))}
     </div>

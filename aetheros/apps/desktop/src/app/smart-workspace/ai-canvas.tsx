@@ -1,24 +1,22 @@
 import { useStore } from '@nanostores/react'
 import {
-  IconPlus,
-  IconMinus,
-  IconMaximize,
-  IconHome,
-  IconTextSize,
   IconCode,
-  IconPhoto,
-  IconLink,
   IconFileText,
-  IconSticker,
-  IconArrowBackUp,
-  IconTrash,
-  IconSparkles,
   IconGripVertical,
-  IconLayoutDashboard
+  IconHome,
+  IconLayoutDashboard,
+  IconLink,
+  IconMaximize,
+  IconMinus,
+  IconPhoto,
+  IconPlus,
+  IconSparkles,
+  IconSticker,
+  IconTextSize,
+  IconTrash
 } from '@tabler/icons-react'
 import {
   type MouseEvent as ReactMouseEvent,
-  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -38,9 +36,9 @@ import {
 } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
 import {
-  type CanvasNode,
   $smartWorkspace,
   addCanvasNode,
+  type CanvasNode,
   removeCanvasNode,
   updateCanvasNode
 } from '@/store/smart-workspace'
@@ -104,9 +102,11 @@ export function AICanvas() {
 
   const drawGrid = useCallback(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
 
     const { width, height } = canvas
     ctx.clearRect(0, 0, width, height)
@@ -122,18 +122,22 @@ export function AICanvas() {
       ctx.moveTo(x, 0)
       ctx.lineTo(x, height)
     }
+
     for (let y = startY; y < height; y += GRID_SIZE * zoom) {
       ctx.moveTo(0, y)
       ctx.lineTo(width, y)
     }
+
     ctx.stroke()
   }, [offset, zoom])
 
   const drawConnections = useCallback(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
 
     const nodes = $smartWorkspace.get().canvasNodes
     const nodeMap = new Map(nodes.map(n => [n.id, n]))
@@ -145,7 +149,8 @@ export function AICanvas() {
     for (const node of nodes) {
       for (const connId of node.connections) {
         const target = nodeMap.get(connId)
-        if (!target) continue
+
+        if (!target) {continue}
 
         const from = worldToScreen(node.x + node.width / 2, node.y + node.height / 2)
         const to = worldToScreen(target.x + target.width / 2, target.y + target.height / 2)
@@ -171,9 +176,11 @@ export function AICanvas() {
 
   const drawMiniMap = useCallback(() => {
     const canvas = miniMapRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
 
     const nodes = $smartWorkspace.get().canvasNodes
     ctx.clearRect(0, 0, MINI_MAP_SIZE, MINI_MAP_SIZE)
@@ -181,7 +188,7 @@ export function AICanvas() {
     ctx.fillStyle = 'rgba(0,0,0,0.04)'
     ctx.fillRect(0, 0, MINI_MAP_SIZE, MINI_MAP_SIZE)
 
-    if (!nodes.length) return
+    if (!nodes.length) {return}
 
     const minX = Math.min(...nodes.map(n => n.x))
     const minY = Math.min(...nodes.map(n => n.y))
@@ -221,12 +228,14 @@ export function AICanvas() {
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container) return
+
+    if (!container) {return}
 
     const resizeObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
         const canvas = canvasRef.current
-        if (!canvas) continue
+
+        if (!canvas) {continue}
         canvas.width = entry.contentRect.width
         canvas.height = entry.contentRect.height
         drawGrid()
@@ -236,14 +245,17 @@ export function AICanvas() {
     })
 
     resizeObserver.observe(container)
+
     return () => resizeObserver.disconnect()
   }, [drawGrid, drawConnections, drawMiniMap])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const container = containerRef.current
-    if (!container) return
+
+    if (!container) {return}
 
     canvas.width = container.clientWidth
     canvas.height = container.clientHeight
@@ -301,7 +313,8 @@ export function AICanvas() {
     (nodeId: string, e: ReactMouseEvent) => {
       e.stopPropagation()
       const node = state.canvasNodes.find(n => n.id === nodeId)
-      if (!node) return
+
+      if (!node) {return}
       setDraggingNode(nodeId)
       setDragStart({ x: e.clientX, y: e.clientY, nodeX: node.x, nodeY: node.y })
     },
@@ -310,7 +323,7 @@ export function AICanvas() {
 
   const handleNodeDrag = useCallback(
     (e: ReactMouseEvent) => {
-      if (!draggingNode) return
+      if (!draggingNode) {return}
       const dx = (e.clientX - dragStart.x) / zoom
       const dy = (e.clientY - dragStart.y) / zoom
       updateCanvasNode(draggingNode, {
@@ -329,7 +342,7 @@ export function AICanvas() {
   }, [])
 
   const handleConnectMove = useCallback((e: ReactMouseEvent) => {
-    if (!connecting) return
+    if (!connecting) {return}
     const rect = containerRef.current!.getBoundingClientRect()
     setConnectEnd({ x: e.clientX - rect.left, y: e.clientY - rect.top })
   }, [connecting])
@@ -338,12 +351,16 @@ export function AICanvas() {
     (targetId: string) => {
       if (!connecting || connecting === targetId) {
         setConnecting(null)
+
         return
       }
+
       const node = state.canvasNodes.find(n => n.id === connecting)
+
       if (node && !node.connections.includes(targetId)) {
         updateCanvasNode(connecting, { connections: [...node.connections, targetId] })
       }
+
       setConnecting(null)
     },
     [connecting, state.canvasNodes]
@@ -369,14 +386,17 @@ export function AICanvas() {
 
   const zoomToFit = useCallback(() => {
     const nodes = state.canvasNodes
+
     if (!nodes.length) {
       setZoom(1)
       setOffset({ x: 0, y: 0 })
+
       return
     }
 
     const container = containerRef.current
-    if (!container) return
+
+    if (!container) {return}
 
     const minX = Math.min(...nodes.map(n => n.x))
     const minY = Math.min(...nodes.map(n => n.y))
@@ -409,13 +429,13 @@ export function AICanvas() {
       <canvas
         className="absolute inset-0"
         onMouseDown={handleMouseDown}
+        onMouseLeave={handleMouseUp}
         onMouseMove={e => {
           handleMouseMove(e)
           handleNodeDrag(e)
           handleConnectMove(e)
         }}
         onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
         ref={canvasRef}
       />
@@ -431,7 +451,7 @@ export function AICanvas() {
                 className="absolute cursor-move select-none"
                 onMouseDown={e => handleNodeDragStart(node.id, e)}
                 onMouseUp={() => {
-                  if (connecting) handleConnectEnd(node.id)
+                  if (connecting) {handleConnectEnd(node.id)}
                 }}
                 style={{
                   left: node.x,
@@ -540,6 +560,7 @@ export function AICanvas() {
           <ContextMenuContent>
             {(Object.keys(NODE_COLORS) as CanvasNode['type'][]).map(type => {
               const Icon = type === 'text' ? IconTextSize : type === 'code' ? IconCode : type === 'image' ? IconPhoto : type === 'link' ? IconLink : type === 'note' ? IconSticker : IconFileText
+
               return (
                 <ContextMenuItem key={type} onClick={() => addNode(type)}>
                   <Icon className="mr-2 size-3.5" style={{ color: NODE_COLORS[type] }} />

@@ -45,6 +45,7 @@ const patch = (update: Partial<SchedulerState>) =>
   $scheduler.set({ ...$scheduler.get(), ...update })
 
 export function setSchedulerFilter(filter: SchedulerState['viewFilter']) { patch({ viewFilter: filter }) }
+
 export function setSchedulerLoading(loading: boolean) { patch({ loading }) }
 
 export function scheduleMessage(msg: Omit<ScheduledMessage, 'id' | 'createdAt'>) {
@@ -58,6 +59,7 @@ export function cancelScheduledMessage(id: string) {
       ? { ...m, status: 'cancelled' as ScheduledMessageStatus }
       : m
   )
+
   patch({ messages })
 }
 
@@ -67,6 +69,7 @@ export function pauseScheduledMessage(id: string) {
       ? { ...m, status: 'paused' as ScheduledMessageStatus }
       : m
   )
+
   patch({ messages })
 }
 
@@ -76,6 +79,7 @@ export function resumeScheduledMessage(id: string) {
       ? { ...m, status: 'scheduled' as ScheduledMessageStatus }
       : m
   )
+
   patch({ messages })
 }
 
@@ -83,6 +87,7 @@ export function rescheduleMessage(id: string, newTime: string) {
   const messages = $scheduler.get().messages.map(m =>
     m.id === id ? { ...m, scheduledAt: newTime, status: 'scheduled' as ScheduledMessageStatus } : m
   )
+
   patch({ messages })
 }
 
@@ -90,6 +95,7 @@ export function updateScheduledContent(id: string, content: string) {
   const messages = $scheduler.get().messages.map(m =>
     m.id === id ? { ...m, content } : m
   )
+
   patch({ messages })
 }
 
@@ -97,6 +103,7 @@ export function approveScheduledMessage(id: string) {
   const messages = $scheduler.get().messages.map(m =>
     m.id === id ? { ...m, approved: true } : m
   )
+
   patch({ messages })
 }
 
@@ -104,6 +111,7 @@ export function markScheduledSent(id: string) {
   const messages = $scheduler.get().messages.map(m =>
     m.id === id ? { ...m, status: 'sent' as ScheduledMessageStatus, sentAt: new Date().toISOString() } : m
   )
+
   patch({ messages })
 }
 
@@ -111,21 +119,25 @@ export function markScheduledFailed(id: string, error: string) {
   const messages = $scheduler.get().messages.map(m =>
     m.id === id ? { ...m, status: 'failed' as ScheduledMessageStatus, errorMessage: error } : m
   )
+
   patch({ messages })
 }
 
 export function getFilteredScheduledMessages(): ScheduledMessage[] {
   const state = $scheduler.get()
   const now = new Date()
+
   switch (state.viewFilter) {
     case 'upcoming':
       return state.messages
         .filter(m => m.status === 'scheduled' || m.status === 'pending')
         .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+
     case 'history':
       return state.messages
         .filter(m => m.status === 'sent' || m.status === 'failed' || m.status === 'cancelled')
         .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
+
     default:
       return [...state.messages].sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
   }

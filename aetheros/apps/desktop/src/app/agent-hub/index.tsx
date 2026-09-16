@@ -52,8 +52,8 @@ export function AgentHubView({ onClose }: AgentHubViewProps) {
           </div>
         </div>
         {onClose && (
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+          <button className="text-muted-foreground hover:text-foreground" onClick={onClose} type="button">
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
@@ -63,13 +63,13 @@ export function AgentHubView({ onClose }: AgentHubViewProps) {
       <div className="flex shrink-0 items-center gap-1 border-b px-4">
         {TABS.map(tab => (
           <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
             className={cn(
               'flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-medium transition-colors',
               activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
             )}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            type="button"
           >
             <span className="text-xs">{tab.icon}</span>
             {tab.label}

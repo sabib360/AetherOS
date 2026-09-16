@@ -27,7 +27,7 @@ Webhook payloads contain attacker-controlled data — PR titles, commit messages
 
 ## Prerequisites
 
-- Aetheros installed and running (`hermes gateway`)
+- Aetheros installed and running (`aetheros gateway`)
 - [`gh` CLI](https://cli.github.com/) installed and authenticated on the gateway host (`gh auth login`)
 - A publicly reachable URL for your Aetheros instance (see [Local testing with ngrok](#local-testing-with-ngrok) if running locally)
 - Admin access to the GitHub repository (required to manage webhooks)
@@ -96,7 +96,7 @@ The GitHub webhook payload includes PR metadata (title, description, branch name
 ## Step 2 — Start the gateway
 
 ```bash
-hermes gateway
+aetheros gateway
 ```
 
 You should see:
@@ -175,7 +175,7 @@ tail -f "${AETHEROS_HOME:-$HOME/.aetheros}/logs/gateway.log"
 ```
 
 :::note
-`hermes webhook test <name>` only works for **dynamic subscriptions** created with `hermes webhook subscribe`. It does not read routes from `config.yaml`.
+`aetheros webhook test <name>` only works for **dynamic subscriptions** created with `aetheros webhook subscribe`. It does not read routes from `config.yaml`.
 :::
 
 ---

@@ -1,4 +1,4 @@
-import { updateContext, logAction, getContext, markIdle } from './context'
+import { logAction, markIdle } from './context'
 
 export type ObserverEventType =
   | 'user:activity'
@@ -42,15 +42,17 @@ let lastActivityTime = Date.now()
 const IDLE_THRESHOLD_MS = 120_000
 
 export function onEvent(type: ObserverEventType, handler: ObserverHandler): () => void {
-  if (!handlers.has(type)) handlers.set(type, new Set())
+  if (!handlers.has(type)) {handlers.set(type, new Set())}
   handlers.get(type)!.add(handler)
+
   return () => handlers.get(type)?.delete(handler)
 }
 
 export function emitEvent(type: ObserverEventType, data?: Record<string, unknown>): void {
   const event: ObserverEvent = { type, data, timestamp: Date.now() }
   eventLog.unshift(event)
-  if (eventLog.length > MAX_EVENTS) eventLog.pop()
+
+  if (eventLog.length > MAX_EVENTS) {eventLog.pop()}
 
   handlers.get(type)?.forEach(h => { try { h(event) } catch { /* handler error */ } })
 
@@ -63,9 +65,10 @@ export function getRecentEvents(count = 20): ObserverEvent[] {
 }
 
 export function startObserver(pollMs = 5000): void {
-  if (pollingId) return
+  if (pollingId) {return}
   pollingId = setInterval(() => {
     const now = Date.now()
+
     if (now - lastActivityTime > IDLE_THRESHOLD_MS) {
       markIdle()
       emitEvent('user:idle', { duration: now - lastActivityTime })

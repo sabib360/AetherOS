@@ -19,6 +19,8 @@ from aetheros_automation.models.models import (
 from aetheros_automation.orchestrator.types import AgentAssignment, AgentMessage, ExecutionState, OrchestrationPlan, OrchestrationTask
 from aetheros_automation.orchestrator.execution_engine import ExecutionEngine
 from aetheros_automation.orchestrator.checkpoint import CheckpointManager
+from aetheros_automation.lifecycle.states import LifecycleState
+from aetheros_automation.lifecycle.manager import AgentLifecycle, LifecycleRegistry
 from aetheros_automation.multi_agent.collaboration import AgentCollaborationManager
 from aetheros_automation.routing.model_router import ModelRouter
 from aetheros_automation.recovery.retry import RetryHandler
@@ -61,10 +63,30 @@ class TaskOrchestrator:
         self._active_agents: dict[str, dict[str, Any]] = {}
         self._limits: dict[str, Any] = self._default_limits()
 
+        self._lifecycle = LifecycleRegistry()
+        self._lifecycle_events = True
+
+        # Resolve the persistent orchestrations dir.  Uses the profile-aware
+        # AETHEROS_HOME when no explicit path is configured so each profile
+        # gets its own state (see AGENTS.md "Profiles").
+        try:
+            from aetheros_constants import get_aetheros_home
+            _default_orch_dir = str(get_aetheros_home() / "automation" / "orchestrations")
+        except Exception:  # pragma: no cover - fallback for standalone use
+            _default_orch_dir = os.path.expanduser("~/.aetheros/automation/orchestrations")
         self._orchestrations_dir = os.path.expanduser(
-            self.config.metadata.get("orchestrations_dir", "~/.aetheros/automation/orchestrations")
-        ) if hasattr(self.config, 'metadata') else os.path.expanduser("~/.aetheros/automation/orchestrations")
+            self.config.metadata.get("orchestrations_dir", _default_orch_dir)
+        ) if hasattr(self.config, 'metadata') else _default_orch_dir
         os.makedirs(self._orchestrations_dir, exist_ok=True)
+
+        # Bridge the execution engine's tool-level events onto the
+        # orchestrator's event bus so subscribers see the whole flow.
+        try:
+            self.execution_engine.on("tool.called", lambda d: self._emit("tool.called", d))
+            self.execution_engine.on("tool.started", lambda d: self._emit("tool.started", d))
+            self.execution_engine.on("tool.completed", lambda d: self._emit("tool.completed", d))
+        except AttributeError:
+            pass
 
     def _default_limits(self) -> dict[str, Any]:
         return {
@@ -96,6 +118,33 @@ class TaskOrchestrator:
             except Exception:
                 logger.exception("Event handler failed for %s", event)
 
+    # ── lifecycle integration ────────────────────────────────────────────
+
+    def _transition(self, entity_id: str, target: LifecycleState, reason: str = ""):
+        """Move a plan/task through the unified lifecycle (see
+        ``aetheros_automation.lifecycle``). Never raises into the caller's
+        execution path; illegal transitions are logged and skipped."""
+        if not getattr(self, "_lifecycle_events", True):
+            return None
+        try:
+            tracker = self._lifecycle.ensure(entity_id)
+            tracker.transition(target, reason=reason)
+            self._emit("task.state_changed", {
+                "entity_id": entity_id,
+                "state": target.value,
+                "reason": reason,
+            })
+            return tracker
+        except Exception as exc:
+            logger.debug("Lifecycle transition skipped for %s: %s", entity_id, exc)
+            return None
+
+    def lifecycle(self, entity_id: str) -> AgentLifecycle | None:
+        return self._lifecycle.get(entity_id)
+
+    def lifecycle_snapshot(self) -> list[dict[str, Any]]:
+        return self._lifecycle.snapshot()
+
     async def understand_objective(self, user_request: str) -> OrchestrationPlan:
         plan = OrchestrationPlan(
             id=uuid.uuid4().hex[:12],
@@ -118,6 +167,7 @@ class TaskOrchestrator:
         plan.estimated_time = await self._estimate_time(plan)
         plan.risk_level = await self._assess_risk(plan)
         self._emit("plan.created", {"plan_id": plan.id, "task_count": len(tasks)})
+        self._transition(plan.id, LifecycleState.PLANNING, "plan created")
         return plan
 
     async def _decompose_into_subtasks(self, plan: OrchestrationPlan) -> list[OrchestrationTask]:
@@ -417,12 +467,13 @@ class TaskOrchestrator:
         )
         self._execution_states[plan_id] = state
         self._emit("plan.execution_started", {"plan_id": plan_id})
+        self._transition(plan_id, LifecycleState.EXECUTING, "execution started")
 
         results: dict[str, Any] = {}
         graph = plan.execution_graph
         levels = graph.get("levels", [])
 
-        for level_idx, level in enumerate(level):
+        for level_idx, level in enumerate(levels):
             tasks_in_level = [t for t in plan.subtasks if t.id in level]
             parallel_tasks = [t for t in tasks_in_level
                               if t.execution_mode == GraphExecutionMode.PARALLEL]
@@ -431,44 +482,79 @@ class TaskOrchestrator:
 
             if parallel_tasks:
                 parallel_results = await asyncio.gather(
-                    *[self._execute_single_task(t, plan, results) for t in parallel_tasks],
+                    *[self._execute_single_task(t, plan, state, results) for t in parallel_tasks],
                     return_exceptions=True,
                 )
                 for t, r in zip(parallel_tasks, parallel_results):
                     if isinstance(r, Exception):
                         results[t.id] = {"error": str(r), "success": False}
+                        if t.id in state.running_tasks:
+                            state.running_tasks.remove(t.id)
+                        if t.id not in state.failed_tasks:
+                            state.failed_tasks.append(t.id)
                     else:
                         results[t.id] = r
 
             for task in sequential_tasks:
-                result = await self._execute_single_task(task, plan, results)
+                result = await self._execute_single_task(task, plan, state, results)
                 results[task.id] = result
                 if not result.get("success") and task.execution_mode != GraphExecutionMode.FALLBACK:
                     if self.config.metadata.get("stop_on_failure", True) \
                        if hasattr(self.config, 'metadata') else True:
-                        state.failed_tasks.append(task.id)
+                        if task.id in state.running_tasks:
+                            state.running_tasks.remove(task.id)
+                        if task.id not in state.failed_tasks:
+                            state.failed_tasks.append(task.id)
                         self._emit("plan.failed", {"plan_id": plan_id, "task_id": task.id})
-                        return self._build_result(plan, state, results, False)
+                        self._transition(plan_id, LifecycleState.FAILED, "task failed")
+                        result = self._build_result(plan, state, results, False)
+                        try:
+                            self.save_execution_history(plan_id, result)
+                        except Exception:
+                            logger.exception("Failed to save execution history for %s", plan_id)
+                        return result
 
         state.updated_at = time.time()
         success = len(state.failed_tasks) == 0
         self._emit("plan.completed", {"plan_id": plan_id, "success": success})
-        return self._build_result(plan, state, results, success)
+        if success:
+            self._transition(plan_id, LifecycleState.COMPLETED, "plan completed")
+        else:
+            self._transition(plan_id, LifecycleState.FAILED, "tasks failed")
+        result = self._build_result(plan, state, results, success)
+        try:
+            self.save_execution_history(plan_id, result)
+        except Exception:
+            logger.exception("Failed to save execution history for %s", plan_id)
+        return result
 
     async def _execute_single_task(
         self,
         task: OrchestrationTask,
         plan: OrchestrationPlan,
+        state: ExecutionState,
         previous_results: dict[str, Any],
     ) -> dict[str, Any]:
         self._emit("task.started", {"task_id": task.id, "name": task.name})
         task.status = TaskStatus.RUNNING
         task.started_at = time.time()
+        self._transition(f"task:{task.id}", LifecycleState.EXECUTING, "task started")
+        if task.id in state.pending_tasks:
+            state.pending_tasks.remove(task.id)
+        state.running_tasks.append(task.id)
+        state.current_task_id = task.id
 
         if task.requires_approval:
+            self._transition(f"task:{task.id}", LifecycleState.WAITING, "approval required")
             approved = await self._request_approval(task)
             if not approved:
                 task.status = TaskStatus.BLOCKED
+                self._transition(f"task:{task.id}", LifecycleState.BLOCKED, "approval denied")
+                if task.id in state.pending_tasks:
+                    state.pending_tasks.remove(task.id)
+                if task.id in state.running_tasks:
+                    state.running_tasks.remove(task.id)
+                state.failed_tasks.append(task.id)
                 return {"success": False, "error": "Approval denied", "task_id": task.id}
 
         agent = await self.select_agent(task)
@@ -485,16 +571,23 @@ class TaskOrchestrator:
         }
         self._emit("agent.started", {"agent_id": agent.agent_id, "task_id": task.id})
 
-        result = await self.execution_engine.execute_task(
-            task=task,
-            agent=agent,
-            context={"previous_results": previous_results, "plan_id": plan.id},
-        )
+        try:
+            result = await self.execution_engine.execute_task(
+                task=task,
+                agent=agent,
+                context={"previous_results": previous_results, "plan_id": plan.id},
+            )
 
-        is_valid, validation_message = await self.validator.validate(
-            result=result,
-            task=task,
-        )
+            is_valid, validation_message = await self.validator.validate(
+                result=result,
+                task=task,
+            )
+            if is_valid:
+                self._transition(f"task:{task.id}", LifecycleState.REVIEWING, "validation passed")
+        except Exception as exc:
+            is_valid = False
+            validation_message = f"Execution error: {exc}"
+            result = {"success": False, "error": str(exc), "task_id": task.id}
 
         if not is_valid:
             if task.retry_count < task.max_retries:
@@ -515,19 +608,28 @@ class TaskOrchestrator:
                     agent.model = fallback_model["model"]
                     agent.provider = fallback_model["provider"]
 
-                result = await self.execution_engine.execute_task(
-                    task=task, agent=agent,
-                    context={"previous_results": previous_results, "retry": True},
-                )
-                is_valid, validation_message = await self.validator.validate(
-                    result=result, task=task
-                )
+                try:
+                    result = await self.execution_engine.execute_task(
+                        task=task, agent=agent,
+                        context={"previous_results": previous_results, "retry": True},
+                    )
+                    is_valid, validation_message = await self.validator.validate(
+                        result=result, task=task
+                    )
+                except Exception as exc:
+                    is_valid = False
+                    validation_message = f"Execution error: {exc}"
+                    result = {"success": False, "error": str(exc), "task_id": task.id}
 
             if not is_valid:
                 task.status = TaskStatus.FAILED
                 task.error = validation_message
                 self._emit("task.failed", {"task_id": task.id, "error": validation_message})
+                self._transition(f"task:{task.id}", LifecycleState.FAILED, "task failed")
                 self._active_agents[agent.agent_id]["status"] = "failed"
+                if task.id in state.running_tasks:
+                    state.running_tasks.remove(task.id)
+                state.failed_tasks.append(task.id)
                 return {"success": False, "error": validation_message, "task_id": task.id}
 
         task.status = TaskStatus.COMPLETED
@@ -538,6 +640,11 @@ class TaskOrchestrator:
 
         self._active_agents[agent.agent_id]["status"] = "completed"
         self._emit("task.completed", {"task_id": task.id, "duration": task.actual_duration})
+        self._transition(f"task:{task.id}", LifecycleState.COMPLETED, "task completed")
+        if task.id in state.running_tasks:
+            state.running_tasks.remove(task.id)
+        state.completed_tasks.append(task.id)
+        state.updated_at = time.time()
 
         checkpoint_id = await self.checkpoint_manager.save_checkpoint(
             plan_id=plan.id,
@@ -600,18 +707,29 @@ class TaskOrchestrator:
         if state:
             state.paused = True
             self._emit("plan.paused", {"plan_id": plan_id})
+            self._transition(plan_id, LifecycleState.PAUSED, "plan paused")
 
     async def resume_plan(self, plan_id: str):
         state = self._execution_states.get(plan_id)
         if state:
             state.paused = False
             self._emit("plan.resumed", {"plan_id": plan_id})
+            self._transition(plan_id, LifecycleState.EXECUTING, "plan resumed")
 
     async def cancel_plan(self, plan_id: str):
         state = self._execution_states.get(plan_id)
         if state:
             state.cancelled = True
             self._emit("plan.cancelled", {"plan_id": plan_id})
+            self._transition(plan_id, LifecycleState.CANCELLED, "plan cancelled")
+
+    async def archive_plan(self, plan_id: str):
+        """Move a completed plan to the terminal ``Archived`` state."""
+        plan = self._plans.get(plan_id)
+        if not plan:
+            raise ValueError(f"Plan {plan_id} not found")
+        self._emit("plan.archived", {"plan_id": plan_id})
+        self._transition(plan_id, LifecycleState.ARCHIVED, "plan archived")
 
     async def restart_plan(self, plan_id: str):
         state = self._execution_states.get(plan_id)
@@ -667,6 +785,31 @@ class TaskOrchestrator:
         self._plans[plan.id] = plan
         return plan
 
+    async def run(
+        self,
+        goal: str,
+        params: dict[str, Any] | None = None,
+        approval_callback: Callable | None = None,
+    ) -> dict[str, Any]:
+        """Run a goal end-to-end: understand -> plan -> execute.
+
+        Returns a dict with a ``summary`` key (plus full plan/result details),
+        matching the surface used by ``aetheros_jarvis.mission.MissionManager``.
+        """
+        params = params or {}
+        plan = await self.understand_objective(goal)
+        if params.get("template"):
+            plan = await self.run_from_template(params["template"], params)
+        else:
+            plan = await self.create_execution_plan(plan)
+        if approval_callback is not None:
+            self.set_approval_callback(approval_callback)
+        result = await self.execute_plan(plan.id)
+        result["summary"] = (
+            f"{len(result.get('completed_tasks', []))} tasks completed for '{goal}'."
+        )
+        return result
+
     async def run_from_template(self, template_name: str, params: dict[str, Any]) -> OrchestrationPlan:
         template = self.template_manager.get_template(template_name)
         if template:
@@ -699,6 +842,45 @@ class TaskOrchestrator:
                 "execution_graph": plan.execution_graph,
             }
             json.dump(data, f, indent=2, default=str)
+
+    def save_execution_history(self, plan_id: str, result: dict[str, Any]) -> str:
+        """Durably record a plan's execution outcome (results, task statuses,
+        lifecycle transitions) keyed by plan id.
+
+        Returns the history file path. ``~/.aetheros/automation/orchestrations/
+        <plan_id>.history.json`` — the same directory as :meth:`save_plan`.
+        """
+        plan = self._plans.get(plan_id)
+        lifecycle = self._lifecycle.get(plan_id)
+        history = {
+            "plan_id": plan_id,
+            "goal": (plan.goal if plan else ""),
+            "saved_at": time.time(),
+            "success": result.get("success", False),
+            "duration": result.get("duration", 0.0),
+            "completed_tasks": result.get("completed_tasks", []),
+            "failed_tasks": result.get("failed_tasks", []),
+            "task_statuses": {
+                t.id: t.status.value
+                for t in (plan.subtasks if plan else [])
+            },
+            "lifecycle": lifecycle.snapshot() if lifecycle else None,
+        }
+        path = os.path.join(self._orchestrations_dir, f"{plan_id}.history.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(history, f, indent=2, default=str)
+        return path
+
+    def load_execution_history(self, plan_id: str) -> dict[str, Any] | None:
+        path = os.path.join(self._orchestrations_dir, f"{plan_id}.history.json")
+        if not os.path.isfile(path):
+            return None
+        try:
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            logger.exception("Failed to load execution history %s: %s", plan_id, e)
+            return None
 
     def load_plan(self, plan_id: str) -> OrchestrationPlan | None:
         path = os.path.join(self._orchestrations_dir, f"{plan_id}.json")

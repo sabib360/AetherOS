@@ -32,6 +32,7 @@ class LocalProvider(enum.Enum):
     LM_STUDIO = "lm_studio"
     LLAMA_CPP = "llama.cpp"
     VLLM = "vllm"
+    LOCALAI = "localai"
     OPENAI_COMPATIBLE = "openai_compatible"
 
 
@@ -70,6 +71,15 @@ LOCAL_PROVIDER_DEFAULTS: Dict[LocalProvider, Dict[str, Any]] = {
         "models_endpoint": "/v1/models",
         "chat_endpoint": "/v1/chat/completions",
         "env_var": "VLLM_HOST",
+        "detect_cmd": "",
+    },
+    LocalProvider.LOCALAI: {
+        "name": "LocalAI",
+        "base_url": "http://localhost:8080",
+        "health_endpoint": "/v1/models",
+        "models_endpoint": "/v1/models",
+        "chat_endpoint": "/v1/chat/completions",
+        "env_var": "LOCALAI_HOST",
         "detect_cmd": "",
     },
 }

@@ -63,29 +63,43 @@ const patch = (u: Partial<PrivacyState>) =>
   $privacy.set({ ...$privacy.get(), ...u })
 
 export function setProcessingMode(m: ProcessingMode) { patch({ processingMode: m }) }
+
 export function setAskBeforeUpload(a: boolean) { patch({ askBeforeUpload: a }) }
+
 export function setOfflineMode(o: boolean) { patch({ offlineMode: o }) }
+
 export function setMicrophonePermission(p: Partial<MicrophonePermission>) {
   patch({ microphone: { ...$privacy.get().microphone, ...p } })
 }
+
 export function setCameraPermission(p: Partial<CameraPermission>) {
   patch({ camera: { ...$privacy.get().camera, ...p } })
 }
+
 export function setScreenPermission(p: Partial<ScreenPermission>) {
   patch({ screen: { ...$privacy.get().screen, ...p } })
 }
+
 export function setClipboardPermission(p: Partial<ClipboardPermission>) {
   patch({ clipboard: { ...$privacy.get().clipboard, ...p } })
 }
+
 export function setFilePermission(p: Partial<FilePermission>) {
   patch({ files: { ...$privacy.get().files, ...p } })
 }
+
 export function setDataCollectionEnabled(e: boolean) { patch({ dataCollectionEnabled: e }) }
+
 export function setAnonymizeData(a: boolean) { patch({ anonymizeData: a }) }
+
 export function setRetainHistory(r: boolean) { patch({ retainHistory: r }) }
+
 export function setHistoryRetentionDays(d: number) { patch({ historyRetentionDays: d }) }
+
 export function setAutoClearHistory(a: boolean) { patch({ autoClearHistory: a }) }
+
 export function setShowPrivacyIndicator(s: boolean) { patch({ showPrivacyIndicator: s }) }
+
 export function setEncryptedStorage(e: boolean) { patch({ encryptedStorage: e }) }
 
 export async function requestPermission(kind: 'microphone' | 'camera' | 'screen'): Promise<boolean> {
@@ -94,25 +108,32 @@ export async function requestPermission(kind: 'microphone' | 'camera' | 'screen'
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       stream.getTracks().forEach(t => t.stop())
       setMicrophonePermission({ state: 'granted', lastAccess: Date.now() })
+
       return true
     }
+
     if (kind === 'camera') {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true })
       stream.getTracks().forEach(t => t.stop())
       setCameraPermission({ state: 'granted', lastAccess: Date.now() })
+
       return true
     }
+
     if (kind === 'screen') {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true })
       stream.getTracks().forEach(t => t.stop())
       setScreenPermission({ state: 'granted', lastAccess: Date.now() })
+
       return true
     }
+
     return false
   } catch {
-    if (kind === 'microphone') setMicrophonePermission({ state: 'denied' })
-    else if (kind === 'camera') setCameraPermission({ state: 'denied' })
-    else if (kind === 'screen') setScreenPermission({ state: 'denied' })
+    if (kind === 'microphone') {setMicrophonePermission({ state: 'denied' })}
+    else if (kind === 'camera') {setCameraPermission({ state: 'denied' })}
+    else if (kind === 'screen') {setScreenPermission({ state: 'denied' })}
+
     return false
   }
 }

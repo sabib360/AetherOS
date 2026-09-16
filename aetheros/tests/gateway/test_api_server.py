@@ -18,6 +18,7 @@ import os
 import stat
 import time
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -434,6 +435,47 @@ def auth_adapter():
 # ---------------------------------------------------------------------------
 # Adapter internals
 # ---------------------------------------------------------------------------
+
+
+class TestRequestAuditContextRedaction:
+    """path_qs must not leak secret-bearing query params into audit/security logs.
+
+    URL query-param redaction is deliberately OFF for agent-facing tool output
+    (magic-link / OAuth / pre-signed-URL workflows need raw URLs), but the API
+    server's *diagnostic* audit context is a log-only surface — redacting the
+    request target there cannot break any agent workflow.
+    """
+
+    def _make_request(self, path_qs: str):
+        return SimpleNamespace(
+            transport=None,
+            remote="127.0.0.1",
+            headers={"X-Forwarded-For": "", "X-Real-IP": "", "User-Agent": "test"},
+            method="GET",
+            path_qs=path_qs,
+        )
+
+    def test_sensitive_query_param_is_redacted(self):
+        adapter = _make_adapter()
+        ctx = adapter._request_audit_context(
+            self._make_request("/v1/chat/completions?token=sk-secret-abc123&model=lucas")
+        )
+        assert "sk-secret-abc123" not in ctx["path"]
+        assert "model=lucas" in ctx["path"]
+        assert "token=***" in ctx["path"]
+
+    def test_innocuous_query_params_survive(self):
+        adapter = _make_adapter()
+        ctx = adapter._request_audit_context(
+            self._make_request("/v1/models?limit=5&verbose=true")
+        )
+        assert "limit=5" in ctx["path"]
+        assert "verbose=true" in ctx["path"]
+
+    def test_path_without_query_is_unchanged(self):
+        adapter = _make_adapter()
+        ctx = adapter._request_audit_context(self._make_request("/health"))
+        assert ctx["path"] == "GET /health"
 
 
 class TestAgentExecution:
@@ -2842,7 +2884,7 @@ class TestChatCompletionsAgentIncomplete:
     @pytest.mark.asyncio
     async def test_truncation_with_partial_text_uses_length_finish_reason(self, adapter):
         """Partial text + truncation marker → finish_reason='length', 200 OK,
-        plus hermes extras + headers."""
+        plus aetheros extras + headers."""
         mock_result = {
             "final_response": "Here is part one of the answer",
             "completed": False,
@@ -2906,7 +2948,7 @@ class TestChatCompletionsAgentIncomplete:
     @pytest.mark.asyncio
     async def test_normal_completion_unchanged(self, adapter):
         """Sanity: a completed-True result still returns finish_reason='stop'
-        and no hermes extras (preserves the existing happy-path contract)."""
+        and no aetheros extras (preserves the existing happy-path contract)."""
         mock_result = {
             "final_response": "All good.",
             "completed": True,

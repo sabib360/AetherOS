@@ -1,6 +1,6 @@
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { ApprovalRequest } from '@/store/task-orchestrator'
 
 interface Props {
@@ -49,19 +49,19 @@ export function ApprovalPanel({ requests, onRespond }: Props) {
             Pending Approvals ({pending.length})
           </h3>
           {pending.map(req => (
-            <div key={req.id} className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4">
+            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-4" key={req.id}>
               <div className="flex items-start gap-3">
                 <span className="text-xl">🔔</span>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm">Approval Required</span>
-                    <Badge variant="outline" className="text-yellow-600 border-yellow-500/30">Pending</Badge>
+                    <Badge className="text-yellow-600 border-yellow-500/30" variant="outline">Pending</Badge>
                   </div>
                   <p className="mt-1 text-sm">{req.description}</p>
 
                   <div className="mt-3 flex flex-wrap gap-2">
                     {req.actions.map(action => (
-                      <Badge key={action} variant="outline" className="gap-1 text-xs">
+                      <Badge className="gap-1 text-xs" key={action} variant="outline">
                         <span>{ACTION_EMOJIS[action] ?? '🔴'}</span>
                         {ACTION_LABELS[action] ?? action}
                       </Badge>
@@ -91,33 +91,33 @@ export function ApprovalPanel({ requests, onRespond }: Props) {
 
                   <div className="mt-4 flex items-center gap-2">
                     <Button
-                      size="sm"
                       className="bg-green-600 hover:bg-green-700 text-white"
                       onClick={() => onRespond(req.id, 'approved')}
+                      size="sm"
                     >
                       ✓ Approve Once
                     </Button>
                     <Button
-                      size="sm"
-                      variant="outline"
                       className="border-green-500/30 text-green-600"
                       onClick={() => onRespond(req.id, 'approved')}
+                      size="sm"
+                      variant="outline"
                     >
                       Approve Session
                     </Button>
                     <Button
-                      size="sm"
-                      variant="outline"
                       className="border-purple-500/30 text-purple-600"
                       onClick={() => onRespond(req.id, 'approved')}
+                      size="sm"
+                      variant="outline"
                     >
                       Always Allow
                     </Button>
                     <Button
-                      size="sm"
-                      variant="outline"
                       className="border-red-500/30 text-red-600"
                       onClick={() => onRespond(req.id, 'denied')}
+                      size="sm"
+                      variant="outline"
                     >
                       ✗ Deny
                     </Button>
@@ -136,7 +136,7 @@ export function ApprovalPanel({ requests, onRespond }: Props) {
           </h4>
           <div className="space-y-1">
             {history.slice(-20).reverse().map(req => (
-              <div key={req.id} className="flex items-center gap-3 rounded-lg border p-2 text-sm">
+              <div className="flex items-center gap-3 rounded-lg border p-2 text-sm" key={req.id}>
                 <span className={cn('text-base', req.status === 'approved' ? '' : '')}>
                   {req.status === 'approved' ? '✓' : '✗'}
                 </span>

@@ -318,7 +318,7 @@ def _resolve_model_override(model_obj: Optional[Dict[str, Any]]) -> tuple:
     """Resolve a model override object into (provider, model) for job storage.
 
     If provider is omitted, pins the current main provider from config so the
-    job doesn't drift when the user later changes their default via hermes model.
+    job doesn't drift when the user later changes their default via aetheros model.
 
     Returns (provider_str_or_none, model_str_or_none).
     """
@@ -459,6 +459,17 @@ def _format_job(job: Dict[str, Any]) -> Dict[str, Any]:
         result["enabled_toolsets"] = job["enabled_toolsets"]
     if job.get("workdir"):
         result["workdir"] = job["workdir"]
+    # Master-13 automation fields (surfaced only when set).
+    if job.get("timezone"):
+        result["timezone"] = job["timezone"]
+    if job.get("missed_policy"):
+        result["missed_policy"] = job["missed_policy"]
+    if job.get("resource_limits"):
+        result["resource_limits"] = job["resource_limits"]
+    if job.get("breaker"):
+        result["breaker"] = job["breaker"]
+    if isinstance(job.get("trigger"), dict):
+        result["trigger"] = job["trigger"]
     return result
 
 
@@ -482,6 +493,11 @@ def cronjob(
     enabled_toolsets: Optional[List[str]] = None,
     workdir: Optional[str] = None,
     no_agent: Optional[bool] = None,
+    timezone: Optional[str] = None,
+    missed_policy: Optional[str] = None,
+    resource_limits: Optional[Dict[str, Any]] = None,
+    breaker: Optional[Dict[str, Any]] = None,
+    trigger: Optional[Dict[str, Any]] = None,
     task_id: str = None,
 ) -> str:
     """Unified cron job management tool."""
@@ -548,7 +564,23 @@ def cronjob(
                 enabled_toolsets=enabled_toolsets or None,
                 workdir=_normalize_optional_job_value(workdir),
                 no_agent=_no_agent,
+                timezone=timezone,
+                missed_policy=missed_policy,
+                resource_limits=resource_limits,
+                breaker=breaker,
             )
+            # Event triggers / workflow specs are normalized fail-closed by
+            # update_job; attaching them post-create keeps create_job's
+            # signature stable for the CLI path.
+            _attach: Dict[str, Any] = {}
+            if trigger is not None:
+                _attach["trigger"] = trigger
+            if _attach:
+                from cron.jobs import update_job as _update_job
+
+                attached = _update_job(job["id"], _attach)
+                if attached is not None:
+                    job = attached
             return json.dumps(
                 {
                     "success": True,
@@ -708,6 +740,25 @@ def cronjob(
                 if job.get("state") != "paused":
                     updates["state"] = "scheduled"
                     updates["enabled"] = True
+            # Master-13 automation fields — update_job normalizes/validates
+            # each of these fail-closed (ValueError → clean tool error).
+            if timezone is not None:
+                updates["timezone"] = _normalize_optional_job_value(timezone)
+            if missed_policy is not None:
+                updates["missed_policy"] = _normalize_optional_job_value(missed_policy)
+            if resource_limits is not None:
+                if not isinstance(resource_limits, dict):
+                    return tool_error("resource_limits must be an object", success=False)
+                updates["resource_limits"] = resource_limits or None
+            if breaker is not None:
+                if not isinstance(breaker, dict):
+                    return tool_error("breaker must be an object", success=False)
+                updates["breaker"] = breaker or None
+            if trigger is not None:
+                if not isinstance(trigger, dict):
+                    return tool_error("trigger must be an object", success=False)
+                # Empty object clears the trigger (schedule-driven only).
+                updates["trigger"] = trigger or None
             if not updates:
                 return tool_error("No updates provided.", success=False)
             updated = update_job(job_id, updates)
@@ -834,6 +885,43 @@ Important safety rule: cron-run sessions should not recursively schedule more cr
                 "type": "string",
                 "description": "Optional absolute path to run the job from. When set, AGENTS.md / CLAUDE.md / .cursorrules from that directory are injected into the system prompt, and the terminal/file/code_exec tools use it as their working directory — useful for running a job inside a specific project repo. Must be an absolute path that exists. When unset (default), preserves the original behaviour: no project context files, tools use the scheduler's cwd. On update, pass an empty string to clear. Jobs with workdir run sequentially (not parallel) to keep per-job directories isolated."
             },
+            "timezone": {
+                "type": "string",
+                "description": "Optional IANA timezone (e.g. 'America/New_York', 'Asia/Kolkata') for wall-clock cron schedules — keeps '0 9 * * *' at 9am local across DST transitions. Ignored by interval/one-shot schedules (absolute time). On update, empty string clears."
+            },
+            "missed_policy": {
+                "type": "string",
+                "enum": ["catch_up", "skip", "run_on_start", "run_next_interval", "ask_user"],
+                "description": "What to do with a run missed while offline (default catch_up: fire if ≤ half a period late, else fast-forward). skip/run_next_interval never fire late; run_on_start fires once on startup when <24h late; ask_user does the same and asks whether to keep it."
+            },
+            "resource_limits": {
+                "type": "object",
+                "properties": {
+                    "max_runtime_seconds": {"type": "integer", "description": "Hard wall-clock cap per run"},
+                    "max_turns": {"type": "integer", "description": "Max agent iterations per run"}
+                },
+                "description": "Optional per-run resource caps, e.g. {\"max_runtime_seconds\": 900, \"max_turns\": 30}. On update, pass an empty object to clear."
+            },
+            "breaker": {
+                "type": "object",
+                "properties": {
+                    "failure_threshold": {"type": "integer", "description": "Consecutive failures that open the breaker (default 5)"},
+                    "cooldown_seconds": {"type": "integer", "description": "Pause duration once opened (default 3600)"}
+                },
+                "description": "Optional circuit-breaker overrides. After N consecutive failures the automation pauses for cooldown; repeated openings quarantine it until 'aetheros automation recover'. On update, pass an empty object to clear."
+            },
+            "trigger": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string", "enum": ["event"]},
+                    "event_types": {"type": "array", "items": {"type": "string"}, "description": "e.g. [\"file.created\"], [\"webhook.received\"], [\"automation.failed\"]"},
+                    "filters": {"type": "array", "items": {"type": "object"}, "description": "Structured equality/prefix filters over payload paths, e.g. [{\"path\": \"payload.root\", \"op\": \"eq\", \"value\": \"/data/inbox\"}]"},
+                    "cooldown_seconds": {"type": "integer", "description": "Min seconds between firings (default 60)"},
+                    "allow_untrusted": {"type": "boolean", "description": "Required true to match external events (file/webhook); payloads stay untrusted input"}
+                },
+                "required": ["kind", "event_types"],
+                "description": "Optional event trigger that ALSO fires this automation when matching events occur (schedule still applies unless removed via CLI). Pass an empty object on update to clear."
+            },
         },
         "required": ["action"]
     }
@@ -889,6 +977,11 @@ registry.register(
         enabled_toolsets=args.get("enabled_toolsets"),
         workdir=args.get("workdir"),
         no_agent=args.get("no_agent"),
+        timezone=args.get("timezone"),
+        missed_policy=args.get("missed_policy"),
+        resource_limits=args.get("resource_limits"),
+        breaker=args.get("breaker"),
+        trigger=args.get("trigger"),
         task_id=kw.get("task_id"),
     ))(),
     check_fn=check_cronjob_requirements,

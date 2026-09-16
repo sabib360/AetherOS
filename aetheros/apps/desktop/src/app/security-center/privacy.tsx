@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
@@ -9,8 +8,8 @@ import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import {
   type PrivacyMode,
-  setPrivacyMode,
   setOfflineMode,
+  setPrivacyMode,
   setTelemetryEnabled,
 } from '@/store/security'
 
@@ -31,6 +30,7 @@ export function PrivacySettings() {
     const newMode = activeMode === mode ? null : mode
     setActiveMode(newMode)
     setPrivacyMode(newMode)
+
     if (newMode) {
       notify({ kind: 'success', title: `${PRIVACY_MODES.find(m => m.id === newMode)?.label || newMode} Enabled`, message: 'Privacy mode has been activated' })
     } else {

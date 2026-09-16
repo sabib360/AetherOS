@@ -2,9 +2,9 @@ import { useStore } from '@nanostores/react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { $dashboardMetrics } from '@/store/dashboard'
 import { $systemStats } from '@/store/system'
-import { cn } from '@/lib/utils'
 
 function MiniBar({ percent, className }: { percent: number; className?: string }) {
   return (
@@ -30,7 +30,7 @@ export function SystemMetrics() {
         <CardContent>
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="space-y-1.5">
+              <div className="space-y-1.5" key={i}>
                 <div className="flex items-center justify-between">
                   <Skeleton className="h-3 w-16" />
                   <Skeleton className="h-3 w-12" />
@@ -61,12 +61,12 @@ export function SystemMetrics() {
       <CardContent>
         <div className="space-y-4">
           {items.map(item => (
-            <div key={item.label} className="space-y-1.5">
+            <div className="space-y-1.5" key={item.label}>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium">{item.label}</span>
                 <span className="text-xs text-(--ui-text-tertiary)">{item.detail}</span>
               </div>
-              <MiniBar percent={item.percent} className={item.color} />
+              <MiniBar className={item.color} percent={item.percent} />
             </div>
           ))}
         </div>
@@ -89,6 +89,8 @@ function formatUptime(startTime: number): string {
   const diff = Date.now() - startTime
   const days = Math.floor(diff / 86400000)
   const hours = Math.floor((diff % 86400000) / 3600000)
-  if (days > 0) return `${days}d ${hours}h`
+
+  if (days > 0) {return `${days}d ${hours}h`}
+
   return `${hours}h`
 }

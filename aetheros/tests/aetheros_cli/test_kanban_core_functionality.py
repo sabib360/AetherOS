@@ -2709,7 +2709,7 @@ def test_default_spawn_auto_loads_kanban_worker_skill(kanban_home, monkeypatch):
     the profile hasn't wired it into its default skills config.
 
     We intercept Popen to capture the argv without actually spawning a
-    hermes subprocess (which would hang trying to call an LLM).
+    aetheros subprocess (which would hang trying to call an LLM).
     """
     # Pretend the bundled kanban-worker skill resolves for this isolated
     # AETHEROS_HOME — the fixture creates an empty tmpdir without the

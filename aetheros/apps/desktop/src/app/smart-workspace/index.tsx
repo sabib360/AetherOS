@@ -1,30 +1,27 @@
 import { useStore } from '@nanostores/react'
 import {
-  IconLayoutDashboard,
-  IconPencil,
-  IconNotebook,
-  IconPaint,
   IconHierarchy2,
-  IconPlus,
-  IconSearch,
-  IconPin,
+  IconLayoutDashboard,
   IconLayoutGrid,
   IconList,
-  IconTimeline,
-  IconGridDots
+  IconNotebook,
+  IconPaint,
+  IconPencil,
+  IconPlus,
+  IconTimeline
 } from '@tabler/icons-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { SearchField } from '@/components/ui/search-field'
 import { cn } from '@/lib/utils'
-import { $smartWorkspace, setSearchQuery, setNotesView } from '@/store/smart-workspace'
+import { $smartWorkspace, setNotesView, setSearchQuery } from '@/store/smart-workspace'
 
 import { AICanvas } from './ai-canvas'
-import { Scratchpad } from './scratchpad'
-import { Notes } from './notes'
-import { Whiteboard } from './whiteboard'
 import { MindMap } from './mind-map'
+import { Notes } from './notes'
+import { Scratchpad } from './scratchpad'
+import { Whiteboard } from './whiteboard'
 
 type WorkspaceTab = 'canvas' | 'scratchpad' | 'notes' | 'whiteboard' | 'mindmap'
 
@@ -52,6 +49,7 @@ export function SmartWorkspaceView() {
         <nav className="flex items-center gap-1">
           {TABS.map(tab => {
             const Icon = tab.icon
+
             return (
               <button
                 aria-selected={activeTab === tab.id}
@@ -74,15 +72,16 @@ export function SmartWorkspaceView() {
 
         <div className="ml-auto flex items-center gap-2">
           <SearchField
+            containerClassName="min-w-48"
+            onChange={setSearchQuery}
             placeholder="Search workspace..."
             value={state.searchQuery}
-            onChange={setSearchQuery}
-            containerClassName="min-w-48"
           />
           {activeTab === 'notes' && (
             <div className="flex items-center gap-0.5 rounded-md bg-(--ui-bg-tertiary) p-0.5">
               {VIEW_OPTIONS.map(opt => {
                 const ViewIcon = opt.icon
+
                 return (
                   <button
                     aria-label={opt.label}

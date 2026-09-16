@@ -23,6 +23,7 @@ export async function getScreenSources(): Promise<CaptureSource[]> {
   try {
     if (typeof window !== 'undefined' && 'electronAPI' in window) {
       const electronSources = await (window as any).electronAPI?.getScreenSources?.()
+
       if (electronSources) {
         for (const s of electronSources) {
           sources.push({
@@ -32,6 +33,7 @@ export async function getScreenSources(): Promise<CaptureSource[]> {
             thumbnail: s.thumbnailURL
           })
         }
+
         return sources
       }
     }
@@ -77,8 +79,10 @@ export async function captureScreen(source?: CaptureSource): Promise<CaptureResu
     canvas.width = width
     canvas.height = height
     const ctx = canvas.getContext('2d')
+
     if (!ctx) {
       stopScreenCapture()
+
       return null
     }
 
@@ -103,6 +107,7 @@ export async function captureScreen(source?: CaptureSource): Promise<CaptureResu
   } catch {
     setScreenCaptureState({ status: 'idle', permissionGranted: false })
     setPrivacyIndicator({ screenActive: false })
+
     return null
   }
 }
@@ -112,6 +117,7 @@ export function stopScreenCapture() {
     mediaStream.getTracks().forEach(t => t.stop())
     mediaStream = null
   }
+
   setScreenCaptureState({ status: 'idle', permissionGranted: false })
   setPrivacyIndicator({ screenActive: false })
 }

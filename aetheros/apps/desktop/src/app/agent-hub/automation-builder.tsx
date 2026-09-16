@@ -3,7 +3,6 @@ import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -11,8 +10,8 @@ import {
   $agentHub,
   createAutomation,
   deleteAutomation,
-  updateAutomation,
-  type TriggerType
+  type TriggerType,
+  updateAutomation
 } from '@/store/agent-hub'
 
 const TRIGGER_LABELS: Record<TriggerType, string> = {
@@ -71,10 +70,10 @@ export function AutomationBuilder() {
             <div className="grid grid-cols-4 gap-3">
               {(Object.entries(TRIGGER_LABELS) as [TriggerType, string][]).map(([key, label]) => (
                 <button
-                  key={key}
-                  type="button"
-                  onClick={() => setNewTrigger(key)}
                   className={cn('flex flex-col items-center gap-1 rounded-lg border p-3 text-sm transition-all', newTrigger === key ? 'border-primary/50 bg-primary/5' : '')}
+                  key={key}
+                  onClick={() => setNewTrigger(key)}
+                  type="button"
                 >
                   <span className="text-lg">{TRIGGER_ICONS[key]}</span>
                   <span className="text-xs font-medium">{label}</span>
@@ -83,7 +82,7 @@ export function AutomationBuilder() {
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
+              <Button onClick={() => setCreating(false)} variant="outline">Cancel</Button>
               <Button onClick={() => { if (newName.trim()) { createAutomation(newName.trim(), newTrigger); setCreating(false); setNewName('') } }}>Create</Button>
             </div>
           </div>
@@ -97,16 +96,17 @@ export function AutomationBuilder() {
           ) : (
             state.automations.map(rule => {
               const linkedWorkflow = state.workflows.find(w => w.id === rule.workflowId)
+
               return (
-                <div key={rule.id} className="flex items-center gap-4 rounded-xl border p-4 transition-all hover:bg-accent/30">
+                <div className="flex items-center gap-4 rounded-xl border p-4 transition-all hover:bg-accent/30" key={rule.id}>
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/10 text-lg">
                     {TRIGGER_ICONS[rule.trigger]}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-medium truncate">{rule.name}</span>
-                      <Badge variant="outline" className="text-[10px] h-5">{TRIGGER_LABELS[rule.trigger]}</Badge>
-                      {linkedWorkflow && <Badge variant="secondary" className="text-[10px] h-5">{linkedWorkflow.name}</Badge>}
+                      <Badge className="text-[10px] h-5" variant="outline">{TRIGGER_LABELS[rule.trigger]}</Badge>
+                      {linkedWorkflow && <Badge className="text-[10px] h-5" variant="secondary">{linkedWorkflow.name}</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {TRIGGER_DESCS[rule.trigger]}
@@ -115,8 +115,8 @@ export function AutomationBuilder() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
-                      value={rule.workflowId ?? ''}
                       onValueChange={v => updateAutomation(rule.id, { workflowId: v || null })}
+                      value={rule.workflowId ?? ''}
                     >
                       <SelectTrigger className="w-36"><SelectValue placeholder="Link workflow" /></SelectTrigger>
                       <SelectContent>
@@ -128,8 +128,8 @@ export function AutomationBuilder() {
                       checked={rule.enabled}
                       onCheckedChange={v => updateAutomation(rule.id, { enabled: v })}
                     />
-                    <Button variant="ghost" size="sm" onClick={() => deleteAutomation(rule.id)} className="text-destructive">
-                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <Button className="text-destructive" onClick={() => deleteAutomation(rule.id)} size="sm" variant="ghost">
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                         <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
                       </svg>
                     </Button>

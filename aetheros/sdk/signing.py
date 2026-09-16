@@ -152,25 +152,47 @@ def verify_signature(
 
     algorithm = signature_data.get("algorithm", "ed25519")
 
-    try:
-        if algorithm == "ed25519":
-            from cryptography.hazmat.primitives import serialization, hashes
-            from cryptography.hazmat.primitives.asymmetric import ed25519
-
-            # Load public key
-            # (In production, use the publisher's registered public key)
-            pass
-    except ImportError:
-        logger.warning("cryptography not available — using HMAC verification")
-        # HMAC fallback
+    if algorithm == "hmac-sha256":
+        # HMAC fallback: only valid when the package was signed with the
+        # HMAC fallback path (cryptography unavailable at sign time).
         import hmac
 
         expected_sig = bytes.fromhex(signature_data.get("signature", ""))
         key_material = publisher_key.public_key.encode("utf-8")
-        computed = hmac.new(key_material, current_hash.encode("utf-8"), "sha256").digest()
+        computed = hmac.new(key_material, current_hash.encode("utf-8"),
+                            "sha256").digest()
         return hmac.compare_digest(expected_sig, computed)
 
-    return True
+    if algorithm == "ed25519":
+        try:
+            from cryptography.hazmat.primitives.asymmetric import ed25519
+        except ImportError as exc:
+            raise SignatureError(
+                "cryptography library required to verify Ed25519 signatures"
+            ) from exc
+        try:
+            raw = publisher_key.public_key.strip()
+            if raw.startswith("ssh-ed25519 "):
+                # OpenSSH public key format: "ssh-ed25519 <base64> [comment]"
+                import base64
+                blob = base64.b64decode(raw.split()[1])
+                # blob = string("ssh-ed25519") + string(32-byte key)
+                key_bytes = blob[-32:]
+            else:
+                # Raw 32-byte public key as hex.
+                key_bytes = bytes.fromhex(raw)
+            if len(key_bytes) != 32:
+                raise SignatureError("Ed25519 public key must be 32 bytes")
+            public_key = ed25519.Ed25519PublicKey.from_public_bytes(key_bytes)
+            public_key.verify(bytes.fromhex(signature_data.get("signature", "")),
+                              current_hash.encode("utf-8"))
+            return True
+        except SignatureError:
+            raise
+        except Exception as exc:
+            raise SignatureError(f"Ed25519 verification failed: {exc}") from exc
+
+    raise SignatureError(f"Unsupported signature algorithm: {algorithm}")
 
 
 def _write_signature_to_package(

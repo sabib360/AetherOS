@@ -1,17 +1,14 @@
 import { useStore } from '@nanostores/react'
 import {
-  IconPlus,
-  IconTrash,
+  IconDots,
+  IconFolder,
   IconPin,
   IconPinFilled,
-  IconSearch,
-  IconTag,
-  IconFolder,
+  IconPlus,
   IconSparkles,
-  IconPencil,
   IconSticker,
-  IconDots,
-  IconArchive,
+  IconTag,
+  IconTrash,
   IconX
 } from '@tabler/icons-react'
 import { useState } from 'react'
@@ -19,12 +16,12 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
-  type WorkspaceItem,
   $smartWorkspace,
   addWorkspaceItem,
   removeWorkspaceItem,
   togglePinItem,
-  updateWorkspaceItem
+  updateWorkspaceItem,
+  type WorkspaceItem
 } from '@/store/smart-workspace'
 
 let _nextNoteId = 1
@@ -57,13 +54,16 @@ export function Notes() {
   const searchQuery = state.searchQuery.toLowerCase()
 
   const filtered = notes.filter(n => {
-    if (filterTag && !n.tags.includes(filterTag)) return false
-    if (searchQuery && !n.title.toLowerCase().includes(searchQuery) && !n.content.toLowerCase().includes(searchQuery)) return false
+    if (filterTag && !n.tags.includes(filterTag)) {return false}
+
+    if (searchQuery && !n.title.toLowerCase().includes(searchQuery) && !n.content.toLowerCase().includes(searchQuery)) {return false}
+
     return true
   })
 
   const sorted = [...filtered].sort((a, b) => {
-    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+    if (a.pinned !== b.pinned) {return a.pinned ? -1 : 1}
+
     return b.updatedAt - a.updatedAt
   })
 
@@ -79,6 +79,7 @@ export function Notes() {
       createdAt: Date.now(),
       updatedAt: Date.now()
     }
+
     addWorkspaceItem(note)
     setSelectedNote(note.id)
     setEditingNote(note)
@@ -86,7 +87,7 @@ export function Notes() {
   }
 
   const handleSaveEdit = () => {
-    if (!editingNote) return
+    if (!editingNote) {return}
     updateWorkspaceItem(editingNote.id, {
       title: editingNote.title,
       content: editingNote.content,
@@ -98,6 +99,7 @@ export function Notes() {
 
   const handleDelete = (id: string) => {
     removeWorkspaceItem(id)
+
     if (selectedNote === id) {
       setSelectedNote(null)
       setEditingNote(null)
@@ -191,8 +193,9 @@ export function Notes() {
 
   const renderTimelineItem = (note: WorkspaceItem) => {
     const dateKey = new Date(note.updatedAt).toLocaleDateString()
+
     return (
-      <div key={note.id} className="relative pl-6 pb-4">
+      <div className="relative pl-6 pb-4" key={note.id}>
         <div className="absolute left-2 top-1.5 h-2 w-2 rounded-full bg-primary/40" />
         <div className="absolute bottom-0 left-[11px] top-4 w-px bg-(--ui-stroke-tertiary)" />
         <button
@@ -351,6 +354,7 @@ export function Notes() {
               <div className="flex flex-wrap gap-1">
                 {DEFAULT_TAGS.map(tag => {
                   const hasTag = editingNote.tags.includes(tag)
+
                   return (
                     <button
                       className={cn(

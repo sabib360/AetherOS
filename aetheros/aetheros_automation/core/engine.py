@@ -309,21 +309,28 @@ class AutomationEngine:
         self,
         name: str = "",
         description: str = "",
+        goal: str = "",
         mode: ExecutionMode = ExecutionMode.MANUAL,
         priority: int = 0,
         tags: Optional[List[str]] = None,
         max_retries: int = 3,
         timeout: Optional[int] = None,
     ) -> Task:
+        if goal and not description:
+            description = goal
         task_id = f"task_{uuid.uuid4().hex[:12]}"
         task = Task(
             id=task_id,
-            name=name or f"Task {task_id[:8]}",
+            name=name or (goal[:60] if goal else f"Task {task_id[:8]}"),
             description=description,
             status=TaskStatus.PENDING,
             max_retries=max_retries,
+            priority=priority,
+            timeout=timeout,
             created_at=time.time(),
         )
+        task.metadata["goal"] = goal or name or description
+        task.metadata["mode"] = mode.value if hasattr(mode, "value") else mode
         self._tasks[task_id] = task
         self._emit("task.created", {"task_id": task_id, "name": name or task_id})
         return task
@@ -341,7 +348,19 @@ class AutomationEngine:
             task.status = TaskStatus.PENDING
         self._tasks[task.id] = task
         self._emit("task.submitted", {"task_id": task.id})
-        asyncio.ensure_future(self._execute_task(task), loop=self.loop)
+        try:
+            running_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            running_loop = None
+        if running_loop is self.loop:
+            self.loop.create_task(self._execute_task(task))
+        else:
+            loop = self.loop
+            if loop.is_closed():
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                self.loop = loop
+            asyncio.run_coroutine_threadsafe(self._execute_task(task), loop)
         return task.id
 
     def cancel_task(self, task_id: str) -> bool:

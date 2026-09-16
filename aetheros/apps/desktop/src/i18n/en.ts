@@ -58,7 +58,8 @@ export const en: Translations = {
       backendStopped: 'Backend stopped',
       desktopBootFailed: 'Desktop boot failed',
       gatewaySignInRequired: 'Gateway sign-in required',
-      ipcBridgeUnavailable: 'Desktop IPC bridge is unavailable.'
+      ipcBridgeUnavailable: 'Desktop IPC bridge is unavailable.',
+      reconnectFailed: 'Lost the connection to the Aetheros gateway. Try again or switch to a local gateway.'
     },
     failure: {
       title: "Aetheros couldn't start",
@@ -485,6 +486,7 @@ export const en: Translations = {
       provider: 'Provider',
       model: 'Model',
       applying: 'Applying...',
+      setUpHint: '· set up',
       auxiliaryTitle: 'Auxiliary models',
       resetAllToMain: 'Reset all to main',
       auxiliaryDesc: 'Helper tasks run on the main model by default. Assign a dedicated model to any task to override.',
@@ -666,6 +668,14 @@ export const en: Translations = {
       sessions: 'Search and manage sessions',
       system: 'Status, logs, and system actions',
       usage: 'Token, cost, and skill activity over time'
+    },
+    emergencyStop: {
+      title: 'Stop Everything',
+      description: 'Immediately interrupt all agents, kill processes, halt automations and swarms',
+      confirm: 'This will interrupt every running agent, kill background processes, stop all automations and swarms. Continue?',
+      success: 'Emergency stop executed. All agents interrupted, processes killed, automations and swarm halted.',
+      partial: 'Emergency stop partially completed. Some components may still be running.',
+      failed: 'Emergency stop failed. Check individual components.'
     },
     nav: {
       newChat: { title: 'New session', detail: 'Start a fresh session' },

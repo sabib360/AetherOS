@@ -4,7 +4,7 @@ import json
 import logging
 from typing import Any
 
-from aetheros_automation.agents.registry import BaseAgent
+from aetheros_automation.agents.registry import AgentRegistry, BaseAgent
 from aetheros_automation.models.models import AgentRole, Task
 
 logger = logging.getLogger(__name__)

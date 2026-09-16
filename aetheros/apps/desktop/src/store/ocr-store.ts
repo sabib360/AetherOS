@@ -45,13 +45,23 @@ export const $ocr = atom<OCRState>({
 const patch = (u: Partial<OCRState>) => $ocr.set({ ...$ocr.get(), ...u })
 
 export function setOCRProvider(p: OCRProviderType) { patch({ provider: p }) }
+
 export function setOCRLanguage(l: string) { patch({ language: l }) }
+
 export function setSupportedLanguages(l: string[]) { patch({ supportedLanguages: l }) }
+
 export function setOCRStatus(s: OCRStatus) { patch({ status: s }) }
+
 export function setOCRResult(r: OCRResult | null) { patch({ lastResult: r }) }
+
 export function setAutoDetectLanguage(a: boolean) { patch({ autoDetectLanguage: a }) }
+
 export function setEnhanceImage(e: boolean) { patch({ enhanceImage: e }) }
+
 export function setDeskewImage(d: boolean) { patch({ deskewImage: d }) }
+
 export function setPsmMode(p: number) { patch({ psmMode: p }) }
+
 export function setConfidenceThreshold(c: number) { patch({ confidenceThreshold: c }) }
+
 export function setOCRError(e: string | null) { patch({ error: e }) }

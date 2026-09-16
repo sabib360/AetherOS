@@ -51,30 +51,30 @@ export function TemplatesGallery() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 py-3">
         <div className="flex items-center gap-2">
-          <Codicon name="library" size="1rem" className="text-purple-400" />
+          <Codicon className="text-purple-400" name="library" size="1rem" />
           <h2 className="text-base font-semibold">Workflow Templates</h2>
         </div>
         <input
-          type="text"
-          value={searchQuery}
+          className="w-56 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Search templates..."
-          className="w-56 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+          type="text"
+          value={searchQuery}
         />
       </div>
 
       <div className="flex items-center gap-1 border-b border-(--ui-stroke-tertiary) px-4 py-2">
         {CATEGORIES.map(cat => (
           <button
-            key={cat}
-            type="button"
-            onClick={() => setCategory(cat)}
             className={cn(
               'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
               category === cat
                 ? 'bg-(--ui-control-hover-background) text-foreground'
                 : 'text-(--ui-text-tertiary) hover:text-foreground'
             )}
+            key={cat}
+            onClick={() => setCategory(cat)}
+            type="button"
           >
             {cat}
           </button>
@@ -85,8 +85,8 @@ export function TemplatesGallery() {
         <div className="grid grid-cols-3 gap-3 p-4">
           {filtered.map(tmpl => (
             <div
-              key={tmpl.id}
               className="group relative cursor-pointer rounded-xl border border-(--ui-stroke-tertiary) p-4 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
+              key={tmpl.id}
             >
               {tmpl.popular && (
                 <span className="absolute right-2 top-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">Popular</span>
@@ -103,7 +103,7 @@ export function TemplatesGallery() {
                 tmpl.category === 'Reporting' ? 'bg-orange-500/10' :
                 'bg-(--ui-control-hover-background)'
               )}>
-                <Codicon name={tmpl.icon as any} size="1.25rem" className={
+                <Codicon className={
                   tmpl.category === 'Communication' ? 'text-green-400' :
                   tmpl.category === 'Development' ? 'text-blue-400' :
                   tmpl.category === 'Messaging' ? 'text-cyan-400' :
@@ -112,7 +112,7 @@ export function TemplatesGallery() {
                   tmpl.category === 'Productivity' ? 'text-pink-400' :
                   tmpl.category === 'Reporting' ? 'text-orange-400' :
                   'text-(--ui-text-tertiary)'
-                } />
+                } name={tmpl.icon as any} size="1.25rem" />
               </div>
 
               <h3 className="mb-1 text-sm font-medium text-foreground">{tmpl.name}</h3>
@@ -121,13 +121,13 @@ export function TemplatesGallery() {
               <div className="flex items-center justify-between">
                 <div className="flex flex-wrap gap-1">
                   {tmpl.tags.slice(0, 3).map(tag => (
-                    <span key={tag} className="rounded bg-(--ui-stroke-tertiary) px-1.5 py-0.5 text-[9px] text-(--ui-text-tertiary)">{tag}</span>
+                    <span className="rounded bg-(--ui-stroke-tertiary) px-1.5 py-0.5 text-[9px] text-(--ui-text-tertiary)" key={tag}>{tag}</span>
                   ))}
                 </div>
                 <span className="text-[10px] text-(--ui-text-tertiary)">{tmpl.nodeCount} nodes</span>
               </div>
 
-              <Button size="sm" variant="outline" className="mt-3 w-full opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button className="mt-3 w-full opacity-0 group-hover:opacity-100 transition-opacity" size="sm" variant="outline">
                 Use Template
               </Button>
             </div>

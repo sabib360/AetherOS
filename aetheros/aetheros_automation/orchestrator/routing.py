@@ -64,7 +64,7 @@ _ROLE_MODEL_MAP: dict[AgentRole, dict[str, Any]] = {
         "supports_tools": True,
         "context_size": 128000,
     },
-    AgentRole.PLANNING: {
+    AgentRole.PLANNER: {
         "recommended": "claude-sonnet-4-20250514",
         "fallback": "gpt-4o",
         "provider": "anthropic",
@@ -109,7 +109,7 @@ _ROLE_MODEL_MAP: dict[AgentRole, dict[str, Any]] = {
         "supports_tools": True,
         "context_size": 200000,
     },
-    AgentRole.GENERAL: {
+    AgentRole.COORDINATOR: {
         "recommended": "claude-sonnet-4-20250514",
         "fallback": "gpt-4o",
         "provider": "anthropic",
@@ -126,7 +126,7 @@ class ModelRouter:
         self._custom_routes: dict[str, ModelRoute] = {}
 
     def route_for_role(self, role: AgentRole) -> ModelRoute:
-        config = _ROLE_MODEL_MAP.get(role, _ROLE_MODEL_MAP[AgentRole.GENERAL])
+        config = _ROLE_MODEL_MAP.get(role, _ROLE_MODEL_MAP[AgentRole.COORDINATOR])
         return ModelRoute(
             task_type=role.value if hasattr(role, 'value') else str(role),
             recommended_model=config["recommended"],
@@ -141,7 +141,7 @@ class ModelRouter:
     def route_for_task(self, task_type: str, capabilities: Optional[list[str]] = None) -> ModelRoute:
         if task_type in self._custom_routes:
             return self._custom_routes[task_type]
-        return self.route_for_role(AgentRole.GENERAL)
+        return self.route_for_role(AgentRole.COORDINATOR)
 
     def register_custom_route(self, task_type: str, route: ModelRoute):
         self._custom_routes[task_type] = route
@@ -173,7 +173,7 @@ class ModelRouter:
         prefer_local: bool = False,
         max_cost: float = 0.0,
     ) -> ModelRoute:
-        role = AgentRole.GENERAL
+        role = AgentRole.COORDINATOR
         for r in AgentRole:
             if r.value == task_type:
                 role = r

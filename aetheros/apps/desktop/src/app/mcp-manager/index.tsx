@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { getAetherosConfigRecord, saveAetherosConfig } from '@/aetheros'
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -9,8 +11,6 @@ import { LogView } from '@/components/ui/log-view'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
@@ -39,86 +39,58 @@ interface McpServer {
   log: { level: string; message: string; timestamp: number }[]
 }
 
-const SAMPLE_SERVERS: McpServer[] = [
-  {
-    id: 'filesystem',
-    name: 'Filesystem',
-    type: 'stdio',
-    transport: 'stdio',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-filesystem'],
-    enabled: true,
-    autoDiscover: false,
-    health: { status: 'healthy', latency: 2, lastCheck: '2026-07-21T10:30:00Z', error: null },
-    config: { allowedDirectories: ['~/projects', '~/documents'] },
-    log: [
-      { level: 'info', message: 'Server started successfully', timestamp: Date.now() - 60000 },
-      { level: 'info', message: 'Connected to transport', timestamp: Date.now() - 59000 }
-    ]
-  },
-  {
-    id: 'github',
-    name: 'GitHub',
-    type: 'sse',
-    transport: 'sse',
-    url: 'https://api.github.com/mcp',
-    enabled: true,
-    autoDiscover: false,
-    health: { status: 'healthy', latency: 45, lastCheck: '2026-07-21T10:29:30Z', error: null },
-    config: { token: 'github_pat_***' },
-    log: [
-      { level: 'info', message: 'SSE connection established', timestamp: Date.now() - 120000 },
-      { level: 'debug', message: 'Authenticated with GitHub API', timestamp: Date.now() - 119000 }
-    ]
-  },
-  {
-    id: 'postgres',
-    name: 'PostgreSQL',
-    type: 'streamable-http',
-    transport: 'http',
-    url: 'http://localhost:5432/mcp',
-    enabled: false,
-    autoDiscover: false,
-    health: { status: 'degraded', latency: null, lastCheck: '2026-07-21T10:00:00Z', error: 'Connection timeout' },
-    config: { host: 'localhost', port: 5432, database: 'aetheros' },
-    log: [
-      { level: 'error', message: 'Connection timeout after 30s', timestamp: Date.now() - 300000 },
-      { level: 'warn', message: 'Retry attempt 1/3', timestamp: Date.now() - 290000 }
-    ]
-  },
-  {
-    id: 'web-search',
-    name: 'Web Search',
-    type: 'stdio',
-    transport: 'stdio',
-    command: 'uvx',
-    args: ['mcp-search'],
-    enabled: true,
-    autoDiscover: true,
-    health: { status: 'unhealthy', latency: null, lastCheck: '2026-07-21T09:00:00Z', error: 'Command not found: uvx' },
-    config: {},
-    log: [
-      { level: 'error', message: 'Failed to start: uvx not found in PATH', timestamp: Date.now() - 3600000 }
-    ]
-  },
-  {
-    id: 'memory',
-    name: 'Memory Store',
-    type: 'websocket',
-    transport: 'ws',
-    url: 'ws://localhost:8080/mcp',
-    enabled: true,
-    autoDiscover: false,
-    health: { status: 'healthy', latency: 5, lastCheck: '2026-07-21T10:30:05Z', error: null },
-    config: { maxEntries: 1000, ttl: 86400 },
-    log: [
-      { level: 'info', message: 'WebSocket connection established', timestamp: Date.now() - 5000 },
-      { level: 'info', message: 'Memory store ready', timestamp: Date.now() - 4000 }
-    ]
-  }
-]
+const UNKNOWN_HEALTH: McpServerHealth = { status: 'unknown', latency: null, lastCheck: null, error: null }
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function coerceType(value: unknown): McpType {
+  return value === 'sse' || value === 'streamable-http' || value === 'websocket' || value === 'stdio'
+    ? value
+    : 'stdio'
+}
+
+/**
+ * Derive the server list from the live gateway config (`mcp_servers`).
+ * Health is `unknown` until a real probe reports otherwise — the manager
+ * never invents latency or timestamps. Empty config renders as
+ * "Not configured", a failed load as "Unavailable".
+ */
+function serversFromConfig(record: Record<string, unknown>): McpServer[] {
+  const raw = asRecord(record['mcp_servers'])
+
+  return Object.keys(raw).sort().map(id => {
+    const entry = asRecord(raw[id])
+    const type = coerceType(entry['type'] ?? entry['transport'])
+    const command = typeof entry['command'] === 'string' ? entry['command'] as string : undefined
+    const args = Array.isArray(entry['args'])
+      ? (entry['args'] as unknown[]).filter((a): a is string => typeof a === 'string')
+      : undefined
+    const url = typeof entry['url'] === 'string' ? entry['url'] as string : undefined
+    const name = typeof entry['name'] === 'string' ? entry['name'] as string : id
+
+    return {
+      id,
+      name,
+      type,
+      transport: typeof entry['transport'] === 'string' ? entry['transport'] as string : type,
+      command,
+      args,
+      url,
+      enabled: entry['enabled'] !== false,
+      autoDiscover: entry['autoDiscover'] === true,
+      health: { ...UNKNOWN_HEALTH },
+      config: entry,
+      log: [{ level: 'info', message: 'Loaded from gateway config', timestamp: Date.now() }],
+    }
+  })
+}
 
 const MCP_TYPES: McpType[] = ['stdio', 'sse', 'streamable-http', 'websocket']
+
 const MCP_TYPE_LABELS: Record<McpType, string> = {
   'stdio': 'STDIO',
   'sse': 'Server-Sent Events',
@@ -135,21 +107,44 @@ const HEALTH_DOT: Record<string, string> = {
 
 export function McpManagerView() {
   const { t } = useI18n()
-  const [servers, setServers] = useState<McpServer[]>(SAMPLE_SERVERS)
+  // Servers come from the live gateway config — never sample data. Health
+  // stays `unknown` until a real probe reports otherwise.
+  const [servers, setServers] = useState<McpServer[]>([])
+  const [configLoaded, setConfigLoaded] = useState(false)
+  const [configError, setConfigError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [filterHealth, setFilterHealth] = useState<'all' | 'healthy' | 'degraded' | 'unhealthy'>('all')
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null)
   const [showAddDialog, setShowAddDialog] = useState(false)
   const [expandedLogServer, setExpandedLogServer] = useState<string | null>(null)
-  const [restartingId, setRestartingId] = useState<string | null>(null)
+
+  const reloadFromConfig = useCallback(async () => {
+    try {
+      const record = await getAetherosConfigRecord() as unknown as Record<string, unknown>
+      setServers(serversFromConfig(record))
+      setConfigError(null)
+    } catch (e) {
+      setConfigError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setConfigLoaded(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    void reloadFromConfig()
+  }, [reloadFromConfig])
 
   const filteredServers = useMemo(() => {
     const q = query.trim().toLowerCase()
+
     return servers.filter(s => {
-      if (q && !s.name.toLowerCase().includes(q) && !s.id.toLowerCase().includes(q) && !s.type.includes(q)) return false
-      if (typeFilter !== 'all' && s.type !== typeFilter) return false
-      if (filterHealth !== 'all' && s.health.status !== filterHealth) return false
+      if (q && !s.name.toLowerCase().includes(q) && !s.id.toLowerCase().includes(q) && !s.type.includes(q)) {return false}
+
+      if (typeFilter !== 'all' && s.type !== typeFilter) {return false}
+
+      if (filterHealth !== 'all' && s.health.status !== filterHealth) {return false}
+
       return true
     })
   }, [servers, query, typeFilter, filterHealth])
@@ -165,22 +160,48 @@ export function McpManagerView() {
     }
   }, [filteredServers, selectedServer])
 
-  const handleToggle = useCallback(async (serverId: string, enabled: boolean) => {
-    setServers(current => current.map(s => s.id === serverId ? { ...s, enabled } : s))
-    notify({ kind: 'success', title: enabled ? 'Server Enabled' : 'Server Disabled', message: `${serverId} ${enabled ? 'enabled' : 'disabled'}` })
+  const persistServers = useCallback(async (next: McpServer[]) => {
+    const record = await getAetherosConfigRecord() as unknown as Record<string, unknown>
+    const mcp = { ...asRecord(record['mcp_servers']) }
+    for (const s of next) {
+      mcp[s.id] = {
+        ...asRecord(mcp[s.id]),
+        name: s.name,
+        type: s.type,
+        transport: s.transport,
+        ...(s.command !== undefined ? { command: s.command } : {}),
+        ...(s.args !== undefined ? { args: s.args } : {}),
+        ...(s.url !== undefined ? { url: s.url } : {}),
+        enabled: s.enabled,
+      }
+    }
+    await saveAetherosConfig({ ...record, mcp_servers: mcp })
   }, [])
 
-  const handleRestart = useCallback(async (serverId: string) => {
-    setRestartingId(serverId)
-    await new Promise(r => setTimeout(r, 1500))
+  const handleToggle = useCallback(async (serverId: string, enabled: boolean) => {
+    const prev = servers
+    const next = prev.map(s => s.id === serverId ? { ...s, enabled } : s)
+    setServers(next)
+    try {
+      await persistServers(next)
+      notify({ kind: 'success', title: enabled ? 'Server Enabled' : 'Server Disabled', message: `${serverId} ${enabled ? 'enabled' : 'disabled'}` })
+    } catch (e) {
+      setServers(prev)
+      notifyError(e, `Failed to ${enabled ? 'enable' : 'disable'} ${serverId} — change not saved`)
+    }
+  }, [persistServers, servers])
+
+  const handleRefresh = useCallback(async (serverId: string) => {
+    // No live health-probe endpoint exists yet, so refresh re-reads the
+    // gateway config (the authoritative state) instead of fabricating
+    // latency. Health remains `unknown` until a real probe reports.
+    await reloadFromConfig()
     setServers(current => current.map(s => s.id === serverId ? {
       ...s,
-      health: { status: 'healthy', latency: Math.floor(Math.random() * 50) + 1, lastCheck: new Date().toISOString(), error: null },
-      log: [...s.log, { level: 'info', message: 'Server restarted', timestamp: Date.now() }]
+      log: [...s.log, { level: 'info', message: 'Re-read from gateway config — live health probing not available', timestamp: Date.now() }]
     } : s))
-    setRestartingId(null)
-    notify({ kind: 'success', title: 'Server Restarted', message: `${serverId} restarted successfully` })
-  }, [])
+    notify({ kind: 'info', title: 'Config Reloaded', message: `${serverId} re-read from gateway config` })
+  }, [reloadFromConfig])
 
   const handleAddServer = useCallback(async (server: Partial<McpServer>) => {
     const newServer: McpServer = {
@@ -193,20 +214,40 @@ export function McpManagerView() {
       url: server.url,
       enabled: true,
       autoDiscover: false,
-      health: { status: 'unknown', latency: null, lastCheck: null, error: null },
+      health: { ...UNKNOWN_HEALTH },
       config: {},
-      log: [{ level: 'info', message: 'Server added', timestamp: Date.now() }]
+      log: [{ level: 'info', message: 'Server added — saved to gateway config', timestamp: Date.now() }]
     }
-    setServers(current => [...current, newServer])
-    setShowAddDialog(false)
-    notify({ kind: 'success', title: 'Server Added', message: `${newServer.name} has been added` })
-  }, [])
 
-  const handleRemoveServer = useCallback((serverId: string) => {
-    setServers(current => current.filter(s => s.id !== serverId))
-    if (selectedServerId === serverId) setSelectedServerId(null)
-    notify({ kind: 'success', title: 'Server Removed', message: `Server ${serverId} removed` })
-  }, [selectedServerId])
+    const next = [...servers, newServer]
+    setServers(next)
+    try {
+      await persistServers(next)
+      setShowAddDialog(false)
+      notify({ kind: 'success', title: 'Server Added', message: `${newServer.name} saved to gateway config` })
+    } catch (e) {
+      setServers(servers)
+      notifyError(e, `Failed to save ${newServer.name} — change not saved`)
+    }
+  }, [persistServers, servers])
+
+  const handleRemoveServer = useCallback(async (serverId: string) => {
+    const prev = servers
+    const next = prev.filter(s => s.id !== serverId)
+    setServers(next)
+
+    if (selectedServerId === serverId) {setSelectedServerId(null)}
+    try {
+      const record = await getAetherosConfigRecord() as unknown as Record<string, unknown>
+      const mcp = { ...asRecord(record['mcp_servers']) }
+      delete mcp[serverId]
+      await saveAetherosConfig({ ...record, mcp_servers: mcp })
+      notify({ kind: 'success', title: 'Server Removed', message: `Server ${serverId} removed from gateway config` })
+    } catch (e) {
+      setServers(prev)
+      notifyError(e, `Failed to remove ${serverId} — change not saved`)
+    }
+  }, [selectedServerId, servers])
 
   const handleExportConfig = useCallback(() => {
     const config = servers.map(s => ({
@@ -219,6 +260,7 @@ export function McpManagerView() {
       enabled: s.enabled,
       config: s.config
     }))
+
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -233,12 +275,16 @@ export function McpManagerView() {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = '.json'
+
     input.onchange = async e => {
       const file = (e.target as HTMLInputElement).files?.[0]
-      if (!file) return
+
+      if (!file) {return}
+
       try {
         const text = await file.text()
         const imported = JSON.parse(text)
+
         if (Array.isArray(imported)) {
           setServers(current => [...current, ...imported.map((s: Record<string, unknown>) => ({
             id: `mcp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -262,6 +308,7 @@ export function McpManagerView() {
         notifyError(err, 'Failed to import config')
       }
     }
+
     input.click()
   }, [])
 
@@ -343,7 +390,13 @@ export function McpManagerView() {
             ))}
             {filteredServers.length === 0 && (
               <div className="px-2 py-6 text-center text-xs text-muted-foreground">
-                {query ? 'No servers match your search' : 'No MCP servers configured'}
+                {!configLoaded
+                  ? 'Loading gateway config…'
+                  : configError
+                    ? `Unavailable — gateway config could not be loaded (${configError})`
+                    : query
+                      ? 'No servers match your search'
+                      : 'Not configured — no MCP servers in gateway config'}
               </div>
             )}
           </div>
@@ -368,17 +421,17 @@ export function McpManagerView() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Button
-                      disabled={restartingId === selectedServer.id}
-                      onClick={() => void handleRestart(selectedServer.id)}
+                      onClick={() => void handleRefresh(selectedServer.id)}
                       size="sm"
+                      title="Re-read this server from the gateway config (live health probing is not available)"
                       variant="outline"
                     >
-                      <Codicon className="mr-1" name={restartingId === selectedServer.id ? 'loading' : 'refresh'} size="0.75rem" />
-                      {restartingId === selectedServer.id ? 'Restarting...' : 'Restart'}
+                      <Codicon className="mr-1" name="refresh" size="0.75rem" />
+                      Refresh
                     </Button>
                     <Button
                       className="text-muted-foreground hover:text-destructive"
-                      onClick={() => handleRemoveServer(selectedServer.id)}
+                      onClick={() => void handleRemoveServer(selectedServer.id)}
                       size="sm"
                       variant="ghost"
                     >
@@ -527,12 +580,20 @@ function AddServerDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) { setError('Server name is required'); return }
-    if (type === 'stdio' && !command.trim()) { setError('Command is required for STDIO servers'); return }
-    if (type !== 'stdio' && !url.trim()) { setError('URL is required for this server type'); return }
+
+    if (!name.trim()) { setError('Server name is required');
+
+ return }
+
+    if (type === 'stdio' && !command.trim()) { setError('Command is required for STDIO servers');
+
+ return }
+
+    if (type !== 'stdio' && !url.trim()) { setError('URL is required for this server type');
+
+ return }
 
     setSaving(true)
-    await new Promise(r => setTimeout(r, 300))
     onAdd({
       id: `mcp-${name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
       name: name.trim(),

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-import type { AetherosConnection } from '@/global'
 import { AetherosGateway } from '@/aetheros'
+import type { AetherosConnection } from '@/global'
 import { translateNow } from '@/i18n'
 import { desktopDefaultCwd } from '@/lib/desktop-fs'
 import { isGatewayReauthRequired, resolveGatewayWsUrl } from '@/lib/gateway-ws-url'
@@ -101,6 +101,12 @@ export function useGatewayBoot({
     let reconnecting = false
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
     let reconnectAttempt = 0
+    // Once enough consecutive reconnect attempts have failed the connection is
+    // effectively dead — surface the BootFailureOverlay (Retry / Use local
+    // gateway) instead of silently looping CONNECTING forever. One-shot per
+    // disconnect episode; a successful reconnect clears it via completeDesktopBoot.
+    let reconnectEscalated = false
+    const RECONNECT_ESCALATION_ATTEMPTS = 6
     // Surface "sign in again" once per disconnect episode, not on every backoff
     // tick — a stale OAuth ticket fails every attempt and would otherwise stack
     // identical error toasts (and their haptics). Reset on the next clean open.
@@ -172,6 +178,11 @@ export function useGatewayBoot({
 
         if (!cancelled && !gatewayOpen()) {
           scheduleReconnect()
+
+          if (reconnectAttempt >= RECONNECT_ESCALATION_ATTEMPTS && !reconnectEscalated) {
+            reconnectEscalated = true
+            failDesktopBoot(translateNow('boot.errors.reconnectFailed'))
+          }
         }
       }
     }
@@ -230,6 +241,7 @@ export function useGatewayBoot({
       if (st === 'open') {
         reconnectAttempt = 0
         reauthNotified = false
+        reconnectEscalated = false
         clearReconnectTimer()
 
         // A revalidate-driven reconnect can rebuild the backend in place when the
@@ -359,10 +371,12 @@ export function useGatewayBoot({
         })
         await ensureDefaultWorkspaceCwd()
         const remoteDefault = await desktopDefaultCwd().catch(() => null)
+
         if (remoteDefault?.cwd && !$activeSessionId.get() && !$currentCwd.get()) {
           setCurrentCwd(remoteDefault.cwd)
           setCurrentBranch(remoteDefault.branch || '')
         }
+
         await callbacksRef.current.refreshAetherosConfig()
 
         if (cancelled) {

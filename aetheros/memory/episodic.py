@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from memory.memory_store import MemoryStore, MemoryEntry, MemoryScope
+from memory.memory_constants import ConfidenceLevel, PrivacyLevel, ProvenanceSource, DEFAULT_CONFIDENCE_LEVEL, DEFAULT_PRIVACY_LEVEL
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,7 @@ class EpisodicMemory:
     # ------------------------------------------------------------------
 
     def record(self, episode: Episode) -> MemoryEntry:
+    def record(self, episode: Episode) -> MemoryEntry:
         """Record an episode in memory."""
         return self._store.save(
             key=f"episode:{episode.id}",
@@ -89,9 +91,12 @@ class EpisodicMemory:
                 **episode.metadata,
             },
             importance=episode.importance,
-            source="episodic",
+            confidence_level=DEFAULT_CONFIDENCE_LEVEL,
+            privacy_level=DEFAULT_PRIVACY_LEVEL,
+            provenance_source=ProvenanceSource.EPISODIC,
+            provenance_agent="episodic",
+            importance_override=None,
         )
-
     def record_event(self, summary: str, outcome: str = "",
                      context: str = "", action: str = "",
                      importance: float = 0.5,

@@ -23,6 +23,13 @@ Architecture::
         network/             Network security policy
         supply_chain/        Dependency/SBOM/signature verification
         dlp/                 Data loss prevention
+        classification/      Data classification + flow control (R0-R4 context)
+        budget/              Resource budgets + recursion limits
+        kill_switch/         Named kill switches + safe shutdown
+        policy_hierarchy/    Layered policy priority + safe explanations
+        tool_authz/          Tool authorization boundary (param validation)
+        action_guard/        Privileged-action pipeline (dry-run, bulk, dual control)
+        scorecard/           Security posture scorecard
 
 Security Principles:
     - Zero Trust: No entity is trusted by default
@@ -158,6 +165,18 @@ class SecurityManager:
 
         # Attempt recovery of a security subsystem
         report = sm.recover("secrets")
+
+        # Zero-trust authorization
+        decision = sm.authorize(
+            principal="agent-1", action="filesystem:read",
+            resource="workspace/notes.md",
+        )
+
+        # Register an agent identity
+        sm.register_agent(agent_id="agent-1", owner="alice")
+
+        # Emergency stop
+        sm.emergency_stop(reason="suspected compromise")
     """
 
     def __init__(self) -> None:
@@ -412,6 +431,319 @@ class SecurityManager:
             "version": __version__,
             "policies": len(self._policies),
         }
+
+    # ------------------------------------------------------------------
+    # Zero-trust authorization (steps 7, 12-15)
+    # ------------------------------------------------------------------
+
+    def authorize(
+        self,
+        principal: str,
+        action: str,
+        resource: str = "",
+        *,
+        session: str = "",
+        risk=None,
+    ):
+        """Evaluate one action through the central authorization engine.
+
+        Returns an :class:`aetheros_security.authz.AuthorizationDecision`.
+        """
+        from aetheros_security.authz import (AuthorizationRequest,
+                                             get_authorization_engine)
+        engine = get_authorization_engine()
+        request = AuthorizationRequest(
+            principal=principal,
+            action=action,
+            resource=resource,
+            session=session,
+            risk=risk,
+        )
+        return engine.authorize(request)
+
+    def classify_risk(self, action: str, resource: str = ""):
+        """Classify an action's risk (low/medium/high/critical)."""
+        from aetheros_security.authz import get_authorization_engine
+        return get_authorization_engine().get_risk(action, resource)
+
+    def create_approval(self, principal, action, resource="", *,
+                        reason="", risk="high"):
+        """Create a human-approval binding for one exact action."""
+        from aetheros_security.approval import get_approval_manager
+        return get_approval_manager().create(
+            principal, action, resource, reason=reason, risk=risk,
+        )
+
+    def resolve_approval(self, approval_id, *, approved, resolver="user") -> bool:
+        from aetheros_security.approval import get_approval_manager
+        return get_approval_manager().resolve(approval_id, approved=approved,
+                                              resolver=resolver)
+
+    # ------------------------------------------------------------------
+    # Identity (steps 3-5)
+    # ------------------------------------------------------------------
+
+    def register_agent(self, agent_id: str = "", *, owner: str = "",
+                       agent_type: str = "general", trust_level: str = "low",
+                       workspace: str = "", **kwargs):
+        """Register an agent identity."""
+        from aetheros_security.identity import (AgentIdentity, TrustLevel,
+                                                get_identity_registry)
+        identity = AgentIdentity(
+            agent_id=agent_id,
+            agent_type=agent_type,
+            owner=owner,
+            trust_level=TrustLevel(trust_level),
+            workspace=workspace,
+            **kwargs,
+        )
+        return get_identity_registry().register_agent(identity)
+
+    def get_agent(self, agent_id: str):
+        from aetheros_security.identity import get_identity_registry
+        return get_identity_registry().get_agent(agent_id)
+
+    def quarantine_agent(self, agent_id: str) -> bool:
+        from aetheros_security.identity import get_identity_registry
+        return get_identity_registry().quarantine(agent_id)
+
+    def register_user(self, user_id: str, *, scopes=None):
+        from aetheros_security.identity import get_identity_registry
+        return get_identity_registry().register_user(user_id, scopes=scopes)
+
+    # ------------------------------------------------------------------
+    # Tool manifests (steps 9-11)
+    # ------------------------------------------------------------------
+
+    def register_tool_manifest(self, manifest) -> None:
+        """Register a :class:`aetheros_security.manifest.ToolManifest`."""
+        from aetheros_security.manifest import get_manifest_registry
+        get_manifest_registry().register(manifest)
+
+    def check_tool_permission(self, tool_id, operation, value=""):
+        from aetheros_security.manifest import get_manifest_registry
+        return get_manifest_registry().allows(tool_id, operation, value)
+
+    # ------------------------------------------------------------------
+    # Filesystem security (steps 23-25)
+    # ------------------------------------------------------------------
+
+    def fs_allow(self, pattern, access="read_write"):
+        from aetheros_security.filesystem import (FilesystemAccess,
+                                                  get_filesystem_security)
+        return get_filesystem_security().allow(
+            pattern, access=FilesystemAccess(access))
+
+    def fs_deny(self, pattern):
+        from aetheros_security.filesystem import get_filesystem_security
+        return get_filesystem_security().deny(pattern)
+
+    def fs_can(self, path, operation="read"):
+        from aetheros_security.filesystem import get_filesystem_security
+        return get_filesystem_security().check(path, operation)
+
+    # ------------------------------------------------------------------
+    # MCP security (steps 34-37)
+    # ------------------------------------------------------------------
+
+    def register_mcp_server(self, server_id, name, **kwargs):
+        from aetheros_security.mcp import get_mcp_security_manager
+        return get_mcp_security_manager().register_server(server_id, name, **kwargs)
+
+    def approve_mcp(self, server_id) -> bool:
+        from aetheros_security.mcp import get_mcp_security_manager
+        return get_mcp_security_manager().approve(server_id)
+
+    def quarantine_mcp(self, server_id) -> bool:
+        from aetheros_security.mcp import get_mcp_security_manager
+        return get_mcp_security_manager().quarantine(server_id)
+
+    # ------------------------------------------------------------------
+    # Redaction (step 19)
+    # ------------------------------------------------------------------
+
+    def redact(self, text: str) -> str:
+        from aetheros_security.redaction import get_redaction_manager
+        return get_redaction_manager().redact(text)
+
+    def redact_dict(self, data: dict) -> dict:
+        from aetheros_security.redaction import get_redaction_manager
+        return get_redaction_manager().redact_dict(data)
+
+    # ------------------------------------------------------------------
+    # Kill switches + safe shutdown (steps 49-50)
+    # ------------------------------------------------------------------
+
+    def set_kill_switch(self, name: str, active: bool, *,
+                        principal: str, reason: str = "") -> bool:
+        """Flip a named kill switch (step 49).
+
+        ``principal`` must be elevated (admin/system/security/root).
+        """
+        from aetheros_security.kill_switch import get_kill_switch_registry
+        return get_kill_switch_registry().set_switch_by_name(
+            name, active, principal=principal, reason=reason)
+
+    def kill_switch_status(self) -> list:
+        from aetheros_security.kill_switch import get_kill_switch_registry
+        return get_kill_switch_registry().status()
+
+    def safe_shutdown(self, *, principal: str = "system",
+                      reason: str = "safe shutdown") -> dict:
+        """Execute a controlled safe shutdown (step 50)."""
+        from aetheros_security.kill_switch import get_safe_shutdown_service
+        return get_safe_shutdown_service().run(principal=principal, reason=reason)
+
+    # ------------------------------------------------------------------
+    # Data classification + flow control (steps 31-33)
+    # ------------------------------------------------------------------
+
+    def classify_data(self, text: str) -> str:
+        """Classify content (public..secret)."""
+        from aetheros_security.classification import classify_content
+        return classify_content(text).value
+
+    def check_data_flow(self, *, classification: str, source: str,
+                        destination: str, principal: str = "") -> dict:
+        """Gate data movement across boundaries (step 32)."""
+        from aetheros_security.classification import (DataClassification,
+                                                      get_data_flow_guard)
+        level = DataClassification(classification)
+        decision = get_data_flow_guard().check_flow(
+            classification=level, source=source, destination=destination,
+            principal=principal)
+        return decision.to_dict()
+
+    # ------------------------------------------------------------------
+    # Resource budgets + recursion limits (steps 46-47)
+    # ------------------------------------------------------------------
+
+    def create_budget(self, name: str, *, tool_calls=None, cost_usd=None,
+                      time_seconds=None, tokens=None, network_requests=None,
+                      storage_bytes=None, compute_units=None):
+        """Create/register a named resource budget (step 47)."""
+        from aetheros_security.budget import BudgetLimits, register_budget, ResourceBudget
+        limits = BudgetLimits(time_seconds=time_seconds, token_budget=tokens,
+                              cost_usd=cost_usd, tool_calls=tool_calls,
+                              network_requests=network_requests,
+                              storage_bytes=storage_bytes, compute_units=compute_units)
+        return register_budget(name, ResourceBudget(limits=limits, name=name))
+
+    def budget_state(self, name: str) -> dict:
+        from aetheros_security.budget import get_budget
+        budget = get_budget(name)
+        if budget is None:
+            return {}
+        return {"name": name, **budget.state()}
+
+    def recursion_depth(self) -> int:
+        from aetheros_security.budget import get_recursion_guard
+        return get_recursion_guard().depth
+
+    # ------------------------------------------------------------------
+    # Policy priority hierarchy + safe explanations (steps 52-53)
+    # ------------------------------------------------------------------
+
+    def evaluate_policy_hierarchy(self, layered: list, *, default: str = "deny") -> dict:
+        """Resolve layered ``(layer, decision)`` pairs (step 52)."""
+        from aetheros_security.policy_hierarchy import (PolicyLayer,
+                                                        resolve_layer_decisions)
+        pairs = []
+        for layer, decision in layered:
+            if isinstance(layer, str) and layer.isdigit():
+                pairs.append((PolicyLayer(int(layer)), decision))
+            elif isinstance(layer, str):
+                pairs.append((PolicyLayer[layer.upper()], decision))
+            else:
+                pairs.append((PolicyLayer(layer), decision))
+        return resolve_layer_decisions(pairs, default=default)
+
+    def safe_explanation(self, decision: str, reason: str = "") -> str:
+        """Produce a safe, non-revealing explanation (step 53)."""
+        from aetheros_security.policy_hierarchy import safe_explanation
+        return safe_explanation(decision, reason)
+
+    # ------------------------------------------------------------------
+    # Tool authorization service (steps 14, 16, 34)
+    # ------------------------------------------------------------------
+
+    def tool_authz_check(self, *, principal: str, tool: str, action: str,
+                         resource: str = "", parameters: dict | None = None,
+                         session: str = "", mission: str = ""):
+        """Run a tool-call through the authorization boundary."""
+        from aetheros_security.tool_authz import (ToolAuthRequest,
+                                                  get_tool_authorization_service)
+        service = get_tool_authorization_service()
+        decision = service.check(ToolAuthRequest(
+            principal=principal, tool=tool, action=action, resource=resource,
+            parameters=parameters or {}, session=session, mission=mission))
+        return decision.to_dict()
+
+    def register_tool_action(self, tool: str, action: str) -> None:
+        from aetheros_security.tool_authz import get_tool_authorization_service
+        get_tool_authorization_service().register_tool_action(tool, action)
+
+    # ------------------------------------------------------------------
+    # Action guard (steps 35-36, 41-44, 59-61)
+    # ------------------------------------------------------------------
+
+    def guarded_action(self, *, principal: str, action: str, resource: str = "",
+                       parameters: dict | None = None, session: str = "",
+                       mission: str = "", task: str = "", agent: str = "",
+                       dry_run: bool = False, item_count: int = 1) -> dict:
+        """Run a guarded action through the deterministic pipeline."""
+        from aetheros_security.action_guard import (GuardRequest,
+                                                    get_action_guard)
+        result = get_action_guard().execute(GuardRequest(
+            principal=principal, action=action, resource=resource,
+            parameters=parameters or {}, session=session, mission=mission,
+            task=task, agent=agent, dry_run=dry_run, item_count=item_count))
+        return result.to_dict()
+
+    def classify_action_risk(self, action: str, resource: str = "") -> str:
+        """Return the R0-R4 risk tier for an action (step 36)."""
+        from aetheros_security.action_guard import get_action_guard
+        return get_action_guard().classify_risk(action, resource).value
+
+    # ------------------------------------------------------------------
+    # Security scorecard (step 86)
+    # ------------------------------------------------------------------
+
+    def security_scorecard(self) -> dict:
+        """Generate the security posture scorecard (step 86)."""
+        from aetheros_security.scorecard import generate_scorecard
+        return generate_scorecard()
+
+    # ------------------------------------------------------------------
+    # Response: emergency stop, lockdown, incidents, health (52, 53, 67, 68)
+    # ------------------------------------------------------------------
+
+    def emergency_stop(self, reason: str = "") -> bool:
+        from aetheros_security.response import get_response_manager
+        return get_response_manager().emergency_stop(reason)
+
+    def recover_from_stop(self) -> bool:
+        from aetheros_security.response import get_response_manager
+        return get_response_manager().recover_from_stop()
+
+    def lockdown(self, reason: str = "") -> bool:
+        from aetheros_security.response import get_response_manager
+        return get_response_manager().lockdown(reason)
+
+    def open_incident(self, title, *, severity="medium", description="",
+                      source="", affected_principals=None):
+        from aetheros_security.response import get_response_manager
+        return get_response_manager().open_incident(
+            title, severity=severity, description=description,
+            source=source, affected_principals=affected_principals,
+        )
+
+    def security_health(self):
+        """Run the security health checks and return the score report."""
+        from aetheros_security.response import get_response_manager
+        manager = get_response_manager()
+        manager.register_default_health_checks()
+        return manager.run_health_checks()
 
 
 # Global security manager

@@ -18,7 +18,9 @@ export const KNOWLEDGE_ROUTE = '/knowledge'
 export const FILES_ROUTE = '/files'
 export const BROWSER_ROUTE = '/browser'
 export const AUTOMATION_ROUTE = '/automation'
+export const COMPUTER_USE_ROUTE = '/computer'
 export const EXTENSIONS_ROUTE = '/extensions'
+export const EXTENSIONS_CENTER_ROUTE = '/extensions-center'
 export const SERVICES_ROUTE = '/services'
 export const COMMUNICATIONS_ROUTE = '/communications'
 export const TASKS_ROUTE = '/tasks'
@@ -43,6 +45,8 @@ export const REMOTE_AGENT_DASHBOARD_ROUTE = '/remote-agent-dashboard'
 export const SECURITY_CENTER_ROUTE = '/security'
 export const MULTIMODAL_ROUTE = '/settings/multimodal'
 export const TASK_ORCHESTRATOR_ROUTE = '/task-orchestrator'
+export const SWARM_CENTER_ROUTE = '/swarm'
+export const AUTOMATION_CENTER_ROUTE = '/automation-center'
 export const VOICE_ASSISTANT_ROUTE = '/voice-assistant'
 export const SCREEN_UNDERSTANDING_ROUTE = '/screen-understanding'
 export const FILE_UNDERSTANDING_ROUTE = '/file-understanding'
@@ -56,6 +60,8 @@ export const WORKSPACE_MANAGER_ROUTE = '/workspace-manager'
 export const AI_ACTIONS_ROUTE = '/ai-actions'
 export const DASHBOARD_ROUTE = '/dashboard'
 export const JARVIS_MODE_ROUTE = '/jarvis'
+export const AGENT_NETWORK_ROUTE = '/agent-network'
+export const AGENT_MARKETPLACE_ROUTE = '/agent-marketplace'
 
 export type AppView =
   | 'agents'
@@ -64,6 +70,7 @@ export type AppView =
   | 'chat'
   | 'command-center'
   | 'communications'
+  | 'computer'
   | 'cron'
   | 'messaging'
   | 'profiles'
@@ -79,6 +86,7 @@ export type AppView =
   | 'browser'
   | 'automation'
   | 'extensions'
+  | 'extensions-center'
   | 'services'
   | 'tasks'
   | 'history'
@@ -102,6 +110,10 @@ export type AppView =
   | 'remote-agent-dashboard'
   | 'security-center'
   | 'task-orchestrator'
+  | 'swarm-center'
+  | 'agent-network'
+  | 'agent-marketplace'
+  | 'automation-center'
   | 'voice-assistant'
   | 'screen-understanding'
   | 'file-understanding'
@@ -122,6 +134,7 @@ export type AppRouteId =
   | 'artifacts'
   | 'command-center'
   | 'communications'
+  | 'computer-use'
   | 'cron'
   | 'messaging'
   | 'new'
@@ -138,6 +151,7 @@ export type AppRouteId =
   | 'browser'
   | 'automation'
   | 'extensions'
+  | 'extensions-center'
   | 'services'
   | 'tasks'
   | 'history'
@@ -161,6 +175,10 @@ export type AppRouteId =
   | 'remote-agent-dashboard'
   | 'security-center'
   | 'task-orchestrator'
+  | 'swarm-center'
+  | 'agent-network'
+  | 'agent-marketplace'
+  | 'automation-center'
   | 'voice-assistant'
   | 'screen-understanding'
   | 'file-understanding'
@@ -193,6 +211,7 @@ export const APP_ROUTES = [
   { id: 'communications', path: COMMUNICATIONS_ROUTE, view: 'communications' },
   { id: 'artifacts', path: ARTIFACTS_ROUTE, view: 'artifacts' },
   { id: 'cron', path: CRON_ROUTE, view: 'cron' },
+  { id: 'computer-use', path: COMPUTER_USE_ROUTE, view: 'computer' },
   { id: 'profiles', path: PROFILES_ROUTE, view: 'profiles' },
   { id: 'providers', path: PROVIDERS_ROUTE, view: 'providers' },
   { id: 'agents', path: AGENTS_ROUTE, view: 'agents' },
@@ -205,6 +224,7 @@ export const APP_ROUTES = [
   { id: 'browser', path: BROWSER_ROUTE, view: 'browser' },
   { id: 'automation', path: AUTOMATION_ROUTE, view: 'automation' },
   { id: 'extensions', path: EXTENSIONS_ROUTE, view: 'extensions' },
+  { id: 'extensions-center', path: EXTENSIONS_CENTER_ROUTE, view: 'extensions-center' },
   { id: 'services', path: SERVICES_ROUTE, view: 'services' },
   { id: 'tasks', path: TASKS_ROUTE, view: 'tasks' },
   { id: 'history', path: HISTORY_ROUTE, view: 'history' },
@@ -226,6 +246,10 @@ export const APP_ROUTES = [
   { id: 'settings-multimodal', path: MULTIMODAL_ROUTE, view: 'settings-multimodal' },
   { id: 'security-center', path: SECURITY_CENTER_ROUTE, view: 'security-center' },
   { id: 'task-orchestrator', path: TASK_ORCHESTRATOR_ROUTE, view: 'task-orchestrator' },
+  { id: 'swarm-center', path: SWARM_CENTER_ROUTE, view: 'swarm-center' },
+  { id: 'agent-network', path: AGENT_NETWORK_ROUTE, view: 'agent-network' },
+  { id: 'agent-marketplace', path: AGENT_MARKETPLACE_ROUTE, view: 'agent-marketplace' },
+  { id: 'automation-center', path: AUTOMATION_CENTER_ROUTE, view: 'automation-center' },
   { id: 'voice-assistant', path: VOICE_ASSISTANT_ROUTE, view: 'voice-assistant' },
   { id: 'screen-understanding', path: SCREEN_UNDERSTANDING_ROUTE, view: 'screen-understanding' },
   { id: 'file-understanding', path: FILE_UNDERSTANDING_ROUTE, view: 'file-understanding' },

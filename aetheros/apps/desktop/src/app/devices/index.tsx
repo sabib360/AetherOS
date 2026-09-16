@@ -1,5 +1,7 @@
+import { useStore } from '@nanostores/react'
 import { useCallback, useMemo, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -7,22 +9,20 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
 import {
-  $currentDevice,
   $deviceFilterOS,
   $deviceLoading,
-  $deviceSearch,
   $devices,
+  $deviceSearch,
+  type DeviceInfo,
+  type DeviceOS,
   renameDevice,
   revokeDevice,
   setDeviceFilterOS,
   setDeviceSearch,
-  type DeviceInfo,
-  type DeviceOS,
 } from '@/store/devices'
+import { notify } from '@/store/notifications'
 
 const OS_OPTIONS: { value: DeviceOS | 'all'; label: string; icon: string }[] = [
   { value: 'all', label: 'All OS', icon: 'symbol-misc' },
@@ -35,11 +35,12 @@ const OS_OPTIONS: { value: DeviceOS | 'all'; label: string; icon: string }[] = [
 ]
 
 export function DevicesView() {
-  const devices = $devices.get()
-  const currentDevice = $currentDevice.get()
-  const loading = $deviceLoading.get()
-  const search = $deviceSearch.get()
-  const filterOS = $deviceFilterOS.get()
+  // Local device registry (no device backend is connected): rename/revoke
+  // manage real local entries; sync badges reflect local state only.
+  const devices = useStore($devices)
+  const loading = useStore($deviceLoading)
+  const search = useStore($deviceSearch)
+  const filterOS = useStore($deviceFilterOS)
 
   const [renameDialog, setRenameDialog] = useState<DeviceInfo | null>(null)
   const [renameName, setRenameName] = useState('')
@@ -47,9 +48,12 @@ export function DevicesView() {
 
   const filteredDevices = useMemo(() => {
     const q = search.trim().toLowerCase()
+
     return devices.filter(d => {
-      if (filterOS && d.os !== filterOS) return false
-      if (q && !d.name.toLowerCase().includes(q) && !d.os.toLowerCase().includes(q)) return false
+      if (filterOS && d.os !== filterOS) {return false}
+
+      if (q && !d.name.toLowerCase().includes(q) && !d.os.toLowerCase().includes(q)) {return false}
+
       return true
     })
   }, [devices, search, filterOS])
@@ -60,7 +64,7 @@ export function DevicesView() {
   }, [])
 
   const handleRenameConfirm = useCallback(() => {
-    if (!renameDialog || !renameName.trim()) return
+    if (!renameDialog || !renameName.trim()) {return}
     renameDevice(renameDialog.id, renameName.trim())
     setRenameDialog(null)
     notify({ kind: 'success', title: 'Device Renamed', message: `Device renamed to "${renameName.trim()}"` })
@@ -71,7 +75,7 @@ export function DevicesView() {
   }, [])
 
   const handleRevokeConfirm = useCallback(() => {
-    if (!revokeConfirm) return
+    if (!revokeConfirm) {return}
     revokeDevice(revokeConfirm.id)
     setRevokeConfirm(null)
     notify({ kind: 'success', title: 'Device Revoked', message: `${revokeConfirm.name} has been revoked` })
@@ -84,9 +88,13 @@ export function DevicesView() {
   const syncStatusColor = (status: DeviceInfo['syncStatus']) => {
     switch (status) {
       case 'synced': return 'text-emerald-500'
+
       case 'syncing': return 'text-primary'
+
       case 'pending': return 'text-amber-500'
+
       case 'error': return 'text-destructive'
+
       case 'offline': return 'text-muted-foreground'
     }
   }
@@ -108,7 +116,7 @@ export function DevicesView() {
           <div className="flex items-center justify-between">
             <div>
               <PageTitle>Devices</PageTitle>
-              <PageDescription>Manage connected devices and synchronization</PageDescription>
+              <PageDescription>Local device registry — rename and revoke manage this machine&apos;s entries</PageDescription>
             </div>
             <div className="flex items-center gap-2">
               <Codicon className="text-muted-foreground" name="device-desktop" size="1rem" />
@@ -160,9 +168,13 @@ export function DevicesView() {
                 <div>
                   <p className="text-sm font-medium">{device.name}</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-[0.6rem] text-muted-foreground">
-                    <span className="capitalize">{device.os} {device.osVersion}</span>
-                    <span>·</span>
-                    <span>v{device.appVersion}</span>
+                    <span className="capitalize">{device.os}{device.osVersion ? ` ${device.osVersion}` : ''}</span>
+                    {device.appVersion ? (
+                      <>
+                        <span>·</span>
+                        <span>v{device.appVersion}</span>
+                      </>
+                    ) : null}
                   </p>
                 </div>
               </div>
@@ -203,13 +215,13 @@ export function DevicesView() {
         </div>
       )}
 
-      <Dialog onOpenChange={v => { if (!v) setRenameDialog(null) }} open={renameDialog !== null}>
+      <Dialog onOpenChange={v => { if (!v) {setRenameDialog(null)} }} open={renameDialog !== null}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rename Device</DialogTitle>
             <DialogDescription>Enter a new name for this device</DialogDescription>
           </DialogHeader>
-          <Input onChange={e => setRenameName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleRenameConfirm() }} placeholder="Device name" value={renameName} />
+          <Input onChange={e => setRenameName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') {handleRenameConfirm()} }} placeholder="Device name" value={renameName} />
           <DialogFooter>
             <Button onClick={() => setRenameDialog(null)} size="sm" variant="outline">Cancel</Button>
             <Button disabled={!renameName.trim()} onClick={handleRenameConfirm} size="sm">Rename</Button>
@@ -217,7 +229,7 @@ export function DevicesView() {
         </DialogContent>
       </Dialog>
 
-      <Dialog onOpenChange={v => { if (!v) setRevokeConfirm(null) }} open={revokeConfirm !== null}>
+      <Dialog onOpenChange={v => { if (!v) {setRevokeConfirm(null)} }} open={revokeConfirm !== null}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Revoke Device</DialogTitle>

@@ -1,12 +1,12 @@
-import { emitEvent, onEvent, getRecentEvents, startObserver, stopObserver as stopObs } from './observer'
-import { reason } from './reasoning'
-import { getContext, updateContext, logAction } from './context'
-import { createGraph, addNode, startGraph, getReadyNodes, updateNodeStatus, updateNodeProgress, getGraphStatus, getGraph, createResearchPlan, createCodePlan, createDeployPlan } from './planner'
-import { executeTask, completeTask, failTask, resolveNodeToTasks } from './executor'
+import { acceptSuggestion, getPendingSuggestions, isAutonomous } from './autonomy'
+import { getContext, logAction } from './context'
+import { completeTask, resolveNodeToTasks } from './executor'
+import { remember } from './memory'
 import { notify } from './notifications'
-import { isAutonomous, getAutonomyState, getPendingSuggestions, acceptSuggestion } from './autonomy'
-import { createTask, updateProgress, completeTask as completeBgTask, failTask as failBgTask } from './task-manager'
-import { recall, remember, searchMemory } from './memory'
+import { emitEvent, getRecentEvents } from './observer'
+import { addNode, createCodePlan, createDeployPlan, createGraph, createResearchPlan, getGraph, getGraphStatus, getReadyNodes, startGraph, updateNodeProgress, updateNodeStatus } from './planner'
+import { reason } from './reasoning'
+import { completeTask as completeBgTask, createTask, updateProgress } from './task-manager'
 
 export type EnginePhase = 'idle' | 'observing' | 'thinking' | 'planning' | 'executing' | 'learning' | 'error'
 
@@ -41,6 +41,7 @@ function notifyListeners(): void {
 
 export function onStateChange(listener: (s: EngineState) => void): () => void {
   listeners.add(listener)
+
   return () => listeners.delete(listener)
 }
 
@@ -67,8 +68,9 @@ async function think(): Promise<void> {
   const events = getRecentEvents(5)
 
   for (const event of events) {
-    if (pauseRequested) return
+    if (pauseRequested) {return}
     const result = reason(event)
+
     if (result && isAutonomous()) {
       notify(`Observation: ${result.suggestions[0]?.title}`, result.suggestions[0]?.description ?? '', 'info', 'autonomy')
     }
@@ -80,9 +82,11 @@ async function plan(): Promise<void> {
   const suggestions = getPendingSuggestions()
 
   for (const suggestion of suggestions) {
-    if (pauseRequested) return
+    if (pauseRequested) {return}
+
     if (suggestion.suggestions[0]?.priority === 'high' && isAutonomous()) {
       const accepted = acceptSuggestion(0)
+
       if (accepted) {
         const graphId = createGraph(accepted.suggestions[0].title).id
         state.activeGraphId = graphId
@@ -95,26 +99,32 @@ async function plan(): Promise<void> {
 
 async function execute(): Promise<void> {
   setPhase('executing')
-  if (!state.activeGraphId) return
+
+  if (!state.activeGraphId) {return}
 
   const status = getGraphStatus(state.activeGraphId)
+
   if (status.completed + status.failed >= status.total) {
     state.activeGraphId = null
+
     return
   }
 
   const readyNodes = getReadyNodes(state.activeGraphId)
+
   for (const node of readyNodes) {
-    if (pauseRequested) return
+    if (pauseRequested) {return}
     updateNodeStatus(state.activeGraphId, node.id, 'running')
 
     const bgTask = createTask(node.label, 'processing', node.description, { estimatedDuration: node.estimatedDuration })
     const executorTasks = await resolveNodeToTasks(node)
 
     let progress = 0
+
     const progressInterval = setInterval(() => {
       progress += Math.random() * 15 + 5
-      if (progress > 100) progress = 100
+
+      if (progress > 100) {progress = 100}
       updateNodeProgress(state.activeGraphId!, node.id, progress)
       updateProgress(bgTask.id, progress)
     }, 500)
@@ -133,11 +143,13 @@ async function execute(): Promise<void> {
 
 async function learn(): Promise<void> {
   setPhase('learning')
-  if (!state.activeGraphId) return
+
+  if (!state.activeGraphId) {return}
   const status = getGraphStatus(state.activeGraphId)
 
   if (status.completed + status.failed >= status.total) {
     const graph = getGraph(state.activeGraphId)
+
     if (graph) {
       remember('fact', `graph:${graph.goal}`, {
         goal: graph.goal,
@@ -153,23 +165,29 @@ async function learn(): Promise<void> {
         notify(`Plan Partial: ${graph.goal}`, `${status.failed} task(s) failed`, 'warning', 'system')
       }
     }
+
     state.activeGraphId = null
   }
 }
 
 async function cycle(): Promise<void> {
-  if (pauseRequested || !state.isRunning) return
+  if (pauseRequested || !state.isRunning) {return}
 
   const start = Date.now()
+
   try {
     await observe()
-    if (pauseRequested) return
+
+    if (pauseRequested) {return}
     await think()
-    if (pauseRequested) return
+
+    if (pauseRequested) {return}
     await plan()
-    if (pauseRequested) return
+
+    if (pauseRequested) {return}
     await execute()
-    if (pauseRequested) return
+
+    if (pauseRequested) {return}
     await learn()
 
     state.cycleCount++
@@ -186,7 +204,7 @@ async function cycle(): Promise<void> {
 }
 
 export function startEngine(): void {
-  if (state.isRunning) return
+  if (state.isRunning) {return}
   state.isRunning = true
   pauseRequested = false
   setPhase('idle')
@@ -196,6 +214,7 @@ export function startEngine(): void {
 
 export function stopEngine(): void {
   state.isRunning = false
+
   if (loopId) { clearInterval(loopId); loopId = null }
   setPhase('idle')
   notify('Jarvis Engine', 'Engine loop stopped', 'info', 'system')
@@ -222,6 +241,7 @@ export function executeCommand(command: string): void {
   state.activeGraphId = graphId
 
   const cmd = command.toLowerCase()
+
   if (cmd.includes('research') || cmd.includes('search') || cmd.includes('find')) {
     createResearchPlan(command, graphId)
   } else if (cmd.includes('code') || cmd.includes('implement') || cmd.includes('build') || cmd.includes('fix') || cmd.includes('test')) {

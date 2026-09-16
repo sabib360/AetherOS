@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
+import { notify } from '@/store/notifications'
 
 const CATEGORIES = [
   'AI', 'Coding', 'Productivity', 'Automation', 'Research',
@@ -450,10 +449,13 @@ export function MarketplaceView({ onPluginSelect, onBack }: MarketplaceViewProps
 
   const filteredPlugins = useMemo(() => {
     const q = query.trim().toLowerCase()
+
     return plugins
       .filter(p => {
-        if (activeCategory && p.category !== activeCategory) return false
-        if (!q) return true
+        if (activeCategory && p.category !== activeCategory) {return false}
+
+        if (!q) {return true}
+
         return (
           p.name.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
@@ -464,8 +466,11 @@ export function MarketplaceView({ onPluginSelect, onBack }: MarketplaceViewProps
       .sort((a, b) => {
         switch (sortBy) {
           case 'downloads': return b.downloads - a.downloads
+
           case 'latest': return new Date(b.versions[0]?.date || 0).getTime() - new Date(a.versions[0]?.date || 0).getTime()
+
           case 'verified': return (b.verified ? 1 : 0) - (a.verified ? 1 : 0)
+
           default: return b.rating - a.rating || b.downloads - a.downloads
         }
       })
@@ -476,9 +481,11 @@ export function MarketplaceView({ onPluginSelect, onBack }: MarketplaceViewProps
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>()
+
     for (const p of plugins) {
       counts.set(p.category, (counts.get(p.category) || 0) + 1)
     }
+
     return counts
   }, [plugins])
 
@@ -575,8 +582,8 @@ export function MarketplaceView({ onPluginSelect, onBack }: MarketplaceViewProps
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {featuredPlugins.slice(0, 3).map(plugin => (
                   <FeaturedPluginCard
-                    key={plugin.id}
                     installing={installingId === plugin.id}
+                    key={plugin.id}
                     onInstall={() => void handleInstall(plugin)}
                     onSelect={() => setSelectedPlugin(plugin)}
                     plugin={plugin}
@@ -798,7 +805,7 @@ function PluginDetailDialog({
   open: boolean
   plugin: PluginInfo | null
 }) {
-  if (!plugin) return null
+  if (!plugin) {return null}
 
   return (
     <Dialog onOpenChange={v => !v && onClose()} open={open}>

@@ -1,13 +1,11 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import {
   $automation,
-  type WorkflowExecution,
 } from '@/store/automation'
 
 export function WorkflowHistory() {
@@ -32,21 +30,21 @@ export function WorkflowHistory() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 py-3">
         <div className="flex items-center gap-2">
-          <Codicon name="history" size="1rem" className="text-blue-400" />
+          <Codicon className="text-blue-400" name="history" size="1rem" />
           <h2 className="text-base font-semibold">Execution History</h2>
         </div>
         <div className="flex items-center gap-1">
           {(['all', 'running', 'completed', 'failed'] as const).map(f => (
             <button
-              key={f}
-              type="button"
-              onClick={() => setFilter(f)}
               className={cn(
                 'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                 filter === f
                   ? 'bg-(--ui-control-hover-background) text-foreground'
                   : 'text-(--ui-text-tertiary) hover:text-foreground'
               )}
+              key={f}
+              onClick={() => setFilter(f)}
+              type="button"
             >
               {f.charAt(0).toUpperCase() + f.slice(1)}
             </button>
@@ -64,7 +62,7 @@ export function WorkflowHistory() {
             ? `${Math.round(state.executions.filter(e => e.duration).reduce((a, e) => a + (e.duration ?? 0), 0) / state.executions.filter(e => e.duration).length)}s`
             : '—', color: 'text-(--ui-text-tertiary)' },
         ].map(stat => (
-          <div key={stat.label} className="text-center">
+          <div className="text-center" key={stat.label}>
             <div className={cn('text-lg font-semibold tabular-nums', stat.color)}>{stat.value}</div>
             <div className="text-[10px] text-(--ui-text-tertiary)">{stat.label}</div>
           </div>
@@ -75,18 +73,18 @@ export function WorkflowHistory() {
         <div className="space-y-1 p-4">
           {executions.length === 0 && (
             <div className="py-12 text-center">
-              <Codicon name="history" size="2rem" className="mx-auto mb-3 text-(--ui-text-tertiary)" />
+              <Codicon className="mx-auto mb-3 text-(--ui-text-tertiary)" name="history" size="2rem" />
               <p className="text-sm text-(--ui-text-tertiary)">No execution history yet</p>
               <p className="text-xs text-(--ui-text-tertiary) mt-1">Run the workflow to see results here</p>
             </div>
           )}
 
           {executions.map(exec => (
-            <div key={exec.id} className="rounded-xl border border-(--ui-stroke-tertiary) transition-all hover:bg-(--ui-control-hover-background)">
+            <div className="rounded-xl border border-(--ui-stroke-tertiary) transition-all hover:bg-(--ui-control-hover-background)" key={exec.id}>
               <button
-                type="button"
-                onClick={() => setExpandedId(expandedId === exec.id ? null : exec.id)}
                 className="flex w-full items-center gap-4 px-4 py-3"
+                onClick={() => setExpandedId(expandedId === exec.id ? null : exec.id)}
+                type="button"
               >
                 <div className={cn(
                   'flex h-8 w-8 items-center justify-center rounded-lg',
@@ -95,17 +93,17 @@ export function WorkflowHistory() {
                   exec.status === 'failed' ? 'bg-red-500/10' :
                   'bg-(--ui-stroke-tertiary)'
                 )}>
-                  <Codicon name={
-                    exec.status === 'running' ? 'sync' :
-                    exec.status === 'completed' ? 'check' :
-                    exec.status === 'failed' ? 'error' :
-                    'circle-slash'
-                  } size="1rem" className={
+                  <Codicon className={
                     exec.status === 'running' ? 'text-blue-400 animate-spin' :
                     exec.status === 'completed' ? 'text-green-400' :
                     exec.status === 'failed' ? 'text-red-400' :
                     'text-(--ui-text-tertiary)'
-                  } />
+                  } name={
+                    exec.status === 'running' ? 'sync' :
+                    exec.status === 'completed' ? 'check' :
+                    exec.status === 'failed' ? 'error' :
+                    'circle-slash'
+                  } size="1rem" />
                 </div>
 
                 <div className="flex-1 min-w-0 text-left">
@@ -133,7 +131,7 @@ export function WorkflowHistory() {
                   <span className="text-xs tabular-nums text-(--ui-text-tertiary)">${exec.cost.toFixed(4)}</span>
                 )}
 
-                <Codicon name={expandedId === exec.id ? 'chevron-up' : 'chevron-down'} size="0.875rem" className="text-(--ui-text-tertiary)" />
+                <Codicon className="text-(--ui-text-tertiary)" name={expandedId === exec.id ? 'chevron-up' : 'chevron-down'} size="0.875rem" />
               </button>
 
               {expandedId === exec.id && (
@@ -152,7 +150,7 @@ export function WorkflowHistory() {
                       { label: 'Model', value: exec.modelUsed ?? '—' },
                       { label: 'Cost', value: exec.cost != null ? `$${exec.cost.toFixed(4)}` : '—' },
                     ].map(d => (
-                      <div key={d.label} className="rounded-lg bg-(--ui-control-hover-background) px-2 py-1.5">
+                      <div className="rounded-lg bg-(--ui-control-hover-background) px-2 py-1.5" key={d.label}>
                         <div className="text-[10px] text-(--ui-text-tertiary)">{d.label}</div>
                         <div className="text-xs font-medium text-foreground truncate">{d.value}</div>
                       </div>
@@ -164,13 +162,13 @@ export function WorkflowHistory() {
                       <p className="mb-1 text-[10px] font-medium text-(--ui-text-tertiary)">Logs</p>
                       <div className="max-h-40 space-y-0.5 overflow-y-auto rounded-lg bg-[#1e1e2e] p-2 font-mono text-[10px]">
                         {exec.logs.map((log, i) => (
-                          <div key={i} className={cn(
+                          <div className={cn(
                             'flex items-start gap-2',
                             log.level === 'error' ? 'text-red-400' :
                             log.level === 'warn' ? 'text-amber-400' :
                             log.level === 'debug' ? 'text-(--ui-text-tertiary)' :
                             'text-foreground/80'
-                          )}>
+                          )} key={i}>
                             <span className="shrink-0 text-(--ui-text-tertiary)">{new Date(log.timestamp).toLocaleTimeString()}</span>
                             <span className="shrink-0 text-[8px] uppercase">{log.level}</span>
                             <span className="break-all">{log.message}</span>

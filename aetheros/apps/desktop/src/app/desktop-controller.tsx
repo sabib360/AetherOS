@@ -5,18 +5,16 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 're
 
 import { BootFailureOverlay } from '@/components/boot-failure-overlay'
 import { CrashRecoveryBoundary } from '@/components/crash-recovery-overlay'
-import { PrivacyIndicators, PrivacyBanner } from '@/components/ui/privacy-indicator'
-import { OnboardingWizard } from '@/components/onboarding-wizard'
 import { GatewayConnectingOverlay } from '@/components/gateway-connecting-overlay'
+import { OnboardingWizard } from '@/components/onboarding-wizard'
 import { Pane, PaneMain } from '@/components/pane-shell'
+import { PrivacyBanner, PrivacyIndicators } from '@/components/ui/privacy-indicator'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { useSkinCommand } from '@/themes/use-skin-command'
 import { startBackgroundServices, stopBackgroundServices } from '@/lib/background-services'
-import { SetupWizardOverlay } from './setup-wizard/setup-wizard-overlay'
+import { useSkinCommand } from '@/themes/use-skin-command'
 
-import { requestComposerFocus, requestComposerInsert } from './chat/composer/focus'
-import { formatRefValue } from '../components/assistant-ui/directive-text'
 import { getCronJobs, getSessionMessages, listAllProfileSessions, type SessionInfo, triggerCronJob } from '../aetheros'
+import { formatRefValue } from '../components/assistant-ui/directive-text'
 import { preserveLocalAssistantErrors, toChatMessages } from '../lib/chat-messages'
 import {
   isMessagingSource,
@@ -25,8 +23,6 @@ import {
   normalizeSessionSource
 } from '../lib/session-source'
 import { setCronFocusJobId, setCronJobs } from '../store/cron'
-import { $desktopOnboarding, refreshOnboarding } from '../store/onboarding'
-import { $setupWizard } from '../store/setup-wizard'
 import {
   $panesFlipped,
   $pinnedSessionIds,
@@ -42,6 +38,7 @@ import {
   SIDEBAR_SESSIONS_PAGE_SIZE,
   unpinSession
 } from '../store/layout'
+import { $desktopOnboarding, refreshOnboarding } from '../store/onboarding'
 import { $filePreviewTarget, $previewTarget, closeActiveRightRailTab } from '../store/preview'
 import {
   $activeGatewayProfile,
@@ -85,6 +82,7 @@ import { openUpdatesWindow, startUpdatePoller, stopUpdatePoller } from '../store
 import { isSecondaryWindow } from '../store/windows'
 
 import { ChatView } from './chat'
+import { requestComposerFocus, requestComposerInsert } from './chat/composer/focus'
 import { useComposerActions } from './chat/hooks/use-composer-actions'
 import {
   ChatPreviewRail,
@@ -103,7 +101,7 @@ import { ModelVisibilityOverlay } from './model-visibility-overlay'
 import { RightSidebarPane } from './right-sidebar'
 import { $terminalTakeover } from './right-sidebar/store'
 import { PersistentTerminal, TerminalSlot } from './right-sidebar/terminal/persistent'
-import { CRON_ROUTE, NEW_CHAT_ROUTE, routeSessionId, sessionRoute, SETTINGS_ROUTE, JARVIS_MODE_ROUTE } from './routes'
+import { CRON_ROUTE, NEW_CHAT_ROUTE, routeSessionId, sessionRoute, SETTINGS_ROUTE } from './routes'
 import { SessionPickerOverlay } from './session-picker-overlay'
 import { SessionSwitcher } from './session-switcher'
 import { useContextSuggestions } from './session/hooks/use-context-suggestions'
@@ -116,10 +114,8 @@ import { usePromptActions } from './session/hooks/use-prompt-actions'
 import { useRouteResume } from './session/hooks/use-route-resume'
 import { useSessionActions } from './session/hooks/use-session-actions'
 import { useSessionStateCache } from './session/hooks/use-session-state-cache'
+import { SetupWizardOverlay } from './setup-wizard/setup-wizard-overlay'
 import { AppShell } from './shell/app-shell'
-import { ContextPanel } from './shell/context-panel'
-import { LeftSidebar } from './shell/left-sidebar'
-import { TopBar } from './shell/topbar'
 import { useOverlayRouting } from './shell/hooks/use-overlay-routing'
 import { useStatusSnapshot } from './shell/hooks/use-status-snapshot'
 import { useStatusbarItems } from './shell/hooks/use-statusbar-items'
@@ -129,7 +125,6 @@ import type { TitlebarTool } from './shell/titlebar-controls'
 import { useGroupRegistry } from './shell/use-group-registry'
 import { UpdatesOverlay } from './updates-overlay'
 import { FloatingAssistant } from './voice-assistant/floating-assistant'
-import { ConsentDialog } from './privacy/consent-dialog'
 
 const AgentHubView = lazy(async () => ({ default: (await import('./agent-hub')).AgentHubView }))
 const AgentsView = lazy(async () => ({ default: (await import('./agents')).AgentsView }))
@@ -152,8 +147,10 @@ const MemoryView = lazy(async () => ({ default: (await import('./memory')).Memor
 const KnowledgeView = lazy(async () => ({ default: (await import('./knowledge')).KnowledgeView }))
 const FilesView = lazy(async () => ({ default: (await import('./files-view')).FilesView }))
 const BrowserView = lazy(async () => ({ default: (await import('./browser-workspace')).BrowserView }))
+const ComputerUseView = lazy(async () => ({ default: (await import('./computer-usage/ComputerUseView')).ComputerUseView }))
 const AutomationView = lazy(async () => ({ default: (await import('./automation')).AutomationView }))
 const ExtensionsView = lazy(async () => ({ default: (await import('./extensions')).ExtensionsView }))
+const ExtensionsCenterView = lazy(async () => ({ default: (await import('./extensions-center')).ExtensionsCenter }))
 const ServicesView = lazy(async () => ({ default: (await import('./services')).ServicesView }))
 const TasksView = lazy(async () => ({ default: (await import('./tasks')).TasksView }))
 const HistoryView = lazy(async () => ({ default: (await import('./history')).HistoryView }))
@@ -172,8 +169,12 @@ const ConnectionWizardView = lazy(async () => ({ default: (await import('./conne
 const ConflictResolutionView = lazy(async () => ({ default: (await import('./conflict-resolution')).ConflictResolutionView }))
 const SyncHistoryView = lazy(async () => ({ default: (await import('./sync-history')).SyncHistoryView }))
 const RemoteAgentDashboardView = lazy(async () => ({ default: (await import('./remote-agent-dashboard')).RemoteAgentDashboardView }))
+const AgentNetworkView = lazy(async () => ({ default: (await import('./agent-network')).AgentNetworkView }))
+const AgentMarketplaceView = lazy(async () => ({ default: (await import('./agent-marketplace')).AgentMarketplaceView }))
 const SecurityCenterView = lazy(async () => ({ default: (await import('./security-center')).SecurityCenterView }))
 const TaskOrchestratorView = lazy(async () => ({ default: (await import('./task-orchestrator')).TaskOrchestrator }))
+const SwarmCenterView = lazy(async () => ({ default: (await import('./swarm-center')).SwarmCenter }))
+const AutomationCenterView = lazy(async () => ({ default: (await import('./automation-center')).AutomationCenter }))
 const VoiceAssistantSettingsView = lazy(async () => ({ default: (await import('./voice-assistant')).VoiceSettingsPanel }))
 const ScreenCapturePanelView = lazy(async () => ({ default: (await import('./screen-understanding')).ScreenCapturePanel }))
 const FileAnalyzerView = lazy(async () => ({ default: (await import('./file-understanding')).FileAnalyzer }))
@@ -326,7 +327,7 @@ export function DesktopController() {
     }
   }, [])
 
-  // hermes:// deep links (e.g. a docs "Send to App" button for an automation blueprint).
+  // aetheros:// deep links (e.g. a docs "Send to App" button for an automation blueprint).
   // Build the equivalent /blueprint slash command from the payload and drop
   // it into the composer — the user reviews/edits, then sends; the agent (or
   // the shared command handler) creates the job. Signal readiness so a link
@@ -336,18 +337,23 @@ export function DesktopController() {
       if (!payload || payload.kind !== 'blueprint' || !payload.name) {
         return
       }
+
       const slots = Object.entries(payload.params || {})
         .map(([k, v]) => {
           const sval = /\s/.test(v) ? `"${v.replace(/"/g, '\\"')}"` : v
+
           return `${k}=${sval}`
         })
         .join(' ')
+
       const command = `/blueprint ${payload.name}${slots ? ' ' + slots : ''}`
       requestComposerInsert(command, { mode: 'block', target: 'main' })
       requestComposerFocus('main')
     })
+
     // Tell the main process the renderer is ready to receive deep links.
     void window.aetherosDesktop?.signalDeepLinkReady?.()
+
     return () => unsubscribe?.()
   }, [])
 
@@ -811,6 +817,7 @@ export function DesktopController() {
     } else {
       stopBackgroundServices()
     }
+
     return () => stopBackgroundServices()
   }, [gatewayState, refreshCurrentModel, refreshSessions, requestGateway])
 
@@ -1238,6 +1245,14 @@ export function DesktopController() {
           <Route
             element={
               <Suspense fallback={null}>
+                <ComputerUseView />
+              </Suspense>
+            }
+            path="computer"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
                 <AutomationView />
               </Suspense>
             }
@@ -1250,6 +1265,14 @@ export function DesktopController() {
               </Suspense>
             }
             path="extensions"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <ExtensionsCenterView />
+              </Suspense>
+            }
+            path="extensions-center"
           />
           <Route
             element={
@@ -1410,6 +1433,38 @@ export function DesktopController() {
               </Suspense>
             }
             path="task-orchestrator"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <SwarmCenterView />
+              </Suspense>
+            }
+            path="swarm"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <AgentNetworkView requestGateway={requestGateway} />
+              </Suspense>
+            }
+            path="agent-network"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <AgentMarketplaceView requestGateway={requestGateway} />
+              </Suspense>
+            }
+            path="agent-marketplace"
+          />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <AutomationCenterView />
+              </Suspense>
+            }
+            path="automation-center"
           />
           <Route
             element={

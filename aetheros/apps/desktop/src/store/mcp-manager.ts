@@ -51,7 +51,8 @@ export const $mcpAddModalOpen = atom<boolean>(false)
 
 export function addServer(server: McpServerEntry) {
   const existing = $mcpServers.get().find(s => s.id === server.id)
-  if (existing) return
+
+  if (existing) {return}
   $mcpServers.set([...$mcpServers.get(), server])
 }
 
@@ -69,6 +70,7 @@ export function enableServer(id: string) {
   const servers = $mcpServers.get().map(s =>
     s.id === id ? { ...s, enabled: true } : s
   )
+
   $mcpServers.set(servers)
 }
 
@@ -76,6 +78,7 @@ export function disableServer(id: string) {
   const servers = $mcpServers.get().map(s =>
     s.id === id ? { ...s, enabled: false } : s
   )
+
   $mcpServers.set(servers)
 }
 
@@ -83,16 +86,19 @@ export function restartServer(id: string) {
   const servers = $mcpServers.get().map(s =>
     s.id === id ? { ...s, status: 'unknown' as McpServerStatus } : s
   )
+
   $mcpServers.set(servers)
 }
 
 export function healthCheck(id: string, result: McpHealthResult) {
   $mcpHealthResults.set({ ...$mcpHealthResults.get(), [id]: result })
+
   const servers = $mcpServers.get().map(s =>
     s.id === id
       ? { ...s, status: result.ok ? ('healthy' as McpServerStatus) : ('unhealthy' as McpServerStatus), latency: result.latency }
       : s
   )
+
   $mcpServers.set(servers)
 }
 

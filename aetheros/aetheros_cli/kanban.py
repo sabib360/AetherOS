@@ -178,7 +178,7 @@ def _check_dispatcher_presence() -> tuple[bool, str]:
         False,
         "No gateway is running — the task will sit in 'ready' until you "
         "start it. Run:\n"
-        "    hermes gateway start\n"
+        "    aetheros gateway start\n"
         "The gateway hosts an embedded dispatcher (tick interval 60s by "
         "default); your task will be picked up on the next tick after "
         "the gateway comes up."
@@ -865,7 +865,7 @@ def kanban_command(args: argparse.Namespace) -> int:
             parser.print_help()
         else:
             print(
-                "usage: hermes kanban <action> [options]\n"
+                "usage: aetheros kanban <action> [options]\n"
                 "Run 'aetheros kanban --help' for the full list of actions.",
                 file=sys.stderr,
             )
@@ -1258,7 +1258,7 @@ def _cmd_init(args: argparse.Namespace) -> int:
         print("Create one with `aetheros -p <name> setup` before assigning tasks.")
     print()
     print("Next step: start the gateway so ready tasks actually get picked up.")
-    print("  hermes gateway start")
+    print("  aetheros gateway start")
     print()
     print(
         "The gateway hosts an embedded dispatcher that ticks every 60 seconds\n"
@@ -2226,7 +2226,7 @@ def _cmd_daemon(args: argparse.Namespace) -> int:
             "aetheros kanban daemon: DEPRECATED — the dispatcher now runs\n"
             "inside the gateway. To use kanban:\n"
             "\n"
-            "    hermes gateway start       # starts the gateway + embedded dispatcher\n"
+            "    aetheros gateway start       # starts the gateway + embedded dispatcher\n"
             "\n"
             "Ready tasks will be picked up on the next dispatcher tick\n"
             "(default: every 60 seconds). Configure via config.yaml:\n"

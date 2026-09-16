@@ -1220,3 +1220,242 @@ def test_dispatch_unknown_long_method_still_goes_inline(server):
     resp = server.dispatch({"id": "r4", "method": "some.method", "params": {}})
 
     assert resp["result"] == {"ok": True}
+
+
+# ── session.folder / session.pin / session.folders.list / session.import ─────
+
+
+def test_session_folder_set_targets_live_session(server, monkeypatch):
+    """session.folder.set resolves the active session and persists the folder."""
+    key = "20260409_010101_abc123"
+    server._sessions["live01"] = {
+        "session_key": key,
+        "history": [],
+        "history_lock": threading.Lock(),
+        "running": False,
+    }
+    calls = {}
+
+    class _DB:
+        def set_session_folder(self, _k, folder):
+            calls["folder"] = folder
+            return True
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.folder.set", "params": {"session_id": "live01", "folder": "work"}}
+    )
+
+    assert resp["result"] == {"session_id": key, "folder": "work"}
+    assert calls["folder"] == "work"
+
+
+def test_session_folder_set_explicit_session_key(server, monkeypatch):
+    """session.folder.set with a DB-validated explicit session_id addresses it."""
+    key = "20260101_000000_hist"
+
+    class _DB:
+        def get_session(self, _k):
+            return {"id": _k}
+
+        def set_session_folder(self, _k, folder):
+            return True
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.folder.set", "params": {"session_id": key, "folder": "work"}}
+    )
+
+    assert resp["result"]["session_id"] == key
+
+
+def test_session_folder_set_clears_with_empty(server, monkeypatch):
+    """session.folder.set with folder:"" clears the folder (None persisted)."""
+    calls = {}
+
+    class _DB:
+        def get_session(self, _k):
+            return {"id": _k}
+
+        def set_session_folder(self, _k, folder):
+            calls["folder"] = folder
+            return True
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.folder.set", "params": {"session_id": "x", "folder": ""}}
+    )
+
+    assert resp["result"]["folder"] is None
+    assert calls["folder"] is None
+
+
+def test_session_folder_set_missing_session_errors(server, monkeypatch):
+    """session.folder.set with an unknown explicit session id returns 4007."""
+
+    class _DB:
+        def get_session(self, _k):
+            return None
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.folder.set", "params": {"session_id": "nope", "folder": "w"}}
+    )
+
+    assert "error" in resp
+    assert resp["error"]["code"] == 4007
+
+
+def test_session_folder_set_db_unavailable(server, monkeypatch):
+    """session.folder.set without a DB returns 5006, not a crash."""
+    server._sessions["live01"] = {
+        "session_key": "k1",
+        "history": [],
+        "history_lock": threading.Lock(),
+        "running": False,
+    }
+    monkeypatch.setattr(server, "_get_db", lambda: None)
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.folder.set", "params": {"session_id": "live01", "folder": "w"}}
+    )
+
+    assert resp["error"]["code"] == 5006
+
+
+def test_session_pin_defaults_to_true(server, monkeypatch):
+    """session.pin pins by default; unpins with pinned=false."""
+    key = "20260409_010101_abc123"
+    calls = []
+
+    class _DB:
+        def get_session(self, _k):
+            return {"id": _k}
+
+        def set_session_pinned(self, _k, pinned):
+            calls.append(pinned)
+            return True
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+    server._sessions["live01"] = {
+        "session_key": key,
+        "history": [],
+        "history_lock": threading.Lock(),
+        "running": False,
+    }
+
+    on = server.handle_request(
+        {"id": "r1", "method": "session.pin", "params": {"session_id": "live01"}}
+    )
+    off = server.handle_request(
+        {"id": "r2", "method": "session.pin", "params": {"session_id": "live01", "pinned": False}}
+    )
+
+    assert on["result"] == {"session_id": key, "pinned": True}
+    assert off["result"]["pinned"] is False
+    assert calls == [True, False]
+
+
+def test_session_pin_unknown_session_errors(server, monkeypatch):
+    """session.pin with an unknown session id returns 4007."""
+
+    class _DB:
+        def get_session(self, _k):
+            return None
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.pin", "params": {"session_id": "nope"}}
+    )
+
+    assert resp["error"]["code"] == 4007
+
+
+def test_session_folders_list(server, monkeypatch):
+    """session.folders.list returns per-folder counts."""
+
+    class _DB:
+        def list_folders(self):
+            return [{"folder": "work", "session_count": 3}, {"folder": "archive", "session_count": 1}]
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request({"id": "r1", "method": "session.folders.list", "params": {}})
+
+    assert resp["result"]["folders"] == [
+        {"folder": "work", "session_count": 3},
+        {"folder": "archive", "session_count": 1},
+    ]
+
+
+def test_session_folders_list_db_unavailable(server, monkeypatch):
+    """session.folders.list without a DB returns 5006."""
+    monkeypatch.setattr(server, "_get_db", lambda: None)
+
+    resp = server.handle_request({"id": "r1", "method": "session.folders.list", "params": {}})
+
+    assert resp["error"]["code"] == 5006
+
+
+def test_session_import_creates_copy(server, monkeypatch):
+    """session.import persists a fresh copy and returns its id."""
+
+    class _DB:
+        def import_session(self, data, new_id=True, folder=None, pinned=False):
+            self.last = (data, folder, pinned)
+            return "import_newid"
+
+    db = _DB()
+    monkeypatch.setattr(server, "_get_db", lambda: db)
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.import", "params": {"data": {"messages": []}, "folder": "in", "pinned": True}}
+    )
+
+    assert resp["result"]["session_id"] == "import_newid"
+    assert db.last == ({"messages": []}, "in", True)
+
+
+def test_session_import_rejects_non_dict(server, monkeypatch):
+    """session.import without a dict payload returns 4024."""
+
+    class _DB:
+        pass
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request({"id": "r1", "method": "session.import", "params": {"data": "nope"}})
+
+    assert resp["error"]["code"] == 4024
+
+
+def test_session_import_no_usable_messages(server, monkeypatch):
+    """session.import that yields nothing returns 4025."""
+
+    class _DB:
+        def import_session(self, data, new_id=True, folder=None, pinned=False):
+            return None
+
+    monkeypatch.setattr(server, "_get_db", lambda: _DB())
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.import", "params": {"data": {"messages": []}}}
+    )
+
+    assert resp["error"]["code"] == 4025
+
+
+def test_session_import_db_unavailable(server, monkeypatch):
+    """session.import without a DB returns 5006."""
+    monkeypatch.setattr(server, "_get_db", lambda: None)
+
+    resp = server.handle_request(
+        {"id": "r1", "method": "session.import", "params": {"data": {"messages": []}}}
+    )
+
+    assert resp["error"]["code"] == 5006

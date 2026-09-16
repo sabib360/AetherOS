@@ -392,6 +392,27 @@ class GatewaySlashCommandsMixin:
             output = output[:3800] + "\n" + t("gateway.kanban.truncated_suffix")
         return output or t("gateway.kanban.no_output")
 
+    async def _handle_mission_command(self, event: MessageEvent) -> str:
+        """Handle /mission — delegate to the shared mission CLI.
+
+        The mission engine runs real AIAgent sub-runs per step (through the
+        real agent execution engine), so mutations that spawn execution are
+        run in a worker thread.  Read-only queries (list/show) stay cheap.
+        """
+        import shlex
+        from aetheros_cli.missions import run_slash
+
+        text = (event.text or "").strip()
+        if text.startswith("/"):
+            text = text.lstrip("/")
+        if text.startswith("mission"):
+            text = text[len("mission"):].lstrip()
+
+        output = await asyncio.to_thread(run_slash, text)
+        if len(output) > 3800:
+            output = output[:3800] + "\n" + t("gateway.kanban.truncated_suffix")
+        return output or t("gateway.kanban.no_output")
+
     async def _handle_status_command(self, event: MessageEvent) -> str:
         """Handle /status command."""
         source = event.source
@@ -3338,7 +3359,7 @@ class GatewaySlashCommandsMixin:
             return (
                 "No skill bundles installed.\n"
                 "Create one on the host with:\n"
-                "  `hermes bundles create <name> --skill <s1> --skill <s2>`\n"
+                "  `aetheros bundles create <name> --skill <s1> --skill <s2>`\n"
                 f"Directory: `{_bundles_dir()}`"
             )
 
@@ -3456,7 +3477,7 @@ class GatewaySlashCommandsMixin:
 
         Gateway uploads ONLY the summary report (system info + log tails),
         NOT full log files, to protect conversation privacy.  Users who need
-        full log uploads should use ``hermes debug share`` from the CLI.
+        full log uploads should use ``aetheros debug share`` from the CLI.
         """
         import asyncio
         from aetheros_cli.debug import (

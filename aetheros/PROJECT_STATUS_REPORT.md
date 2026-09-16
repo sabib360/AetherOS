@@ -17,7 +17,7 @@ The project is **farther along than most production AI agent frameworks**, with 
 ## 1. Project Overview
 
 ### What is this project?
-Aetheros is a **personal AI agent** that runs the same agent core across multiple interfaces: CLI, messaging platforms, TUI, and a desktop app. It uses any LLM provider (OpenAI, OpenRouter, Anthropic, Nous Portal, and 200+ others), persists and searches conversations, creates and improves skills autonomously, delegates to subagents, runs scheduled jobs, and drives a real terminal and browser.
+Aetheros is a **personal AI agent** that runs the same agent core across multiple interfaces: CLI, messaging platforms, TUI, and a desktop app. It uses any LLM provider (OpenAI, OpenRouter, Anthropic, AetherOS, and 200+ others), persists and searches conversations, creates and improves skills autonomously, delegates to subagents, runs scheduled jobs, and drives a real terminal and browser.
 
 ### What problem does it solve?
 - **Personal AI assistants** that learn across sessions and improve over time
@@ -110,7 +110,7 @@ Electron desktop app exists and has a basic chat interface, but may have less fe
 SQLite session store is complete with FTS5 full-text search, session titles, and compression. JSON snapshot path is also available.
 
 ### Authentication: **90%**
-Provider OAuth (Nous Portal), API key management, credential pools, OAuth for platforms (Microsoft Graph, Google, xAI). Setup wizard handles initial configuration.
+Provider OAuth (AetherOS), API key management, credential pools, OAuth for platforms (Microsoft Graph, Google, xAI). Setup wizard handles initial configuration.
 
 ### API: **90%**
 OpenAI-compatible API for LLM calls. Gateway protocol (JSON-RPC). ACP adapter for editor integration. MCP client for server tools.

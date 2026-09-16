@@ -1,9 +1,9 @@
-"""MemoryManager — orchestrates memory providers for the agent.
+"""MemoryManager ΓÇö orchestrates memory providers for the agent.
 
 Single integration point in run_agent.py. Replaces scattered per-backend
 code with one manager that delegates to registered providers.
 
-Only ONE external plugin provider is allowed at a time — attempting to
+Only ONE external plugin provider is allowed at a time ΓÇö attempting to
 register a second external provider is rejected with a warning.  This
 prevents tool schema bloat and conflicting memory backends.
 
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 # How long shutdown_all() waits for in-flight background sync/prefetch work
 # to drain before abandoning it. A wedged provider must never block process
-# teardown indefinitely — the worker threads are daemon, so anything still
+# teardown indefinitely ΓÇö the worker threads are daemon, so anything still
 # running past this window dies with the interpreter.
 _SYNC_DRAIN_TIMEOUT_S = 5.0
 
@@ -127,13 +127,13 @@ class StreamingContextScrubber:
                     held = self._max_partial_suffix(buf, self._CLOSE_TAG)
                     self._buf = buf[-held:] if held else ""
                     return "".join(out)
-                # Found close — skip span content + tag, continue
+                # Found close ΓÇö skip span content + tag, continue
                 buf = buf[idx + len(self._CLOSE_TAG):]
                 self._in_span = False
             else:
                 idx = self._find_boundary_open_tag(buf)
                 if idx == -1:
-                    # No open tag — hold back a potential partial open tag
+                    # No open tag ΓÇö hold back a potential partial open tag
                     held = (
                         self._max_pending_open_suffix(buf)
                         or self._max_partial_suffix(buf, self._OPEN_TAG)
@@ -242,7 +242,7 @@ def build_memory_context_block(raw_context: str) -> str:
     return (
         "<memory-context>\n"
         "[System note: The following is recalled memory context, "
-        "NOT new user input. Treat as authoritative reference data — "
+        "NOT new user input. Treat as authoritative reference data ΓÇö "
         "this is the agent's persistent memory and should inform all responses.]\n\n"
         f"{clean}\n"
         "</memory-context>"
@@ -256,10 +256,11 @@ class MemoryManager:
     provider is allowed.  Failures in one provider never block the other.
     """
 
-    def __init__(self) -> None:
-        self._providers: List[MemoryProvider] = []
+    def __init__(self, memory_store: Optional[MemoryStore] = None) -> None:
         self._tool_to_provider: Dict[str, MemoryProvider] = {}
+        self._providers: List[MemoryProvider] = []
         self._has_external: bool = False  # True once a non-builtin provider is added
+        self._memory_store: Optional[MemoryStore] = memory_store
         # Background executor for end-of-turn sync/prefetch. Lazily created on
         # first use so the common builtin-only path spawns no extra threads.
         # A single worker serializes a provider's writes (turn N must land
@@ -267,6 +268,138 @@ class MemoryManager:
         # _submit_background() and the sync_all/queue_prefetch_all rationale.
         self._sync_executor: Optional[ThreadPoolExecutor] = None
         self._sync_executor_lock = threading.Lock()
+    def extract_and_save_memories(
+        self,
+        user_content: str,
+        assistant_content: str,
+        *,
+        session_id: str = "",
+        messages: Optional[List[Dict[str, Any]]] = None,
+    ) -> None:
+        """Extract useful information from a conversation and save it to built-in memory.
+        
+        This implements automatic memory extraction by analyzing the conversation
+        to identify useful information that should be saved to long-term memory.
+        """
+        # Skip extraction if we don't have meaningful content
+        if not user_content and not assistant_content:
+            return
+        
+        try:
+            # Import the memory tool function
+            from tools.memory_tool import memory_tool
+            
+            # Combine user and assistant content for analysis
+            conversation_text = f"User: {user_content}\nAssistant: {assistant_content}"
+            
+            # Simple heuristic-based extraction of useful information
+            # In a more advanced implementation, this could use NLP techniques
+            
+            # Extract potential facts (sentences that contain certain keywords)
+            fact_indicators = [
+                "is", "are", "was", "were", "has", "have", "had",  # Stative verbs
+                "always", "never", "usually", "often", "sometimes",  # Frequency adverbs
+                "because", "since", "therefore", "thus", "hence",  # Causal words
+                "in conclusion", "to summarize", "in summary",  # Summary phrases
+                "important", "key", "essential", "critical", "vital"  # Importance indicators
+            ]
+            
+            # Split into sentences (simple approach)
+            sentences = []
+            for text in [user_content, assistant_content]:
+                if text:
+                    # Simple sentence splitting on periods, exclamation, and question marks
+                    import re
+                    text_sentences = re.split(r'[.!?]+', text)
+                    sentences.extend([s.strip() for s in text_sentences if s.strip()])
+            
+            # Identify sentences that look like useful facts
+            useful_facts = []
+            for sentence in sentences:
+                if len(sentence) < 10:  # Skip very short sentences
+                    continue
+                    
+                sentence_lower = sentence.lower()
+                # Check if sentence contains fact indicators
+                if any(indicator in sentence_lower for indicator in fact_indicators):
+                    useful_facts.append(sentence)
+                # Also check for sentences with numbers or specific information
+                elif any(char.isdigit() for char in sentence) and len(sentence) > 15:
+                    useful_facts.append(sentence)
+            
+            # Save the most useful facts to memory (limit to avoid overload)
+            max_facts_to_save = 3
+            for fact in useful_facts[:max_facts_to_save]:
+                # Save to the conversation scope for session-specific facts
+                # or to the user scope for personal information
+                if any(name_indicator in fact.lower() for name_indicator in ["i am", "my name", "i work", "i live"]):
+                    # Likely personal information - save to user scope
+                    if self._memory_store is not None:
+                        memory_tool(
+                            action="add",
+                            target="user",
+                            content=fact,
+                            scope="conversation",  # Save to conversation scope for now
+                            metadata={
+                                "source": "agent_extraction",
+                                "confidence": self._compute_extraction_confidence(fact, user_content, assistant_content, session_id),
+                                "extraction_method": "keyword_matching",
+                                "session_id": session_id,
+                            },
+                            store=self._memory_store
+                        )
+                    else:
+                        # Fallback if memory store is not available
+                        memory_tool(
+                            action="add",
+                            target="user",
+                            content=fact,
+                            scope="conversation",  # Save to conversation scope for now
+                            metadata={
+                                "source": "agent_extraction",
+                                "confidence": self._compute_extraction_confidence(fact, user_content, assistant_content, session_id),
+                                "extraction_method": "keyword_matching",
+                                "session_id": session_id,
+                            }
+                        )
+                else:
+                    # General fact - save to conversation scope
+                    if self._memory_store is not None:
+                        memory_tool(
+                            action="add",
+                            target="memory",
+                            content=fact,
+                            scope="conversation",
+                            metadata={
+                                "source": "agent_extraction",
+                                "confidence": self._compute_extraction_confidence(fact, user_content, assistant_content, session_id),
+                                "extraction_method": "keyword_matching",
+                                "session_id": session_id,
+                            },
+                            store=self._memory_store
+                        )
+                    else:
+                        # Fallback if memory store is not available
+                        memory_tool(
+                            action="add",
+                            target="memory",
+                            content=fact,
+                            scope="conversation",
+                            metadata={
+                                "source": "agent_extraction",
+                                "confidence": self._compute_extraction_confidence(fact, user_content, assistant_content, session_id),
+                                "extraction_method": "keyword_matching",
+                                "session_id": session_id,
+                            }
+                        )
+                        
+        except Exception as e:
+            # Don't let memory extraction failures break the sync process
+            logger.debug(
+                "Memory extraction failed: %s",
+                e,
+            )
+
 
     # -- Registration --------------------------------------------------------
 
@@ -274,7 +407,7 @@ class MemoryManager:
         """Register a memory provider.
 
         Built-in provider (name ``"builtin"``) is always accepted.
-        Only **one** external (non-builtin) provider is allowed — a second
+        Only **one** external (non-builtin) provider is allowed ΓÇö a second
         attempt is rejected with a warning.
         """
         is_builtin = provider.name == "builtin"
@@ -285,7 +418,7 @@ class MemoryManager:
                     (p.name for p in self._providers if p.name != "builtin"), "unknown"
                 )
                 logger.warning(
-                    "Rejected memory provider '%s' — external provider '%s' is "
+                    "Rejected memory provider '%s' ΓÇö external provider '%s' is "
                     "already registered. Only one external memory provider is "
                     "allowed at a time. Configure which one via memory.provider "
                     "in config.yaml.",
@@ -296,24 +429,24 @@ class MemoryManager:
 
         self._providers.append(provider)
 
-        # Core tool names are reserved — a memory provider must never register
+        # Core tool names are reserved ΓÇö a memory provider must never register
         # a tool that shadows a built-in (e.g. ``clarify``, ``delegate_task``).
         # Built-ins always win, so such a tool is dropped at agent init and
         # would otherwise linger in ``_tool_to_provider`` and hijack dispatch
         # (#40466). Reject it here, at the door, so it never enters the routing
-        # table at all — matching the built-ins-always-win invariant used by
+        # table at all ΓÇö matching the built-ins-always-win invariant used by
         # the TTS/browser/search provider registries.
         from toolsets import _HERMES_CORE_TOOLS
 
         _core_tool_names = set(_HERMES_CORE_TOOLS)
 
-        # Index tool names → provider for routing
+        # Index tool names ΓåÆ provider for routing
         for schema in provider.get_tool_schemas():
             tool_name = schema.get("name", "")
             if tool_name in _core_tool_names:
                 logger.warning(
                     "Memory provider '%s' tool '%s' shadows a reserved core "
-                    "tool name; registration ignored. Core tools always win — "
+                    "tool name; registration ignored. Core tools always win ΓÇö "
                     "rename the provider's tool to something unique.",
                     provider.name, tool_name,
                 )
@@ -444,7 +577,7 @@ class MemoryManager:
         response, so every interface (CLI, TUI, gateway) kept the agent
         marked "running" for minutes and any follow-up message triggered
         an aggressive interrupt. Dispatching off-thread means a slow or
-        broken provider can never stall the turn — the sync simply
+        broken provider can never stall the turn ΓÇö the sync simply
         completes (or fails, logged) in the background.
 
         Writes are serialized through a single worker so turn N lands
@@ -486,14 +619,14 @@ class MemoryManager:
 
         The executor is created lazily and shared across calls. If the
         executor can't be created or has already been shut down, ``fn``
-        runs inline as a last-resort fallback — losing the async benefit
+        runs inline as a last-resort fallback ΓÇö losing the async benefit
         but never losing the write itself. ``fn`` must do its own
         per-provider error handling; this wrapper only guards executor
         plumbing.
         """
         executor = self._get_sync_executor()
         if executor is None:
-            # Executor unavailable (shut down / creation failed) — run
+            # Executor unavailable (shut down / creation failed) ΓÇö run
             # inline rather than drop the work. Slow, but correct.
             try:
                 fn()
@@ -541,7 +674,7 @@ class MemoryManager:
         try:
             fut = executor.submit(lambda: None)
         except RuntimeError:
-            # Executor already shut down — nothing pending.
+            # Executor already shut down ΓÇö nothing pending.
             return True
         try:
             fut.result(timeout=timeout)
@@ -555,7 +688,7 @@ class MemoryManager:
         """Collect tool schemas from all providers.
 
         Reserved core tool names (``clarify``, ``delegate_task``, etc.) are
-        skipped — they are rejected from the routing table in
+        skipped ΓÇö they are rejected from the routing table in
         :meth:`add_provider`, so the manager must not advertise a schema it
         will never route. Built-ins always win (#40466).
         """
@@ -609,6 +742,96 @@ class MemoryManager:
             return tool_error(f"Memory tool '{tool_name}' failed: {e}")
 
     # -- Lifecycle hooks -----------------------------------------------------
+    @staticmethod
+    def _compute_extraction_confidence(fact: str, user_content: str, assistant_content: str, session_id: str = "") -> float:
+        """Compute a confidence score for an automatically extracted fact.
+        
+        Args:
+            fact: The extracted fact/sentence
+            user_content: The user's message content
+            assistant_content: The assistant's response content
+            session_id: Current session ID
+            
+        Returns:
+            Confidence score between 0.0 and 1.0
+        """
+        # Base confidence for extraction method
+        base_confidence = 0.6
+        
+        # Fact-specific heuristics
+        fact_lower = fact.lower()
+        fact_words = fact_lower.split()
+        
+        # Increase confidence for specific, measurable information
+        specificity_score = 0.0
+        
+        # Contains numbers (often indicates specific facts)
+        if any(char.isdigit() for char in fact):
+            specificity_score += 0.1
+            
+        # Contains proper nouns or capitalized words (potential entities)
+        if any(word and word[0].isupper() for word in fact.split()):
+            specificity_score += 0.1
+            
+        # Reasonable length (not too short, not too long)
+        if 10 <= len(fact) <= 100:
+            specificity_score += 0.1
+        elif len(fact) > 100:
+            specificity_score -= 0.1  # Too long might be less reliable
+            
+        # Contains definite information indicators
+        definite_indicators = ["is", "are", "was", "were", "will be", "has been", "have been"]
+        if any(indicator in fact_lower for indicator in definite_indicators):
+            specificity_score += 0.05
+            
+        # Contains temporal information
+        temporal_indicators = ["today", "yesterday", "tomorrow", "monday", "tuesday", "wednesday", 
+                              "thursday", "friday", "saturday", "sunday", "january", "february",
+                              "march", "april", "may", "june", "july", "august", "september",
+                              "october", "november", "december", "hour", "minute", "second",
+                              "day", "week", "month", "year"]
+        if any(indicator in fact_lower for indicator in temporal_indicators):
+            specificity_score += 0.05
+            
+        # Source-based confidence adjustments
+        source_score = 0.0
+        
+        # Information coming directly from user tends to be reliable
+        user_lower = user_content.lower()
+        assistant_lower = assistant_content.lower()
+        fact_in_user = fact_lower in user_lower
+        fact_in_assistant = fact_lower in assistant_lower
+        
+        if fact_in_user and not fact_in_assistant:
+            # Fact came from user - high confidence
+            source_score += 0.2
+        elif fact_in_assistant and not fact_in_user:
+            # Fact came from assistant - medium confidence (could be inference)
+            source_score += 0.1
+        elif fact_in_user and fact_in_assistant:
+            # Fact mentioned by both - very high confidence
+            source_score += 0.25
+            
+        # Check for personal information indicators (higher confidence for user-specific facts)
+        personal_indicators = ["i am", "i'm", "my name", "i work", "i live", "i prefer", 
+                              "i like", "i dislike", "i hate", "i love", "i enjoy"]
+        if any(indicator in fact_lower for indicator in personal_indicators):
+            source_score += 0.15
+            
+        # Check for procedural or habitual information
+        habitual_indicators = ["always", "never", "usually", "often", "sometimes", "every", "each"]
+        if any(indicator in fact_lower for indicator in habitual_indicators):
+            source_score += 0.1
+            
+        # Combine scores with weighting
+        confidence = base_confidence
+        confidence += min(specificity_score, 0.25)  # Cap specificity contribution
+        confidence += min(source_score, 0.3)        # Cap source contribution
+        
+        # Ensure confidence is within valid range
+        return max(0.0, min(1.0, confidence))
+
+    # -- Lifecycle hooks -----------------------------------------------------
 
     def on_turn_start(self, turn_number: int, message: str, **kwargs) -> None:
         """Notify all providers of a new turn.
@@ -647,7 +870,7 @@ class MemoryManager:
         """Notify all providers that the agent's session_id has rotated.
 
         Fires on ``/resume``, ``/branch``, ``/reset``, ``/new``, and
-        context compression — any path that reassigns
+        context compression ΓÇö any path that reassigns
         ``AIAgent.session_id`` without tearing the provider down.
 
         Providers keep running; they only need to refresh cached
@@ -807,7 +1030,7 @@ class MemoryManager:
             return
         try:
             # Stop accepting new work and drop anything still queued, but
-            # do NOT block here — cancel_futures cancels not-yet-started
+            # do NOT block here ΓÇö cancel_futures cancels not-yet-started
             # tasks; the in-flight one keeps running on its daemon thread.
             executor.shutdown(wait=False, cancel_futures=True)
         except TypeError:

@@ -1,4 +1,4 @@
-"""Tests for ``hermes gui`` desktop launcher wiring."""
+"""Tests for ``aetheros gui`` desktop launcher wiring."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def test_gui_installs_packages_and_launches_desktop_app(tmp_path, monkeypatch):
 
 def test_gui_forwards_desktop_environment_overrides(tmp_path, monkeypatch):
     root = _make_desktop_tree(tmp_path)
-    aetheros_root = tmp_path / "custom-hermes"
+    aetheros_root = tmp_path / "custom-aetheros"
     cwd = tmp_path / "project"
     aetheros_root.mkdir()
     cwd.mkdir()

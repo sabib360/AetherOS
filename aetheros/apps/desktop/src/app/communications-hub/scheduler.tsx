@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
+
 import { $contacts } from '@/store/communications-contacts'
-import { $scheduler, getFilteredScheduledMessages, scheduleMessage, cancelScheduledMessage, pauseScheduledMessage, resumeScheduledMessage, rescheduleMessage, updateScheduledContent, approveScheduledMessage, setSchedulerFilter } from '@/store/communications-scheduler'
+import { $scheduler, approveScheduledMessage, cancelScheduledMessage, getFilteredScheduledMessages, pauseScheduledMessage, rescheduleMessage, resumeScheduledMessage, scheduleMessage, setSchedulerFilter } from '@/store/communications-scheduler'
 import type { ScheduledMessage } from '@/store/communications-scheduler'
 
 export function SchedulerView() {
@@ -21,7 +22,7 @@ export function SchedulerView() {
   const [editContent, setEditContent] = useState('')
 
   const handleSchedule = () => {
-    if (!content.trim() || !date || !time) return
+    if (!content.trim() || !date || !time) {return}
     scheduleMessage({
       provider,
       accountId: '',
@@ -52,6 +53,7 @@ export function SchedulerView() {
   const handleReschedule = (id: string) => {
     const newDate = prompt('New date (YYYY-MM-DD):')
     const newTime = prompt('New time (HH:MM):')
+
     if (newDate && newTime) {
       rescheduleMessage(id, `${newDate}T${newTime}:00`)
     }
@@ -61,11 +63,11 @@ export function SchedulerView() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary) px-4 py-2">
         <div className="flex gap-1">
-          <button onClick={() => setSchedulerFilter('upcoming')} className={`rounded-md px-2.5 py-1 text-xs ${scheduler.viewFilter === 'upcoming' ? 'bg-primary text-white' : 'text-(--ui-text-tertiary) hover:text-foreground'}`}>Upcoming</button>
-          <button onClick={() => setSchedulerFilter('all')} className={`rounded-md px-2.5 py-1 text-xs ${scheduler.viewFilter === 'all' ? 'bg-primary text-white' : 'text-(--ui-text-tertiary) hover:text-foreground'}`}>All</button>
-          <button onClick={() => setSchedulerFilter('history')} className={`rounded-md px-2.5 py-1 text-xs ${scheduler.viewFilter === 'history' ? 'bg-primary text-white' : 'text-(--ui-text-tertiary) hover:text-foreground'}`}>History</button>
+          <button className={`rounded-md px-2.5 py-1 text-xs ${scheduler.viewFilter === 'upcoming' ? 'bg-primary text-white' : 'text-(--ui-text-tertiary) hover:text-foreground'}`} onClick={() => setSchedulerFilter('upcoming')}>Upcoming</button>
+          <button className={`rounded-md px-2.5 py-1 text-xs ${scheduler.viewFilter === 'all' ? 'bg-primary text-white' : 'text-(--ui-text-tertiary) hover:text-foreground'}`} onClick={() => setSchedulerFilter('all')}>All</button>
+          <button className={`rounded-md px-2.5 py-1 text-xs ${scheduler.viewFilter === 'history' ? 'bg-primary text-white' : 'text-(--ui-text-tertiary) hover:text-foreground'}`} onClick={() => setSchedulerFilter('history')}>History</button>
         </div>
-        <button onClick={() => setShowSchedule(!showSchedule)} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-white">
+        <button className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-white" onClick={() => setShowSchedule(!showSchedule)}>
           <span className="codicon codicon-add" />
           Schedule Message
         </button>
@@ -77,7 +79,7 @@ export function SchedulerView() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Provider</label>
-              <select value={provider} onChange={e => setProvider(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none">
+              <select className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setProvider(e.target.value)} value={provider}>
                 <option value="telegram">Telegram</option>
                 <option value="whatsapp">WhatsApp</option>
                 <option value="discord">Discord</option>
@@ -88,15 +90,15 @@ export function SchedulerView() {
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Recipient</label>
-              <input type="text" placeholder="Username or ID" value={recipientId} onChange={e => setRecipientId(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+              <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setRecipientId(e.target.value)} placeholder="Username or ID" type="text" value={recipientId} />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Recipient Name</label>
-              <input type="text" placeholder="Display name" value={recipientName} onChange={e => setRecipientName(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+              <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setRecipientName(e.target.value)} placeholder="Display name" type="text" value={recipientName} />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Recurrence</label>
-              <select value={recurrence} onChange={e => setRecurrence(e.target.value as any)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none">
+              <select className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setRecurrence(e.target.value as any)} value={recurrence}>
                 <option value="none">None</option>
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
@@ -105,30 +107,30 @@ export function SchedulerView() {
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Date</label>
-              <input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+              <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setDate(e.target.value)} type="date" value={date} />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Time</label>
-              <input type="time" value={time} onChange={e => setTime(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+              <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setTime(e.target.value)} type="time" value={time} />
             </div>
           </div>
           <div className="mt-2">
             <textarea
-              placeholder="Message content..."
-              value={content}
-              onChange={e => setContent(e.target.value)}
-              rows={3}
               className="w-full resize-none rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) p-2 text-xs outline-none focus:border-primary"
+              onChange={e => setContent(e.target.value)}
+              placeholder="Message content..."
+              rows={3}
+              value={content}
             />
           </div>
           <div className="mt-2 flex items-center justify-between">
             <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={requireApproval} onChange={e => setRequireApproval(e.target.checked)} className="rounded" />
+              <input checked={requireApproval} className="rounded" onChange={e => setRequireApproval(e.target.checked)} type="checkbox" />
               Require approval before sending
             </label>
             <div className="flex gap-2">
-              <button onClick={() => setShowSchedule(false)} className="rounded-md px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:bg-(--ui-bg-quaternary)">Cancel</button>
-              <button onClick={handleSchedule} className="rounded-md bg-primary px-3 py-1.5 text-xs text-white">Schedule</button>
+              <button className="rounded-md px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:bg-(--ui-bg-quaternary)" onClick={() => setShowSchedule(false)}>Cancel</button>
+              <button className="rounded-md bg-primary px-3 py-1.5 text-xs text-white" onClick={handleSchedule}>Schedule</button>
             </div>
           </div>
         </div>
@@ -144,11 +146,11 @@ export function SchedulerView() {
               <ScheduledMessageRow
                 key={msg.id}
                 message={msg}
+                onApprove={() => approveScheduledMessage(msg.id)}
                 onCancel={() => cancelScheduledMessage(msg.id)}
                 onPause={() => pauseScheduledMessage(msg.id)}
-                onResume={() => resumeScheduledMessage(msg.id)}
                 onReschedule={() => handleReschedule(msg.id)}
-                onApprove={() => approveScheduledMessage(msg.id)}
+                onResume={() => resumeScheduledMessage(msg.id)}
               />
             ))}
           </div>
@@ -191,14 +193,14 @@ function ScheduledMessageRow({ message: msg, onCancel, onPause, onResume, onResc
         {msg.status === 'scheduled' && (
           <>
             {msg.requireApproval && !msg.approved && (
-              <button onClick={onApprove} className="rounded-md bg-green-500 px-2 py-1 text-xs text-white">Approve</button>
+              <button className="rounded-md bg-green-500 px-2 py-1 text-xs text-white" onClick={onApprove}>Approve</button>
             )}
-            <button onClick={onPause} className="rounded-md bg-(--ui-bg-quaternary) px-2 py-1 text-xs">Pause</button>
-            <button onClick={onReschedule} className="rounded-md bg-(--ui-bg-quaternary) px-2 py-1 text-xs">Edit</button>
-            <button onClick={onCancel} className="rounded-md bg-red-500/10 px-2 py-1 text-xs text-red-500">Cancel</button>
+            <button className="rounded-md bg-(--ui-bg-quaternary) px-2 py-1 text-xs" onClick={onPause}>Pause</button>
+            <button className="rounded-md bg-(--ui-bg-quaternary) px-2 py-1 text-xs" onClick={onReschedule}>Edit</button>
+            <button className="rounded-md bg-red-500/10 px-2 py-1 text-xs text-red-500" onClick={onCancel}>Cancel</button>
           </>
         )}
-        {msg.status === 'paused' && <button onClick={onResume} className="rounded-md bg-(--ui-bg-quaternary) px-2 py-1 text-xs">Resume</button>}
+        {msg.status === 'paused' && <button className="rounded-md bg-(--ui-bg-quaternary) px-2 py-1 text-xs" onClick={onResume}>Resume</button>}
       </div>
     </div>
   )

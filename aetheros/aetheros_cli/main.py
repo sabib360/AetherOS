@@ -281,7 +281,14 @@ from aetheros_cli.subcommands.doctor import build_doctor_parser
 from aetheros_cli.subcommands.security import build_security_parser
 from aetheros_cli.subcommands.dump import build_dump_parser
 from aetheros_cli.subcommands.debug import build_debug_parser
+from aetheros_cli.subcommands.kernel import build_kernel_parser, cmd_kernel
 from aetheros_cli.subcommands.backup import build_backup_parser
+from aetheros_cli.subcommands.storage import (
+    build_data_parser,
+    build_recovery_parser,
+    build_storage_parser,
+    build_sync_parser,
+)
 from aetheros_cli.subcommands.import_cmd import build_import_cmd_parser
 from aetheros_cli.subcommands.config import build_config_parser
 from aetheros_cli.subcommands.version import build_version_parser
@@ -292,6 +299,7 @@ from aetheros_cli.subcommands.gui import build_gui_parser
 from aetheros_cli.subcommands.logs import build_logs_parser
 from aetheros_cli.subcommands.prompt_size import build_prompt_size_parser
 from aetheros_cli.subcommands.memory import build_memory_parser
+from aetheros_cli.memory_intelligence_cli import memory_intelligence_command
 from aetheros_cli.subcommands.acp import build_acp_parser
 from aetheros_cli.subcommands.tools import build_tools_parser
 from aetheros_cli.subcommands.insights import build_insights_parser
@@ -303,6 +311,8 @@ from aetheros_cli.subcommands.claw import build_claw_parser
 from aetheros_cli.subcommands.sdk import build_sdk_parser
 from aetheros_cli.subcommands.marketplace import build_marketplace_parser
 from aetheros_cli.subcommands.enterprise import build_enterprise_parser
+from aetheros_cli.subcommands.reliability import build_reliability_parser
+from aetheros_cli.subcommands.memory_intelligence import build_memory_intelligence_parser
 
 
 
@@ -1408,7 +1418,7 @@ def _tui_need_npm_install(root: Path) -> bool:
     if entry.is_file() and not lock.is_file():
         return False
 
-    ink = ws_root / "node_modules" / "@hermes" / "ink" / "package.json"
+    ink = ws_root / "node_modules" / "@aetheros" / "ink" / "package.json"
     if not ink.is_file():
         return True
     if not lock.is_file():
@@ -3164,7 +3174,7 @@ def _aux_config_menu() -> None:
         print("  Side tasks (vision, compression, web extraction, etc.) default")
         print('  to your main chat model.  "auto" means "use my main model" —')
         print("  Aetheros only falls back to a lightweight backend (OpenRouter,")
-        print("  Nous Portal) if the main model is unavailable.  Override a")
+        print("  AetherOS) if the main model is unavailable.  Override a")
         print("  task below if you want it pinned to a specific provider/model.")
         print()
 
@@ -4094,12 +4104,32 @@ def cmd_slack(args):
     print(f"Unknown slack subcommand: {sub}", file=sys.stderr)
     return 1
 
-
 def cmd_kanban(args):
     """Multi-profile collaboration board."""
     from aetheros_cli.kanban import kanban_command
 
     return kanban_command(args)
+
+
+def cmd_media(args):
+    """Multimodal perception, analysis, memory, streaming."""
+    from aetheros_cli.media import main
+
+    return main(args)
+
+
+def cmd_mission(args):
+    """Autonomous mission engine (plan + approve + execute)."""
+    from aetheros_cli.missions import mission_command
+
+    return mission_command(args)
+
+
+def _dispatch_automation(args):
+    """Master 13 scheduled-automation control (`aetheros automation`)."""
+    from aetheros_cli.automation_cmd import dispatch_automation_command
+
+    return dispatch_automation_command(args)
 
 
 def cmd_hooks(args):
@@ -4167,6 +4197,82 @@ def cmd_import(args):
     from aetheros_cli.backup import run_import
 
     run_import(args)
+
+
+def cmd_reliability(args):
+    """Reliability & self-healing layer control."""
+    from aetheros_cli.reliability_cli import reliability_command
+
+    return reliability_command(args)
+
+
+def cmd_storage(args):
+    """Canonical data-layer status (Master 61)."""
+    import json
+
+    from aetheros_data import api
+
+    action = getattr(args, "storage_action", "status")
+    if action == "integrity":
+        print(json.dumps(api.integrity_check(), indent=2, default=str))
+    else:
+        print(json.dumps(api.storage_status(), indent=2, default=str))
+    return 0
+
+
+def cmd_recovery(args):
+    """Crash recovery triage (Master 61)."""
+    import json
+
+    from aetheros_data import api
+
+    print(json.dumps(api.recovery_status(), indent=2, default=str))
+    return 0
+
+
+def cmd_sync(args):
+    """Offline-first sync controls (Master 61)."""
+    import json
+
+    from aetheros_data import api
+    from aetheros_data.engine import get_engine
+    from aetheros_data.sync import SyncEngine
+
+    action = getattr(args, "sync_action", "status")
+    if action == "status":
+        print(json.dumps(api.sync_status(), indent=2, default=str))
+    else:
+        SyncEngine(get_engine()).set_paused(action == "pause")
+        print(json.dumps({"ok": True, "paused": action == "pause"}, indent=2))
+    return 0
+
+
+def cmd_data(args):
+    """Portable export/import, migration, integrity (Master 61)."""
+    import json
+
+    from aetheros_data import api
+
+    action = getattr(args, "data_action", "integrity")
+    if action == "export":
+        if not getattr(args, "dest", None):
+            print("aetheros data export --dest <path>", file=sys.stderr)
+            return 2
+        print(json.dumps(api.data_export(args.dest), indent=2, default=str))
+    elif action == "import":
+        if not getattr(args, "path", None):
+            print("aetheros data import --path <file> --authorize", file=sys.stderr)
+            return 2
+        print(json.dumps(api.data_import(args.path, authorize=bool(getattr(args, "authorize", False))), indent=2, default=str))
+    elif action == "migrate":
+        from aetheros_data.engine import get_engine
+
+        e = get_engine()
+        print(json.dumps({"ok": True, "schema_version": e.integrity_check()["schema_version"],
+                          "note": "migrations apply on engine init; legacy state preserved"}, indent=2))
+    else:
+        print(json.dumps(api.integrity_check(), indent=2, default=str))
+    return 0
 
 
 def _print_version_info(*, check_updates: bool = True) -> None:
@@ -6771,7 +6877,7 @@ def _quarantine_running_aetheros_exe(
 
     We rename live shims to ``hermes.exe.old.<unix-ms>`` first. uv then writes
     fresh shims at the original paths. The ``.old`` files are cleaned up on
-    the next hermes invocation by ``_cleanup_quarantined_exes``.
+    the next aetheros invocation by ``_cleanup_quarantined_exes``.
 
     Rename can still fail when *another* process has opened the .exe without
     ``FILE_SHARE_DELETE`` — typically AV real-time scanners with transient
@@ -6917,7 +7023,7 @@ def _run_quarantined_install(
     Any ``pip install -e .`` (or ``--reinstall``) rewrites the entry-point
     shims, and on Windows the live ``hermes.exe`` is the running process —
     pip can neither delete nor overwrite it, so without quarantine the shim
-    is left missing and ``hermes`` drops off PATH. This wraps
+    is left missing and ``aetheros`` drops off PATH. This wraps
     :func:`_run_install_with_heartbeat` with the same rename-out-of-the-way /
     restore-on-failure dance that the primary install path uses, so EVERY
     install that touches the shims is protected — including the
@@ -6943,7 +7049,7 @@ def _run_quarantined_install(
 def _cleanup_quarantined_exes(scripts_dir: Path | None = None) -> None:
     """Sweep ``aetheros.exe.old.*`` left by prior updates.
 
-    Called early on every hermes invocation. The .old files are unlocked once
+    Called early on every aetheros invocation. The .old files are unlocked once
     their owning process exited, so deletion succeeds the next run. Silent
     no-op when nothing's there or on file-locked / permission errors.
     """
@@ -7616,6 +7722,19 @@ def _resolve_update_branch(args) -> str:
     return (getattr(args, "branch", None) or "main").strip() or "main"
 
 
+def _git_cmd() -> list[str]:
+    """Base git argv for update flows.
+
+    On Windows every git invocation is prefixed with
+    ``-c windows.appendAtomically=false`` (NTFS/antivirus file-I/O
+    workaround, issue #26670). Single definition so the check path, the
+    apply path, and tests cannot drift apart.
+    """
+    if sys.platform == "win32":
+        return ["git", "-c", "windows.appendAtomically=false"]
+    return ["git"]
+
+
 def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
     """Implement ``aetheros update --check``: fetch and report without installing.
 
@@ -7659,9 +7778,7 @@ def _cmd_update_check(branch: str = "main", *, branch_explicit: bool = False):
         print("✗ Not a git repository — cannot check for updates.")
         sys.exit(1)
 
-    git_cmd = ["git"]
-    if sys.platform == "win32":
-        git_cmd = ["git", "-c", "windows.appendAtomically=false"]
+    git_cmd = _git_cmd()
 
     # Fetch only the branch we compare against; prefer upstream as the canonical
     # reference. A bare `git fetch <remote>` pulls every ref, and this repo has
@@ -8069,6 +8186,16 @@ def _cmd_update_pip(args):
     else:
         cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "aetheros"]
 
+    # The first element comes from external resolvers (managed-uv, which()).
+    # Across update boundaries those can return non-strings (arity flips,
+    # unconfigured mocks in tests, corrupt installs). Never join() or exec a
+    # malformed argv — abort with a clear message instead of a deep TypeError
+    # or, worse, executing a garbage command.
+    if not cmd or not all(isinstance(c, str) and c for c in cmd):
+        print("✗ Internal error: malformed update command — refusing to execute.")
+        print("  (expected a list of non-empty strings; resolver returned garbage)")
+        sys.exit(1)
+
     print(f"→ Running: {' '.join(cmd)}")
     run_kwargs = {}
     if export_virtualenv:
@@ -8173,9 +8300,7 @@ def _cmd_update_impl(args, gateway_mode: bool):
         )
 
     # Build git command once — reused for fork detection and the update itself.
-    git_cmd = ["git"]
-    if sys.platform == "win32":
-        git_cmd = ["git", "-c", "windows.appendAtomically=false"]
+    git_cmd = _git_cmd()
 
     # Discard npm lockfile churn before any stash/branch logic. npm rewrites
     # tracked package-lock.json files non-deterministically at install/build
@@ -8307,7 +8432,30 @@ def _cmd_update_impl(args, gateway_mode: bool):
             text=True,
             check=True,
         )
-        commit_count = int(result.stdout.strip())
+        try:
+            commit_count = int(result.stdout.strip())
+        except (TypeError, ValueError):
+            # Unparseable rev-list output must never strand a stash or a
+            # branch switch: restore the prior state, then bail loudly.
+            if auto_stash_ref is not None:
+                _restore_stashed_changes(
+                    git_cmd,
+                    PROJECT_ROOT,
+                    auto_stash_ref,
+                    prompt_user=False,
+                    input_fn=gw_input_fn,
+                )
+            if current_branch not in {branch, "HEAD"}:
+                subprocess.run(
+                    git_cmd + ["checkout", current_branch],
+                    cwd=PROJECT_ROOT,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            print("✗ Could not determine available updates (unexpected git output).")
+            print("  Your working tree was restored. Try again or update manually.")
+            sys.exit(1)
 
         if commit_count == 0:
             _invalidate_update_cache()
@@ -10409,7 +10557,7 @@ def cmd_dashboard(args):
 
 
 def cmd_dashboard_register(args):
-    """Register a self-hosted dashboard OAuth client with Nous Portal."""
+    """Register a self-hosted dashboard OAuth client with the AetherOS portal."""
     from aetheros_cli.dashboard_register import cmd_dashboard_register as _impl
 
     _impl(args)
@@ -10470,10 +10618,11 @@ _BUILTIN_SUBCOMMANDS = frozenset(
         "config", "cron", "curator", "dashboard", "debug", "doctor",
         "dump", "fallback", "gateway", "hooks", "import", "insights",
         "gui", "desktop", "kanban", "login", "logout", "logs", "lsp", "mcp", "memory", "migrate",
-        "model", "pairing", "plugins", "portal", "postinstall", "profile", "proxy",
-        "prompt-size",
+        "model", "models", "pairing", "plugins", "portal", "postinstall", "profile", "proxy",
+        "prompt-size", "providers",
         "send", "sessions", "setup",
         "skills", "slack", "status", "tools", "uninstall", "update",
+        "usage",
         "version", "webhook", "whatsapp", "chat", "secrets", "security",
         # Help-ish invocations — plugin commands not being listed in
         # top-level --help is an acceptable trade-off for skipping an
@@ -10750,7 +10899,7 @@ def _try_termux_fast_cli_launch() -> bool:
 def _try_termux_fast_tui_launch() -> bool:
     """Launch obvious Termux TUI invocations before building every subparser.
 
-    `hermes --tui` is the hot path on phones. The full parser setup imports
+    `aetheros --tui` is the hot path on phones. The full parser setup imports
     command modules for model, fallback, migrate, kanban, bundles, plugins,
     etc. even though the TUI immediately execs Node. On Termux only, parse the
     lightweight top-level/chat parser and hand off to ``cmd_chat`` when the
@@ -10845,10 +10994,68 @@ def cmd_memory(args):
             f"\n  Memory reset complete. New sessions will start with a blank slate."
         )
         print(f"  Files were in: {display_aetheros_home()}/memories/\n")
+    elif sub == "maintain":
+        _cmd_memory_maintain(args)
     else:
         from aetheros_cli.memory_setup import memory_command
 
         memory_command(args)
+
+
+def _cmd_memory_maintain(args) -> None:
+    """Handler for ``aetheros memory maintain`` (built-in memory lifecycle)."""
+    from tools.memory_tool import MemoryStore
+    from tools.memory_lifecycle import maintain, lifecycle_stats
+
+    dry_run = bool(getattr(args, "dry_run", False))
+    store = MemoryStore()
+    store.load_from_disk()
+
+    stats = lifecycle_stats(store)
+    print(f"\n  Memory state before: {stats['total']} entries "
+          f"({stats['by_target'].get('memory', 0)} memory / "
+          f"{stats['by_target'].get('user', 0)} user), "
+          f"{stats['secrets_found']} potential secrets")
+    if stats["archived"]:
+        print(f"    (includes {stats['archived']} archived entries)")
+    if stats["avg_confidence"] > 0:
+        print(f"    average confidence {stats['avg_confidence']:.2f}")
+
+    report = maintain(
+        store,
+        decay=not bool(getattr(args, "no_decay", False)),
+        purge=not bool(getattr(args, "no_purge", False)),
+        repair=not bool(getattr(args, "no_repair", False)),
+        halflife_days=float(getattr(args, "halflife_days", 90.0) or 90.0),
+        dry_run=dry_run,
+    )
+
+    mode = "Dry-run preview" if dry_run else "Done"
+    print(f"\n  {mode}:")
+
+    repair = report.get("repair", {})
+    if repair:
+        print(f"    • repair: {repair.get('rewritten', 0)} rewritten, "
+              f"{repair.get('backed_up', 0)} backed up")
+    secrets = report.get("secrets", {})
+    if secrets:
+        print(f"    • secrets: {secrets.get('found', 0)} found, "
+              f"{secrets.get('redacted', 0)} redacted")
+    recon = report.get("reconsolidate", {})
+    if recon:
+        print(f"    • duplicates: {recon.get('merged', 0)} merged, "
+              f"{recon.get('archived', 0)} archived over budget")
+    decay = report.get("decay", {})
+    if decay:
+        print(f"    • decay: {decay.get('decayed', 0)} decayed, "
+              f"{decay.get('archived', 0)} expired")
+
+    after = lifecycle_stats(store) if not dry_run else stats
+    print(f"\n  Memory state after:  {after['total']} entries "
+          f"({after['by_target'].get('memory', 0)} memory / "
+          f"{after['by_target'].get('user', 0)} user), "
+          f"{after['secrets_found']} potential secrets")
+    print()
 
 
 def cmd_acp(args):
@@ -11014,6 +11221,15 @@ def main():
     build_model_parser(subparsers, cmd_model=cmd_model)
 
     # =========================================================================
+    # providers / models / usage commands (parser built in providers_cmd.py)
+    # =========================================================================
+    from aetheros_cli.providers_cmd import build_models_parser, build_providers_parser, build_usage_parser
+
+    build_providers_parser(subparsers)
+    build_models_parser(subparsers)
+    build_usage_parser(subparsers)
+
+    # =========================================================================
     # fallback command — manage the fallback provider chain
     # =========================================================================
     from aetheros_cli.fallback_cmd import cmd_fallback
@@ -11176,6 +11392,18 @@ def main():
     register_send_subparser(subparsers)
 
     # =========================================================================
+    # research command — evidence-backed deep research (Master 17)
+    # =========================================================================
+    from aetheros_cli.research_cmd import register_research_subparser
+    register_research_subparser(subparsers)
+
+    # =========================================================================
+    # memory-os command — unified memory control surface (Master 18)
+    # =========================================================================
+    from aetheros_cli.memory_os_cmd import register_memory_os_subparser
+    register_memory_os_subparser(subparsers)
+
+    # =========================================================================
     # login command  (parser built in aetheros_cli/subcommands/login.py)
     # =========================================================================
     build_login_parser(subparsers, cmd_login=cmd_login)
@@ -11206,10 +11434,100 @@ def main():
     build_webhook_parser(subparsers, cmd_webhook=cmd_webhook)
 
     # =========================================================================
-    # portal command — Nous Portal status + Tool Gateway routing
+    # portal command — AetherOS status + Tool Gateway routing
     # =========================================================================
     from aetheros_cli.portal_cli import add_parser as _add_portal_parser
     _add_portal_parser(subparsers)
+
+    # =========================================================================
+    # agent-network command — Master 46 Agent Network (discovery, trust, delegation)
+    # (top-level `agent` belongs to the agent ecosystem below)
+    # =========================================================================
+    from aetheros_cli.agent_network_cmd import (
+        build_parser as _build_agent_parser,
+        dispatch_agent_command as _dispatch_agent,
+    )
+
+    _build_agent_parser(subparsers).set_defaults(func=_dispatch_agent)
+
+    # =========================================================================
+    # marketplace command — Agent Marketplace + Economy
+    # =========================================================================
+    from aetheros_cli.marketplace_cmd import (
+        build_parser as _build_marketplace_parser,
+        dispatch_marketplace_command as _dispatch_marketplace,
+    )
+
+    _build_marketplace_parser(subparsers).set_defaults(func=_dispatch_marketplace)
+
+    # =========================================================================
+    # governance command — Master 50 Universal Control Plane
+    # =========================================================================
+    from aetheros_cli.governance_cmd import (
+        build_parser as _build_governance_parser,
+        dispatch_governance_command as _dispatch_governance,
+    )
+
+    _build_governance_parser(subparsers).set_defaults(
+        func=_dispatch_governance)
+
+    # =========================================================================
+    # evolution + eval commands — Master 51 Self-Evolving Intelligence
+    # =========================================================================
+    from aetheros_cli.evolution_cmd import (
+        build_parser as _build_evolution_parser,
+        build_eval_parser as _build_eval_parser,
+        dispatch_evolution_command as _dispatch_evolution,
+        dispatch_eval_command as _dispatch_eval,
+    )
+
+    _build_evolution_parser(subparsers).set_defaults(
+        func=_dispatch_evolution)
+    _build_eval_parser(subparsers).set_defaults(func=_dispatch_eval)
+
+    # =========================================================================
+    # cognitive command — Master 52 Cognitive Architecture 2.0
+    # =========================================================================
+    from aetheros_cli.cognitive_cmd import (
+        build_parser as _build_cognitive_parser,
+        dispatch_cognitive_command as _dispatch_cognitive,
+    )
+
+    _build_cognitive_parser(subparsers).set_defaults(
+        func=_dispatch_cognitive)
+
+    # =========================================================================
+    # science command — Master 53 Scientific Intelligence
+    # =========================================================================
+    from aetheros_cli.science_cmd import (
+        build_parser as _build_science_parser,
+        dispatch_science_command as _dispatch_science,
+    )
+
+    _build_science_parser(subparsers).set_defaults(
+        func=_dispatch_science)
+
+    # =========================================================================
+    # physical command — Master 54 Embodied Intelligence
+    # =========================================================================
+    from aetheros_cli.physical_cmd import (
+        build_parser as _build_physical_parser,
+        dispatch_physical_command as _dispatch_physical,
+    )
+
+    _build_physical_parser(subparsers).set_defaults(
+        func=_dispatch_physical)
+
+    # =========================================================================
+    # trust command — Master 55 Trust Fabric
+    # =========================================================================
+    from aetheros_cli.trust_cmd import (
+        build_parser as _build_trust_parser,
+        dispatch_trust_command as _dispatch_trust,
+    )
+
+    _build_trust_parser(subparsers).set_defaults(
+        func=_dispatch_trust)
 
     # =========================================================================
     # kanban command — multi-profile collaboration board
@@ -11218,6 +11536,41 @@ def main():
 
     kanban_parser = _build_kanban_parser(subparsers)
     kanban_parser.set_defaults(func=cmd_kanban)
+
+    # =========================================================================
+    # media command — multimodal perception, analysis, memory, streaming
+    # =========================================================================
+    from aetheros_cli.media import build_parser as _build_media_parser
+
+    media_parser = _build_media_parser(subparsers)
+    media_parser.set_defaults(func=cmd_media)
+
+    # =========================================================================
+    # mission command — multi-step autonomous mission engine
+    # =========================================================================
+    from aetheros_cli.missions import build_parser as _build_mission_parser
+
+    mission_parser = _build_mission_parser(subparsers)
+    mission_parser.set_defaults(func=cmd_mission)
+
+    # =========================================================================
+    # automation command — Master 13 scheduled-automation control
+    # =========================================================================
+    from aetheros_cli.automation_cmd import build_parser as _build_automation_parser
+
+    automation_parser = _build_automation_parser(subparsers)
+    automation_parser.set_defaults(func=_dispatch_automation)
+
+    # =========================================================================
+    # extension command — Master 44 universal extension platform
+    # =========================================================================
+    from aetheros_cli.extension_cmd import (
+        build_parser as _build_extension_parser,
+        dispatch_extension_command as _dispatch_extension,
+    )
+
+    extension_parser = _build_extension_parser(subparsers)
+    extension_parser.set_defaults(func=_dispatch_extension)
 
     # =========================================================================
     # hooks command — shell-hook inspection and management
@@ -11249,6 +11602,14 @@ def main():
     build_debug_parser(subparsers, cmd_debug=cmd_debug)
 
     # =========================================================================
+    # kernel command — Agent Kernel 1.0 control plane (Master 57 §66)
+    # =========================================================================
+    try:
+        build_kernel_parser(subparsers, cmd_kernel=cmd_kernel)
+    except Exception as _kernel_err:  # pragma: no cover - defensive
+        logging.getLogger(__name__).debug("kernel CLI unavailable: %s", _kernel_err)
+
+    # =========================================================================
     # backup command  (parser built in aetheros_cli/subcommands/backup.py)
     # =========================================================================
     build_backup_parser(subparsers, cmd_backup=cmd_backup)
@@ -11271,6 +11632,36 @@ def main():
     # import command  (parser built in aetheros_cli/subcommands/import_cmd.py)
     # =========================================================================
     build_import_cmd_parser(subparsers, cmd_import=cmd_import)
+
+    # =========================================================================
+    # reliability command  (parser built in aetheros_cli/subcommands/reliability.py)
+    # =========================================================================
+    build_reliability_parser(subparsers, cmd_reliability=cmd_reliability)
+
+    # =========================================================================
+    # storage / recovery / sync / data commands (Master 61 canonical data layer)
+    # =========================================================================
+    build_storage_parser(subparsers, cmd_storage=cmd_storage)
+    build_recovery_parser(subparsers, cmd_recovery=cmd_recovery)
+    build_sync_parser(subparsers, cmd_sync=cmd_sync)
+    build_data_parser(subparsers, cmd_data=cmd_data)
+
+    # =========================================================================
+    # memory-intelligence command  (parser built in aetheros_cli/subcommands/memory_intelligence.py)
+    # =========================================================================
+    build_memory_intelligence_parser(subparsers, cmd_memory_intelligence=memory_intelligence_command)
+
+    # =========================================================================
+    # Control-plane security commands (Master 12 WS-E): permissions, secrets,
+    # audit, sandbox, verify, scan. Guarded so a broken optional dependency
+    # can never take down the whole CLI parser.
+    # =========================================================================
+    try:
+        from aetheros_cli.security_integration import register_security_subcommands as _reg_sec
+
+        _reg_sec(subparsers)
+    except Exception as _sec_err:  # pragma: no cover - defensive
+        logging.getLogger(__name__).debug("security CLI unavailable: %s", _sec_err)
 
     # =========================================================================
     # config command  (parser built in aetheros_cli/subcommands/config.py)
@@ -11453,6 +11844,16 @@ def main():
         computer_use_parser.print_help()
 
     computer_use_parser.set_defaults(func=cmd_computer_use)
+    # =========================================================================
+    # quality command — Master 20 evaluation / release-gate surface
+    # =========================================================================
+    from aetheros_cli.quality import build_quality_parser
+    build_quality_parser(subparsers)
+    # =========================================================================
+    # benchmark command — Master 21 universal agent benchmark lab
+    # =========================================================================
+    from benchmark.cli import build_benchmark_parser
+    build_benchmark_parser(subparsers)
     # =========================================================================
     # mcp command  (parser built in aetheros_cli/subcommands/mcp.py)
     # =========================================================================
@@ -11837,15 +12238,13 @@ def main():
     except Exception:
         pass
 
+# =========================================================================
+    # connect commands - Connect Hub universal service connections
     # =========================================================================
-    # connect commands — Connect Hub universal service connections
-    # =========================================================================
-    from connect import build_connect_parser, init_connect_system
+    # Connect Hub initialization is now lazy; it runs on first use of connect commands.
+    # init_connect_system() is a no-op kept for backward compatibility.
+    from connect import build_connect_parser
     build_connect_parser(subparsers)
-    try:
-        init_connect_system()
-    except Exception:
-        pass
 
     # =========================================================================
     # platform commands — Dashboard, Knowledge, Security, Observability, Desktop

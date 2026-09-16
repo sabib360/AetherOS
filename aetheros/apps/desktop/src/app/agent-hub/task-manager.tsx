@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { $agentHub, removeTask, updateTask, type TaskRun } from '@/store/agent-hub'
+import { $agentHub, updateTask } from '@/store/agent-hub'
 
 const STATUS_CONFIG: Record<string, { color: string; label: string; bg: string }> = {
   running: { color: 'text-blue-600', label: 'Running', bg: 'bg-blue-500/10 border-blue-500/30' },
@@ -20,7 +20,8 @@ export function TaskManager() {
   const [expanded, setExpanded] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
-    if (filter === 'all') return state.tasks
+    if (filter === 'all') {return state.tasks}
+
     return state.tasks.filter(t => t.status === filter)
   }, [state.tasks, filter])
 
@@ -45,7 +46,7 @@ export function TaskManager() {
           { label: 'Completed', count: stats.completed, color: 'text-green-600' },
           { label: 'Failed', count: stats.failed, color: 'text-red-600' }
         ].map(s => (
-          <button key={s.label} type="button" onClick={() => setFilter(s.label.toLowerCase())} className={cn('rounded-lg border p-3 text-center transition-all', filter === s.label.toLowerCase() ? 'border-primary/50 bg-primary/5' : '')}>
+          <button className={cn('rounded-lg border p-3 text-center transition-all', filter === s.label.toLowerCase() ? 'border-primary/50 bg-primary/5' : '')} key={s.label} onClick={() => setFilter(s.label.toLowerCase())} type="button">
             <div className={cn('text-2xl font-bold', s.color)}>{s.count}</div>
             <div className="text-xs text-muted-foreground">{s.label}</div>
           </button>
@@ -59,14 +60,15 @@ export function TaskManager() {
           ) : (
             filtered.map(task => {
               const cfg = STATUS_CONFIG[task.status] || STATUS_CONFIG.queued
+
               return (
-                <div key={task.id} className={cn('rounded-xl border transition-all', cfg.bg)}>
-                  <button type="button" onClick={() => setExpanded(expanded === task.id ? null : task.id)} className="flex w-full items-center gap-4 p-4 text-left">
+                <div className={cn('rounded-xl border transition-all', cfg.bg)} key={task.id}>
+                  <button className="flex w-full items-center gap-4 p-4 text-left" onClick={() => setExpanded(expanded === task.id ? null : task.id)} type="button">
                     <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', task.status === 'running' ? 'bg-blue-500 animate-pulse' : task.status === 'completed' ? 'bg-green-500' : task.status === 'failed' ? 'bg-red-500' : 'bg-gray-400')} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-medium truncate">{task.agentName}</span>
-                        <Badge variant="outline" className={cn('text-[10px] h-5', cfg.color)}>{cfg.label}</Badge>
+                        <Badge className={cn('text-[10px] h-5', cfg.color)} variant="outline">{cfg.label}</Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         Started {new Date(task.startedAt).toLocaleString()}
@@ -78,11 +80,11 @@ export function TaskManager() {
                       <div className="font-mono">${task.costUsd.toFixed(4)}</div>
                     </div>
                     {task.status === 'running' && (
-                      <Button variant="ghost" size="sm" onClick={e => { e.stopPropagation(); updateTask(task.id, { status: 'cancelled' }) }} className="text-destructive">
+                      <Button className="text-destructive" onClick={e => { e.stopPropagation(); updateTask(task.id, { status: 'cancelled' }) }} size="sm" variant="ghost">
                         Cancel
                       </Button>
                     )}
-                    <svg className={cn('h-4 w-4 text-muted-foreground transition-transform', expanded === task.id && 'rotate-180')} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <svg className={cn('h-4 w-4 text-muted-foreground transition-transform', expanded === task.id && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path d="M6 9l6 6 6-6" />
                     </svg>
                   </button>
@@ -99,11 +101,11 @@ export function TaskManager() {
                         {task.logs.length > 0 ? (
                           <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-muted p-3 font-mono text-xs">
                             {task.logs.map((log, i) => (
-                              <div key={i} className={cn(
+                              <div className={cn(
                                 log.level === 'error' ? 'text-destructive' :
                                 log.level === 'warn' ? 'text-yellow-600' :
                                 log.level === 'debug' ? 'text-muted-foreground' : ''
-                              )}>
+                              )} key={i}>
                                 <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}]</span> {log.message}
                               </div>
                             ))}

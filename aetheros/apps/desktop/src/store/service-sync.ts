@@ -110,19 +110,23 @@ const patch = (update: Partial<ServiceSyncState>) =>
   $serviceSync.set({ ...$serviceSync.get(), ...update })
 
 export function setGlobalSyncEnabled(enabled: boolean) { patch({ globalSyncEnabled: enabled }) }
+
 export function setAutoSync(auto: boolean) { patch({ autoSync: auto }) }
+
 export function setSyncInterval(ms: number) { patch({ syncIntervalMs: ms }) }
 
 export function updateSyncJob(id: string, update: Partial<SyncJobConfig>) {
   const jobs = $serviceSync.get().jobs.map(j =>
     j.id === id ? { ...j, ...update } : j
   )
+
   patch({ jobs })
 }
 
 export function toggleSyncJob(id: string) {
   const job = $serviceSync.get().jobs.find(j => j.id === id)
-  if (job) updateSyncJob(id, { enabled: !job.enabled })
+
+  if (job) {updateSyncJob(id, { enabled: !job.enabled })}
 }
 
 export function startSyncRun(jobId: string): SyncJobRun {
@@ -135,6 +139,7 @@ export function startSyncRun(jobId: string): SyncJobRun {
     itemsProcessed: 0,
     errorMessage: null
   }
+
   const state = $serviceSync.get()
   patch({ activeRuns: [...state.activeRuns, run] })
   updateSyncJob(jobId, {
@@ -142,13 +147,16 @@ export function startSyncRun(jobId: string): SyncJobRun {
     lastStatus: 'success',
     errorMessage: null
   })
+
   return run
 }
 
 export function completeSyncRun(runId: string, status: SyncJobRun['status'], itemsProcessed?: number, errorMessage?: string | null) {
   const state = $serviceSync.get()
   const run = state.activeRuns.find(r => r.id === runId)
-  if (!run) return
+
+  if (!run) {return}
+
   const completed: SyncJobRun = {
     ...run,
     completedAt: new Date().toISOString(),
@@ -156,6 +164,7 @@ export function completeSyncRun(runId: string, status: SyncJobRun['status'], ite
     itemsProcessed: itemsProcessed ?? run.itemsProcessed,
     errorMessage: errorMessage ?? null
   }
+
   patch({
     activeRuns: state.activeRuns.filter(r => r.id !== runId),
     history: [completed, ...state.history].slice(0, 100)
@@ -172,6 +181,7 @@ export function triggerSyncNow(jobId: string) {
   setTimeout(() => {
     completeSyncRun(run.id, 'success', Math.floor(Math.random() * 50) + 1)
   }, 1500 + Math.random() * 2000)
+
   return run
 }
 

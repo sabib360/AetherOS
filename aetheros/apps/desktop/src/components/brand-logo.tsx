@@ -1,4 +1,5 @@
 import { BrandMark } from '@/components/brand-mark'
+import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 interface BrandLogoProps {
@@ -20,12 +21,7 @@ export function BrandLogo({ showTagline = false, size = 'md', className }: Brand
     <div className={cn('inline-flex items-center', s.gap, className)}>
       <BrandMark className={s.mark} />
       <div className="flex flex-col">
-        <span
-          className={cn(
-            s.heading,
-            'font-bold tracking-[-0.03em] bg-gradient-to-r from-[#0066FF] via-[#00D4FF] to-[#9933FF] bg-clip-text text-transparent'
-          )}
-        >
+        <span className={cn(s.heading, 'font-bold tracking-[-0.03em]', BRAND.textGradient)}>
           AetherOS
         </span>
         {showTagline && (

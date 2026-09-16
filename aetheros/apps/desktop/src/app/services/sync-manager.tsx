@@ -1,20 +1,19 @@
 import { useStore } from '@nanostores/react'
 
+import { StatusDot } from '@/components/status-dot'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { StatusDot } from '@/components/status-dot'
 import { Switch } from '@/components/ui/switch'
 import { Loader2, RefreshCw } from '@/lib/icons'
-
 import {
   $serviceSync,
-  toggleSyncJob,
-  triggerSyncNow,
-  setGlobalSyncEnabled,
-  setAutoSync,
-  setSyncInterval,
   getRecentHistory,
-  type SyncJobConfig
+  setAutoSync,
+  setGlobalSyncEnabled,
+  setSyncInterval,
+  type SyncJobConfig,
+  toggleSyncJob,
+  triggerSyncNow
 } from '@/store/service-sync'
 import type { ConnectedServiceInfo } from '@/store/services'
 
@@ -64,8 +63,8 @@ export function SyncManager({ syncStatus, services }: SyncManagerProps) {
           Interval
           <select
             className="rounded border border-(--ui-stroke-tertiary) bg-transparent px-2 py-0.5 text-xs"
-            value={sync.syncIntervalMs}
             onChange={e => setSyncInterval(Number(e.target.value))}
+            value={sync.syncIntervalMs}
           >
             <option value={60000}>1 min</option>
             <option value={300000}>5 min</option>
@@ -82,8 +81,9 @@ export function SyncManager({ syncStatus, services }: SyncManagerProps) {
           <div className="space-y-1">
             {sync.activeRuns.map(run => {
               const job = sync.jobs.find(j => j.id === run.jobId)
+
               return (
-                <div key={run.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2">
+                <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2" key={run.id}>
                   <Loader2 className="size-3.5 animate-spin text-primary" />
                   <span className="min-w-0 flex-1 text-sm font-medium">{job?.name ?? run.jobId}</span>
                   <span className="text-xs text-(--ui-text-tertiary)">Started {new Date(run.startedAt).toLocaleTimeString()}</span>
@@ -99,7 +99,7 @@ export function SyncManager({ syncStatus, services }: SyncManagerProps) {
           <h3 className="mb-2 text-sm font-semibold">Enabled Sync Jobs ({enabledJobs.length})</h3>
           <div className="space-y-1">
             {enabledJobs.map(job => (
-              <SyncJobRow key={job.id} job={job} services={services} />
+              <SyncJobRow job={job} key={job.id} services={services} />
             ))}
           </div>
         </section>
@@ -111,7 +111,7 @@ export function SyncManager({ syncStatus, services }: SyncManagerProps) {
         </h3>
         <div className="space-y-1">
           {disabledJobs.map(job => (
-            <SyncJobRow key={job.id} job={job} services={services} />
+            <SyncJobRow job={job} key={job.id} services={services} />
           ))}
         </div>
       </section>
@@ -122,8 +122,9 @@ export function SyncManager({ syncStatus, services }: SyncManagerProps) {
           <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg border border-(--ui-stroke-tertiary) p-2">
             {getRecentHistory(30).map(run => {
               const job = sync.jobs.find(j => j.id === run.jobId)
+
               return (
-                <div key={run.id} className="flex items-center gap-2 px-2 py-1 text-xs">
+                <div className="flex items-center gap-2 px-2 py-1 text-xs" key={run.id}>
                   <StatusDot tone={run.status === 'success' ? 'good' : run.status === 'error' ? 'bad' : 'warn'} />
                   <span className="min-w-0 flex-1 truncate">{job?.name ?? run.jobId}</span>
                   <span className="text-(--ui-text-tertiary)">{run.completedAt ? new Date(run.completedAt).toLocaleTimeString() : '...'}</span>

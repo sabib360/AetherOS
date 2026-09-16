@@ -16,7 +16,7 @@ export function SetupWizardOverlay() {
     dismissFirstRunOnboarding()
   }, [])
 
-  if (!showWizard) return null
+  if (!showWizard) {return null}
 
   return (
     <div className="fixed inset-0 z-[1500] flex flex-col overflow-hidden bg-background">

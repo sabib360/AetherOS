@@ -29,14 +29,17 @@ export default defineConfig({
     chunkSizeWarningLimit: 25000,
     rolldownOptions: {
       output: {
-        codeSplitting: false
+        // Master 24/27: enable route-level splitting (React.lazy sites in
+        // desktop-controller). If packaged file:// loading ever regresses,
+        // revisit with a custom preload handler — do not blanket-disable.
+        codeSplitting: true
       }
     }
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@aetheros/shared': path.resolve(__dirname, '../shared/src'),
+      '@aetheros/shared': path.resolve(__dirname, '../shared/dist/index.js'),
       react: path.resolve(__dirname, '../../node_modules/react'),
       'react-dom': path.resolve(__dirname, '../../node_modules/react-dom'),
       'react/jsx-dev-runtime': path.resolve(__dirname, '../../node_modules/react/jsx-dev-runtime.js'),

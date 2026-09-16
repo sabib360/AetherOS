@@ -59,6 +59,7 @@ export const $browserAutomation = atom<BrowserAutomationState>({
 export function createWorkflow(name: string, description = ''): string {
   const state = $browserAutomation.get()
   const id = `wf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+
   const workflow: BrowserWorkflow = {
     id,
     name,
@@ -70,15 +71,19 @@ export function createWorkflow(name: string, description = ''): string {
     updatedAt: new Date().toISOString(),
     tags: [],
   }
+
   $browserAutomation.set({ ...state, workflows: [...state.workflows, workflow], activeWorkflowId: id })
+
   return id
 }
 
 export function updateWorkflow(id: string, updates: Partial<BrowserWorkflow>) {
   const state = $browserAutomation.get()
+
   const workflows = state.workflows.map(w =>
     w.id === id ? { ...w, ...updates, updatedAt: new Date().toISOString() } : w
   )
+
   $browserAutomation.set({ ...state, workflows })
 }
 
@@ -112,8 +117,10 @@ export function setEditingNode(editing: boolean) {
 export function addNodeToWorkflow(workflowId: string, type: WorkflowNodeType, label = ''): string | null {
   const state = $browserAutomation.get()
   const wf = state.workflows.find(w => w.id === workflowId)
-  if (!wf) return null
+
+  if (!wf) {return null}
   const id = `node_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+
   const node: WorkflowNode = {
     id,
     type,
@@ -122,68 +129,88 @@ export function addNodeToWorkflow(workflowId: string, type: WorkflowNodeType, la
     position: { x: 100 + wf.nodes.length * 30, y: 100 + wf.nodes.length * 80 },
     connections: [],
   }
+
   const workflows = state.workflows.map(w =>
     w.id === workflowId ? { ...w, nodes: [...w.nodes, node], updatedAt: new Date().toISOString() } : w
   )
+
   $browserAutomation.set({ ...state, workflows, selectedNodeId: id })
+
   return id
 }
 
 export function removeNodeFromWorkflow(workflowId: string, nodeId: string) {
   const state = $browserAutomation.get()
+
   const workflows = state.workflows.map(w => {
-    if (w.id !== workflowId) return w
+    if (w.id !== workflowId) {return w}
+
     const nodes = w.nodes.filter(n => n.id !== nodeId).map(n => ({
       ...n,
       connections: n.connections.filter(c => c !== nodeId),
     }))
+
     return { ...w, nodes, updatedAt: new Date().toISOString() }
   })
+
   const selectedNodeId = state.selectedNodeId === nodeId ? '' : state.selectedNodeId
   $browserAutomation.set({ ...state, workflows, selectedNodeId })
 }
 
 export function connectNodes(workflowId: string, fromNodeId: string, toNodeId: string) {
   const state = $browserAutomation.get()
+
   const workflows = state.workflows.map(w => {
-    if (w.id !== workflowId) return w
+    if (w.id !== workflowId) {return w}
+
     const nodes = w.nodes.map(n =>
       n.id === fromNodeId && !n.connections.includes(toNodeId)
         ? { ...n, connections: [...n.connections, toNodeId] }
         : n
     )
+
     return { ...w, nodes, updatedAt: new Date().toISOString() }
   })
+
   $browserAutomation.set({ ...state, workflows })
 }
 
 export function updateNodeConfig(workflowId: string, nodeId: string, config: Record<string, unknown>) {
   const state = $browserAutomation.get()
+
   const workflows = state.workflows.map(w => {
-    if (w.id !== workflowId) return w
+    if (w.id !== workflowId) {return w}
+
     const nodes = w.nodes.map(n =>
       n.id === nodeId ? { ...n, config: { ...n.config, ...config } } : n
     )
+
     return { ...w, nodes, updatedAt: new Date().toISOString() }
   })
+
   $browserAutomation.set({ ...state, workflows })
 }
 
 export function updateNodePosition(workflowId: string, nodeId: string, position: { x: number; y: number }) {
   const state = $browserAutomation.get()
+
   const workflows = state.workflows.map(w => {
-    if (w.id !== workflowId) return w
+    if (w.id !== workflowId) {return w}
     const nodes = w.nodes.map(n => (n.id === nodeId ? { ...n, position } : n))
+
     return { ...w, nodes, updatedAt: new Date().toISOString() }
   })
+
   $browserAutomation.set({ ...state, workflows })
 }
 
 export function setWorkflowSchedule(workflowId: string, schedule: string) {
   const state = $browserAutomation.get()
+
   const workflows = state.workflows.map(w =>
     w.id === workflowId ? { ...w, schedule, updatedAt: new Date().toISOString() } : w
   )
+
   $browserAutomation.set({ ...state, workflows })
 }
 

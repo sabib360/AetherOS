@@ -21,6 +21,8 @@ import threading
 import time
 import uuid
 from datetime import datetime
+from pathlib import Path
+from typing import Optional
 from urllib.parse import urlparse
 
 from rich import box as rich_box
@@ -61,7 +63,7 @@ class CLICommandsMixin:
         mgr = self.agent._checkpoint_mgr
         if not mgr.enabled:
             print("  Checkpoints are not enabled.")
-            print("  Enable with: hermes --checkpoints")
+            print("  Enable with: aetheros --checkpoints")
             print("  Or in config.yaml: checkpoints: { enabled: true }")
             return
 
@@ -485,7 +487,422 @@ class CLICommandsMixin:
         elif _is_termux_environment():
             _cprint(f"  {_DIM}Tip: type your next message, or run aetheros chat -q --image {_termux_example_image_path(image_path.name)} \"What do you see?\"{_RST}")
 
-    def _handle_tools_command(self, cmd: str):
+    # --- Multimodal Media Commands (Phase 92) ---
+
+    def _handle_media_command(self, cmd_original: str):
+        """Handle /media <subcommand> [args...] — multimodal media operations."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /media <subcommand> [args...]{_RST}")
+            _cprint(f"  Subcommands: inspect, analyze, transcribe, ocr, search, info, ingest, convert, export")
+            return
+
+        subcommand = parts[1].lower()
+        args = parts[2:]
+
+        try:
+            from agent.multimodal.api import (
+                media_ingest, media_inspect, media_analyze, media_ocr,
+                media_transcribe, media_search, media_convert, media_export,
+                new_trackers,
+            )
+            from agent.multimodal.media_abstraction import MediaObject, SensitivityLevel
+        except ImportError as e:
+            _cprint(f"  {_DIM}Multimodal module not available: {e}{_RST}")
+            return
+
+        trackers = new_trackers()
+
+        if subcommand == "ingest":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /media ingest <path|url> [sensitivity] [metadata_json]{_RST}")
+                return
+            path = args[0]
+            sens = SensitivityLevel(args[1]) if len(args) > 1 else SensitivityLevel.PRIVATE
+            metadata = {}
+            if len(args) > 2:
+                import json
+                try:
+                    metadata = json.loads(args[2])
+                except json.JSONDecodeError:
+                    _cprint(f"  {_DIM}Invalid metadata JSON{_RST}")
+                    return
+            result = media_ingest(path, sensitivity=sens.value, metadata=metadata)
+            if result.get("success"):
+                _cprint(f"  {_ACCENT}Ingested:{_RST} {result['media']['media_id']} ({result['media']['type']})")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {result.get('error')}{_RST}")
+
+        elif subcommand == "inspect":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /media inspect <path|url> [sensitivity]{_RST}")
+                return
+            path = args[0]
+            sens = SensitivityLevel(args[1]) if len(args) > 1 else SensitivityLevel.PRIVATE
+            media = media_ingest(path, sensitivity=sens.value)
+            if media.get("success"):
+                result = media_inspect(media["media"])
+                if result.get("success"):
+                    m = result
+                    _cprint(f"  {_ACCENT}Media Info:{_RST}")
+                    _cprint(f"    ID: {m.get('media_id')}")
+                    _cprint(f"    Type: {m.get('type')}")
+                    _cprint(f"    MIME: {m.get('mime_type')}")
+                    _cprint(f"    Size: {m.get('size')} bytes")
+                    _cprint(f"    Dimensions: {m.get('dimensions')}")
+                    _cprint(f"    Duration: {m.get('duration')}s")
+                    _cprint(f"    Sensitivity: {m.get('sensitivity')}")
+                    _cprint(f"    Processing Target: {m.get('processing_target')}")
+                    _cprint(f"    Privacy Reason: {m.get('privacy_reason')}")
+                else:
+                    _cprint(f"  {_DIM}Inspect failed: {result.get('error')}{_RST}")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {media.get('error')}{_RST}")
+
+        elif subcommand == "analyze":
+            if len(args) < 2:
+                _cprint(f"  {_DIM}Usage: /media analyze <path|url> <question> [sensitivity]{_RST}")
+                return
+            path = args[0]
+            question = " ".join(args[1:-1]) if len(args) > 2 else args[1]
+            sens = SensitivityLevel(args[-1]) if len(args) > 2 else SensitivityLevel.PRIVATE
+            media = media_ingest(path, sensitivity=sens.value)
+            if media.get("success"):
+                result = media_analyze(media["media"], question, trackers)
+                if result.get("success"):
+                    _cprint(f"  {_ACCENT}Analysis:{_RST}")
+                    _cprint(f"    {result.get('analysis', 'No analysis')}")
+                    _cprint(f"    {_DIM}Confidence: {result.get('confidence', 0):.2f}{_RST}")
+                else:
+                    _cprint(f"  {_DIM}Analyze failed: {result.get('error')}{_RST}")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {media.get('error')}{_RST}")
+
+        elif subcommand == "ocr":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /media ocr <path|url> [language]{_RST}")
+                return
+            path = args[0]
+            lang = args[1] if len(args) > 1 else None
+            media = media_ingest(path)
+            if media.get("success"):
+                result = media_ocr(media["media"], language=lang, trackers=trackers)
+                if result.get("success"):
+                    _cprint(f"  {_ACCENT}OCR Result:{_RST}")
+                    _cprint(f"    Text: {result.get('text', '')[:500]}")
+                    _cprint(f"    {_DIM}Confidence: {result.get('confidence', 0):.2f}{_RST}")
+                    _cprint(f"    Provider: {result.get('provider', 'unknown')}")
+                else:
+                    _cprint(f"  {_DIM}OCR failed: {result.get('error')}{_RST}")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {media.get('error')}{_RST}")
+
+        elif subcommand == "transcribe":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /media transcribe <path|url> [model]{_RST}")
+                return
+            path = args[0]
+            media = media_ingest(path)
+            if media.get("success"):
+                result = media_transcribe(media["media"], trackers=trackers)
+                if result.get("success"):
+                    _cprint(f"  {_ACCENT}Transcript:{_RST}")
+                    _cprint(f"    {result.get('transcript', '')}")
+                    _cprint(f"    {_DIM}Provider: {result.get('provider', 'unknown')}")
+                    _cprint(f"    {_DIM}Confidence: {result.get('confidence', 0):.2f}{_RST}")
+                else:
+                    _cprint(f"  {_DIM}Transcribe failed: {result.get('error')}{_RST}")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {media.get('error')}{_RST}")
+
+        elif subcommand == "search":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /media search <query> [limit] [kinds_json]{_RST}")
+                return
+            query = args[0]
+            limit = int(args[1]) if len(args) > 1 else 10
+            kinds = None
+            if len(args) > 2:
+                import json
+                try:
+                    kinds = json.loads(args[2])
+                except json.JSONDecodeError:
+                    _cprint(f"  {_DIM}Invalid kinds JSON{_RST}")
+                    return
+            result = media_search(query, limit=limit, kinds=kinds)
+            if result.get("success"):
+                _cprint(f"  {_ACCENT}Search Results ({result.get('count', 0)}):{_RST}")
+                for r in result.get("results", [])[:5]:
+                    _cprint(f"    - {r.get('kind')}: {r.get('content', '')[:80]}")
+            else:
+                _cprint(f"  {_DIM}Search failed: {result.get('error')}{_RST}")
+
+        elif subcommand == "info":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /media info <media_id>{_RST}")
+                return
+            media_id = args[0]
+            # This would require a media store lookup - placeholder
+            _cprint(f"  {_DIM}Media info lookup not yet implemented for ID: {media_id}{_RST}")
+
+        elif subcommand == "convert":
+            if len(args) < 2:
+                _cprint(f"  {_DIM}Usage: /media convert <path> <format> [output_path]{_RST}")
+                return
+            path = args[0]
+            fmt = args[1]
+            out = args[2] if len(args) > 2 else None
+            media = media_ingest(path)
+            if media.get("success"):
+                result = media_convert(media["media"], fmt, out)
+                if result.get("success"):
+                    _cprint(f"  {_ACCENT}Converted:{_RST} {result.get('output_path')}")
+                else:
+                    _cprint(f"  {_DIM}Convert failed: {result.get('error')}{_RST}")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {media.get('error')}{_RST}")
+
+        elif subcommand == "export":
+            if len(args) < 2:
+                _cprint(f"  {_DIM}Usage: /media export <path> <format> [output_path]{_RST}")
+                return
+            path = args[0]
+            fmt = args[1]
+            out = args[2] if len(args) > 2 else None
+            media = media_ingest(path)
+            if media.get("success"):
+                result = media_export(media["media"], out or f"{path}.{fmt}", fmt)
+                if result.get("success"):
+                    _cprint(f"  {_ACCENT}Exported:{_RST} {result.get('output_path')}")
+                else:
+                    _cprint(f"  {_DIM}Export failed: {result.get('error')}{_RST}")
+            else:
+                _cprint(f"  {_DIM}Ingest failed: {media.get('error')}{_RST}")
+
+        else:
+            _cprint(f"  {_DIM}Unknown media subcommand: {subcommand}{_RST}")
+            _cprint(f"  Available: inspect, analyze, transcribe, ocr, search, info, ingest, convert, export")
+
+    def _handle_audio_command(self, cmd_original: str):
+        """Handle /audio <subcommand> [args...] — audio operations."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /audio <subcommand> [args...]{_RST}")
+            _cprint(f"  Subcommands: record, play, transcribe, synthesize, devices")
+            return
+
+        subcommand = parts[1].lower()
+        args = parts[2:]
+
+        if subcommand == "record":
+            duration = int(args[0]) if args else 5
+            _cprint(f"  {_DIM}Audio recording for {duration}s... (not yet implemented){_RST}")
+        elif subcommand == "play":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /audio play <path>{_RST}")
+                return
+            _cprint(f"  {_DIM}Playing {args[0]}... (not yet implemented){_RST}")
+        elif subcommand == "transcribe":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /audio transcribe <path> [model]{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media transcribe for transcription{_RST}")
+        elif subcommand == "synthesize":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /audio synthesize <text> [voice] [output]{_RST}")
+                return
+            _cprint(f"  {_DIM}TTS synthesis... (not yet implemented){_RST}")
+        elif subcommand == "devices":
+            _cprint(f"  {_DIM}Audio devices: (not yet implemented){_RST}")
+        else:
+            _cprint(f"  {_DIM}Unknown audio subcommand: {subcommand}{_RST}")
+
+    def _handle_video_command(self, cmd_original: str):
+        """Handle /video <subcommand> [args...] — video operations."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /video <subcommand> [args...]{_RST}")
+            _cprint(f"  Subcommands: capture, analyze, frames, stream")
+            return
+
+        subcommand = parts[1].lower()
+        args = parts[2:]
+
+        if subcommand == "capture":
+            _cprint(f"  {_DIM}Video capture... (not yet implemented){_RST}")
+        elif subcommand == "analyze":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /video analyze <path> <question>{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media analyze for video analysis{_RST}")
+        elif subcommand == "frames":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /video frames <path> [max_frames] [mode]{_RST}")
+                return
+            _cprint(f"  {_DIM}Frame extraction... (not yet implemented){_RST}")
+        elif subcommand == "stream":
+            _cprint(f"  {_DIM}Video streaming... (not yet implemented){_RST}")
+        else:
+            _cprint(f"  {_DIM}Unknown video subcommand: {subcommand}{_RST}")
+
+    def _handle_screen_command(self, cmd_original: str):
+        """Handle /screen <subcommand> [args...] — screen operations."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /screen <subcommand> [args...]{_RST}")
+            _cprint(f"  Subcommands: capture, understand, record, monitor")
+            return
+
+        subcommand = parts[1].lower()
+        args = parts[2:]
+
+        if subcommand == "capture":
+            mode = args[0] if args else "full_screen"
+            _cprint(f"  {_DIM}Screen capture ({mode})... (not yet implemented){_RST}")
+        elif subcommand == "understand":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /screen understand <path> [question]{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media analyze for screen understanding{_RST}")
+        elif subcommand == "record":
+            _cprint(f"  {_DIM}Screen recording... (not yet implemented){_RST}")
+        elif subcommand == "monitor":
+            _cprint(f"  {_DIM}Screen monitoring... (not yet implemented){_RST}")
+        else:
+            _cprint(f"  {_DIM}Unknown screen subcommand: {subcommand}{_RST}")
+
+    def _handle_camera_command(self, cmd_original: str):
+        """Handle /camera <subcommand> [args...] — camera operations."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /camera <subcommand> [args...]{_RST}")
+            _cprint(f"  Subcommands: capture, understand, stream")
+            return
+
+        subcommand = parts[1].lower()
+        args = parts[2:]
+
+        if subcommand == "capture":
+            mode = args[0] if args else "still"
+            _cprint(f"  {_DIM}Camera capture ({mode})... (not yet implemented){_RST}")
+        elif subcommand == "understand":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /camera understand <path> [question]{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media analyze for camera understanding{_RST}")
+        elif subcommand == "stream":
+            _cprint(f"  {_DIM}Camera streaming... (not yet implemented){_RST}")
+        else:
+            _cprint(f"  {_DIM}Unknown camera subcommand: {subcommand}{_RST}")
+
+    def _handle_document_command(self, cmd_original: str):
+        """Handle /document <subcommand> [args...] — document operations."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /document <subcommand> [args...]{_RST}")
+            _cprint(f"  Subcommands: extract, ocr, analyze")
+            return
+
+        subcommand = parts[1].lower()
+        args = parts[2:]
+
+        if subcommand == "extract":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /document extract <path>{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media analyze for document extraction{_RST}")
+        elif subcommand == "ocr":
+            if not args:
+                _cprint(f"  {_DIM}Usage: /document ocr <path> [language]{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media ocr for document OCR{_RST}")
+        elif subcommand == "analyze":
+            if len(args) < 2:
+                _cprint(f"  {_DIM}Usage: /document analyze <path> <question>{_RST}")
+                return
+            _cprint(f"  {_DIM}Use /media analyze for document analysis{_RST}")
+        else:
+            _cprint(f"  {_DIM}Unknown document subcommand: {subcommand}{_RST}")
+
+    def _handle_ocr_command(self, cmd_original: str):
+        """Handle /ocr <path> [language] — extract text from image/document."""
+        from cli import _ACCENT, _DIM, _RST, _cprint, _resolve_attachment_path
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /ocr <path> [language]{_RST}")
+            return
+
+        path = parts[1]
+        lang = parts[2] if len(parts) > 2 else None
+
+        _cprint(f"  {_DIM}Use /media ocr for OCR{_RST}")
+
+    def _handle_describe_command(self, cmd_original: str):
+        """Handle /describe <path> [question] — describe image/screen/document."""
+        from cli import _ACCENT, _DIM, _RST, _cprint
+        import shlex
+
+        try:
+            parts = shlex.split(cmd_original)
+        except ValueError:
+            parts = cmd_original.split()
+
+        if len(parts) < 2:
+            _cprint(f"  {_DIM}Usage: /describe <path> [question]{_RST}")
+            return
+
+        path = parts[1]
+        question = " ".join(parts[2:]) if len(parts) > 2 else "Describe this in detail."
+
+        _cprint(f"  {_DIM}Use /media analyze for description{_RST}")
         """Handle /tools [list|disable|enable] slash commands.
 
         /tools (no args) shows the tool list.
@@ -759,7 +1176,7 @@ class CLICommandsMixin:
                 # #34584.
                 self._pending_resume_sessions = self._list_recent_sessions(limit=10)
                 return
-            _cprint("  Tip:   Use /history or `hermes sessions list` to find sessions.")
+            _cprint("  Tip:   Use /history or `aetheros sessions list` to find sessions.")
             return
 
         # Any explicit /resume <target> supersedes a previously-armed bare
@@ -789,7 +1206,7 @@ class CLICommandsMixin:
         session_meta = self._session_db.get_session(target_id)
         if not session_meta:
             _cprint(f"  Session not found: {target}")
-            _cprint("  Use /history or `hermes sessions list` to see available sessions.")
+            _cprint("  Use /history or `aetheros sessions list` to see available sessions.")
             return
 
         # If the target is the empty head of a compression chain, redirect to
@@ -1047,6 +1464,203 @@ class CLICommandsMixin:
         )
         _cprint(f"  Original session: {parent_session_id}")
         _cprint(f"  Branch session:   {new_session_id}")
+
+    def _handle_folder_command(self, cmd_original: str) -> None:
+        """Handle /folder [list|<session> <folder>|clear] — organize sessions into folders.
+
+        - ``/folder list`` — show all folders with per-folder session counts.
+        - ``/folder <folder>`` — assign the current session to a folder.
+        - ``/folder <session> <folder>`` — assign another session.
+        - ``/folder clear [<session>]`` — remove the folder from a session.
+        """
+        from cli import _cprint
+        if not self._session_db:
+            from aetheros_state import format_session_db_unavailable
+            _cprint(f"  {format_session_db_unavailable()}")
+            return
+
+        parts = cmd_original.split()
+        sub = parts[1].lower() if len(parts) > 1 else ""
+
+        # /folder list → show all folders.
+        if sub in {"list", "ls"} or (sub in {"", "show"}):
+            folders = self._session_db.list_folders()
+            if not folders:
+                _cprint("  No folders yet. Use /folder <name> to organize the current session.")
+                return
+            _cprint(f"  Folders ({len(folders)}):")
+            for f in folders:
+                _cprint(f"    {f['folder']}  ({f['session_count']} session{'s' if f['session_count'] != 1 else ''})")
+            _cprint("  Use /folder <session> <folder> to assign, /folder <folder> for the current session.")
+            return
+
+        # /folder clear [<session>]
+        if sub in {"clear", "remove", "rm", "none", "-"}:
+            target = parts[2] if len(parts) > 2 else self.session_id
+            if self._session_db.set_session_folder(target, None):
+                _cprint(f"  Folder removed from session {target}.")
+            else:
+                _cprint(f"  Session not found: {target}")
+            return
+
+        # /folder <session> <folder> — two args: target session + folder name.
+        if len(parts) >= 3:
+            target, folder = parts[1], parts[2]
+            if not self._session_db.get_session(target):
+                _cprint(f"  Session not found: {target}")
+                return
+            try:
+                if self._session_db.set_session_folder(target, folder):
+                    _cprint(f"  Session {target} moved to folder \"{folder}\".")
+                else:
+                    _cprint(f"  Session not found: {target}")
+            except ValueError as e:
+                _cprint(f"  {e}")
+            return
+
+        # /folder <folder> — single arg assigns the current session.
+        folder = parts[1]
+        try:
+            if self._session_db.set_session_folder(self.session_id, folder):
+                _cprint(f"  Current session moved to folder \"{folder}\".")
+            else:
+                _cprint(f"  Session not found: {self.session_id}")
+        except ValueError as e:
+            _cprint(f"  {e}")
+
+    def _handle_pin_command(self, cmd_original: str) -> None:
+        """Handle /pin [on|off|<session> [on|off]] — pin/unpin a session.
+
+        Pinned sessions float to the top of /resume and session listings.
+        Defaults to the current session; ``on``/``off`` (or ``true``/``false``)
+        controls the state, defaulting to on when omitted.
+        """
+        from cli import _cprint
+        if not self._session_db:
+            from aetheros_state import format_session_db_unavailable
+            _cprint(f"  {format_session_db_unavailable()}")
+            return
+
+        parts = cmd_original.split()
+        tokens = parts[1:] if len(parts) > 1 else []
+
+        def _parse_state(token: str) -> Optional[bool]:
+            t = token.lower()
+            if t in {"on", "true", "1", "yes", "pin"}:
+                return True
+            if t in {"off", "false", "0", "no", "unpin"}:
+                return False
+            return None
+
+        # /pin → show current state of the active session.
+        if not tokens:
+            state = self._session_db.is_session_pinned(self.session_id)
+            _cprint(f"  Session {self.session_id} is {'pinned' if state else 'not pinned'}.")
+            _cprint("  Use /pin on|off to change it, or /pin <session> [on|off] for another session.")
+            return
+
+        target = self.session_id
+        state = _parse_state(tokens[0])
+        if state is None:
+            # First token is a session id/title, not a state word.
+            target = tokens[0]
+            state = _parse_state(tokens[1]) if len(tokens) > 1 else True
+            if state is None:
+                _cprint(f"  Unknown pin state: {tokens[1]}. Use on or off.")
+                return
+            session_meta = self._session_db.get_session(target)
+            if not session_meta:
+                session_meta = self._session_db.get_session_by_title(target)
+            if not session_meta:
+                _cprint(f"  Session not found: {target}")
+                return
+            target = session_meta["id"]
+
+        if self._session_db.set_session_pinned(target, state):
+            _cprint(f"  Session {target} {'pinned' if state else 'unpinned'}.")
+        else:
+            _cprint(f"  Session not found: {target}")
+
+    def _handle_import_command(self, cmd_original: str) -> None:
+        """Handle /import <file> [--folder name] — import a session from an exported JSON file.
+
+        Accepts a single-session export (from ``/export`` or the web dashboard)
+        or a JSONL list of exports. Sessions are imported as copies with fresh
+        ids, so existing sessions are never overwritten. ``--folder`` assigns
+        the imported session to a folder.
+        """
+        from cli import _cprint
+        if not self._session_db:
+            from aetheros_state import format_session_db_unavailable
+            _cprint(f"  {format_session_db_unavailable()}")
+            return
+
+        parts = cmd_original.split()
+        tokens = parts[1:] if len(parts) > 1 else []
+        folder = None
+        file_args = []
+        i = 0
+        while i < len(tokens):
+            if tokens[i] == "--folder" and i + 1 < len(tokens):
+                folder = tokens[i + 1]
+                i += 2
+            else:
+                file_args.append(tokens[i])
+                i += 1
+
+        if not file_args:
+            _cprint("  Usage: /import <file.json|file.jsonl> [--folder <name>]")
+            return
+
+        path = Path(file_args[0])
+        if not path.is_file():
+            _cprint(f"  File not found: {file_args[0]}")
+            return
+
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except OSError as e:
+            _cprint(f"  Could not read {path}: {e}")
+            return
+
+        import json as _json
+        try:
+            if file_args[0].lower().endswith(".jsonl"):
+                data = [_json.loads(line) for line in raw.splitlines() if line.strip()]
+            else:
+                parsed = _json.loads(raw)
+                data = parsed if isinstance(parsed, list) else [parsed]
+        except _json.JSONDecodeError as e:
+            _cprint(f"  Invalid JSON in {path}: {e}")
+            return
+
+        imported_ids = []
+        for entry in data:
+            try:
+                new_id = self._session_db.import_session(
+                    entry,
+                    new_id=True,
+                    folder=folder,
+                )
+            except ValueError as e:
+                _cprint(f"  Import failed for one entry: {e}")
+                continue
+            if new_id:
+                imported_ids.append(new_id)
+
+        if not imported_ids:
+            _cprint("  Nothing imported — no usable sessions found in the file.")
+            return
+
+        if len(imported_ids) == 1:
+            _cprint(f"  Imported session {imported_ids[0]}.")
+            if folder:
+                _cprint(f"  Folder: {folder}")
+            _cprint("  Use /resume " + imported_ids[0] + " to open it.")
+        else:
+            _cprint(f"  Imported {len(imported_ids)} sessions:")
+            for sid in imported_ids:
+                _cprint(f"    {sid}")
 
     def _handle_gquota_command(self, cmd_original: str) -> None:
         """Show Google Gemini Code Assist quota usage for the current OAuth account."""
@@ -1480,6 +2094,26 @@ class CLICommandsMixin:
         if output:
             print(output)
 
+    def _handle_mission_command(self, cmd: str):
+        """Handle the /mission command — delegate to the shared mission CLI.
+
+        Mirrors ``_handle_kanban_command``: strips the leading slash and
+        hands the remainder to ``missions.run_slash``.
+        """
+        from aetheros_cli.missions import run_slash
+
+        rest = cmd.strip()
+        if rest.startswith("/"):
+            rest = rest.lstrip("/")
+        if rest.startswith("mission"):
+            rest = rest[len("mission"):].lstrip()
+        try:
+            output = run_slash(rest)
+        except Exception as exc:  # pragma: no cover - defensive
+            output = f"(._.) mission error: {exc}"
+        if output:
+            print(output)
+
     def _handle_skills_command(self, cmd: str):
         """Handle /skills slash command — delegates to aetheros_cli.skills_hub."""
         from cli import ChatConsole
@@ -1681,7 +2315,7 @@ class CLICommandsMixin:
     def _handle_bundles_command(self, cmd: str) -> None:
         """In-session ``/bundles`` — show installed skill bundles.
 
-        Mirrors ``hermes bundles list`` but renders inside the running
+        Mirrors ``aetheros bundles list`` but renders inside the running
         CLI so users can discover what's available without dropping out
         of their session. Bundles are loaded via ``/<bundle-name>``.
         """
@@ -1696,7 +2330,7 @@ class CLICommandsMixin:
         if not bundles:
             _cprint("  No skill bundles installed.")
             _cprint(
-                f"  {_DIM}Create one with: hermes bundles create "
+                f"  {_DIM}Create one with: aetheros bundles create "
                 f"<name> --skill <s1> --skill <s2>{_RST}"
             )
             _cprint(f"  {_DIM}Directory: {_bundles_dir()}{_RST}")
@@ -2394,6 +3028,7 @@ class CLICommandsMixin:
             _cprint("Usage: /voice [on|off|tts|status]")
 
     def _handle_connect_command(self, raw: str) -> None:
+        from cli import _cprint
         from connect.cli import handle_connect_command as hcc, build_connect_parser
         import shlex, argparse
         parts = shlex.split(raw)[1:]
@@ -2448,12 +3083,19 @@ class CLICommandsMixin:
         parser = argparse.ArgumentParser(prog="security")
         parser.add_argument("command", nargs="?", default="status",
                             choices=["status", "users", "roles", "sessions",
-                                     "audit", "keys", "mfa", "providers"])
+                                     "audit", "keys", "mfa", "providers",
+                                     "scorecard", "kill-switch", "shutdown",
+                                     "classify", "flow", "guard"])
         parser.add_argument("--user", default="")
         parser.add_argument("--role", default="")
         parser.add_argument("--action", default="")
         parser.add_argument("--limit", type=int, default=50)
         parser.add_argument("--db", default="")
+        parser.add_argument("--name", default="")
+        parser.add_argument("--state", choices=["on", "off"], default=None)
+        parser.add_argument("--source", default="")
+        parser.add_argument("--destination", default="")
+        parser.add_argument("--classification", default="")
         args = parser.parse_args(parts or ["status"])
         plt_handle_security(args)
 
@@ -2464,11 +3106,16 @@ class CLICommandsMixin:
         parser = argparse.ArgumentParser(prog="observability")
         parser.add_argument("command", nargs="?", default="status",
                             choices=["status", "metrics", "traces", "logs",
-                                     "telemetry", "analytics", "export"])
-        parser.add_argument("--format", choices=["json", "prometheus"], default="json")
+                                     "telemetry", "analytics", "export",
+                                     "health", "diagnostics", "incidents",
+                                     "recovery", "costs", "evaluation"])
+        parser.add_argument("--format",
+                            choices=["json", "prometheus", "csv", "text"],
+                            default="json")
         parser.add_argument("--trace", default="")
         parser.add_argument("--limit", type=int, default=50)
         parser.add_argument("--db", default="")
+        parser.add_argument("--out", default="")
         args = parser.parse_args(parts or ["status"])
         plt_handle_observability(args)
 

@@ -1,5 +1,6 @@
-import { type ReactNode, useRef, memo, type CSSProperties } from 'react'
 import { motion } from 'motion/react'
+import { type CSSProperties, memo, type ReactNode, useRef } from 'react'
+
 import { cn } from '@/lib/utils'
 
 interface GlassEffectProps {
@@ -27,7 +28,6 @@ export const GlassCard = memo(function GlassCard({
 
   return (
     <motion.div
-      ref={ref}
       className={cn(
         'relative overflow-hidden rounded-xl',
         'bg-white/[0.03]',
@@ -37,6 +37,7 @@ export const GlassCard = memo(function GlassCard({
         'transition-all duration-300',
         className,
       )}
+      ref={ref}
       style={{
         ...style,
         ...(glowColor ? {

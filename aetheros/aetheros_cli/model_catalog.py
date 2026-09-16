@@ -340,13 +340,14 @@ def get_curated_openrouter_models() -> list[tuple[str, str]] | None:
     return out or None
 
 
-def get_curated_nous_models() -> list[str] | None:
-    """Return Nous Portal's curated model-id list from the manifest.
+def get_curated_aetheros_models() -> list[str] | None:
+    """Return AetherOS's curated model-id list from the manifest.
 
     Returns ``None`` when the manifest is unavailable, so callers can fall
-    back to their hardcoded list.
+    back to their hardcoded list. Prefers the canonical ``aetheros`` key and
+    falls back to the legacy ``nous`` manifest key.
     """
-    block = _get_provider_block("nous")
+    block = _get_provider_block("aetheros") or _get_provider_block("nous")
     if not block:
         return None
     out: list[str] = []
@@ -392,7 +393,11 @@ def seed_cache_from_checkout(project_root: "Path | str") -> bool:
 
 
 def reset_cache() -> None:
-    """Clear the in-process cache. Used by tests and ``hermes model --refresh``."""
+    """Clear the in-process cache. Used by tests and ``aetheros model --refresh``."""
     global _catalog_cache, _catalog_cache_source_mtime
     _catalog_cache = None
     _catalog_cache_source_mtime = 0.0
+
+
+# Backward-compat alias for the AetherOS rebrand.
+get_curated_nous_models = get_curated_aetheros_models

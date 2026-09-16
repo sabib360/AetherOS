@@ -1,9 +1,9 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useState } from 'react'
 
-import { captureScreen, getScreenSources, stopScreenCapture, type CaptureResult, type CaptureSource } from '@/lib/screen-capture'
-import { $multimodal } from '@/store/multimodal'
+import { type CaptureResult, captureScreen, type CaptureSource, getScreenSources, stopScreenCapture } from '@/lib/screen-capture'
 import { cn } from '@/lib/utils'
+import { $multimodal } from '@/store/multimodal'
 
 import { Button } from './button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './dialog'
@@ -29,8 +29,10 @@ export function ScreenCapture({ open, onOpenChange, onCapture }: ScreenCapturePr
 
   const handleCapture = useCallback(async () => {
     setLoading(true)
+
     try {
       const result = await captureScreen(selectedSource || undefined)
+
       if (result) {
         setPreview(result.dataUrl)
         onCapture(result)
@@ -66,7 +68,7 @@ export function ScreenCapture({ open, onOpenChange, onCapture }: ScreenCapturePr
 
           {sources.length === 0 && !state.screenCapture.lastCapture && (
             <div className="flex flex-col items-center gap-2 py-8 text-(--ui-text-tertiary)">
-              <svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor" opacity={0.4}>
+              <svg fill="currentColor" height="32" opacity={0.4} viewBox="0 0 16 16" width="32">
                 <path d="M0 2.5A1.5 1.5 0 011.5 1h13A1.5 1.5 0 0116 2.5v8a1.5 1.5 0 01-1.5 1.5H10l-.5 2H12v1H4v-1h2.5l-.5-2H1.5A1.5 1.5 0 010 10.5v-8z" />
               </svg>
               <span className="text-sm">Screen capture requires screen sharing permission</span>
@@ -80,13 +82,13 @@ export function ScreenCapture({ open, onOpenChange, onCapture }: ScreenCapturePr
             <div className="grid grid-cols-2 gap-2">
               {sources.map(source => (
                 <button
-                  key={source.id}
                   className={cn(
                     'flex flex-col items-center gap-1 rounded-lg border p-2 transition-colors',
                     selectedSource?.id === source.id
                       ? 'border-(--ui-accent, #6366f1) bg-(--ui-accent-background, rgba(99,102,241,0.1))'
                       : 'border-(--ui-stroke-tertiary) hover:border-(--ui-stroke-secondary)'
                   )}
+                  key={source.id}
                   onClick={() => setSelectedSource(source)}
                   type="button"
                 >
@@ -98,7 +100,7 @@ export function ScreenCapture({ open, onOpenChange, onCapture }: ScreenCapturePr
                     />
                   ) : (
                     <div className="flex h-20 w-full items-center justify-center rounded bg-(--ui-background-secondary)">
-                      <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" opacity={0.4}>
+                      <svg fill="currentColor" height="24" opacity={0.4} viewBox="0 0 16 16" width="24">
                         <path d="M0 2.5A1.5 1.5 0 011.5 1h13A1.5 1.5 0 0116 2.5v8a1.5 1.5 0 01-1.5 1.5H10l-.5 2H12v1H4v-1h2.5l-.5-2H1.5A1.5 1.5 0 010 10.5v-8z" />
                       </svg>
                     </div>

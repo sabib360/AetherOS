@@ -42,7 +42,7 @@ function safeDisplayBounds() {
 }
 
 function getValidatedBounds(saved, defaults = { width: 1280, height: 800 }) {
-  if (!saved || !saved.x !== undefined || !saved.y !== undefined) {
+  if (!saved || saved.x === undefined || saved.y === undefined) {
     const bounds = safeDisplayBounds()
     return {
       x: Math.round((bounds.width - defaults.width) / 2 + bounds.x),

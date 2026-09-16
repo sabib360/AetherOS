@@ -108,7 +108,7 @@ def _start_desktop_cron_ticker(stop_event: "threading.Event", interval: int = 60
     """Tick the cron scheduler from inside the desktop dashboard backend.
 
     The scheduler tick loop normally lives in ``aetheros gateway run`` — but the
-    desktop app spawns a ``hermes dashboard`` backend, not a gateway, so a cron
+    desktop app spawns a ``aetheros dashboard`` backend, not a gateway, so a cron
     a user creates in the app would never fire. We run a minimal ticker here
     (no live adapters; delivery falls back to the per-platform send path).
 
@@ -1707,7 +1707,7 @@ async def get_system_stats():
 
     OS / Python / host identity from stdlib; CPU / memory / disk / uptime from
     psutil when available, with graceful degradation when it isn't.  Read-only
-    and non-sensitive (no env values, no paths beyond the hermes home root).
+    and non-sensitive (no env values, no paths beyond the aetheros home root).
     """
     import platform as _platform
 
@@ -1980,7 +1980,7 @@ def _record_completed_action(name: str, message: str, exit_code: int = 1) -> Non
 
 
 def _spawn_aetheros_action(subcommand: List[str], name: str) -> subprocess.Popen:
-    """Spawn ``hermes <subcommand>`` detached and record the Popen handle.
+    """Spawn ``aetheros <subcommand>`` detached and record the Popen handle.
 
     Uses the running interpreter's ``aetheros_cli.main`` module so the action
     inherits the same venv/PYTHONPATH the web server is using.
@@ -2107,7 +2107,7 @@ async def update_hermes():
     try:
         proc = _spawn_aetheros_action(["update"], "aetheros-update")
     except Exception as exc:
-        _log.exception("Failed to spawn hermes update")
+        _log.exception("Failed to spawn aetheros update")
         raise HTTPException(status_code=500, detail=f"Failed to start update: {exc}")
     return {
         "ok": True,
@@ -3188,6 +3188,35 @@ def _apply_model_assignment_sync(
             cfg.get("model", {}), provider, model, base_url, api_key
         )
         cfg["model"] = model_cfg
+
+        # When switching the main provider to AetherOS, mirror the CLI's
+        # post-model-selection behaviour (aetheros_cli/main.py
+        # prompt_enable_tool_gateway / tools_config apply_aetheros_managed_defaults):
+        # auto-route any *unconfigured* tools through the AetherOS Tool Gateway.
+        # This is purely additive — apply_aetheros_managed_defaults skips every
+        # tool where the user already has a direct key (FIRECRAWL_API_KEY,
+        # FAL_KEY, etc.) or an explicit backend/provider in config, so it
+        # never overwrites a user's own setup. GUI users thus land on the
+        # gateway the same way CLI users do, without a separate prompt.
+        gateway_tools: list[str] = []
+        if provider.strip().lower() == "aetheros":
+            try:
+                from aetheros_cli.aetheros_subscription import apply_aetheros_managed_defaults
+                from aetheros_cli.tools_config import _get_platform_tools
+
+                enabled = _get_platform_tools(
+                    cfg, "cli", include_default_mcp_servers=False
+                )
+                changed = apply_aetheros_managed_defaults(
+                    cfg,
+                    enabled_toolsets=enabled,
+                    force_fresh=True,
+                )
+                gateway_tools = sorted(changed)
+            except Exception:
+                # Portal lookup hiccups / non-subscriber / non-aetheros gating
+                # must never block saving the model assignment.
+                _log.debug("apply_aetheros_managed_defaults skipped", exc_info=True)
 
         save_config(cfg)
 
@@ -6088,7 +6117,7 @@ async def delete_empty_sessions_endpoint():
 
 @app.get("/api/sessions/stats")
 async def get_session_stats():
-    """Session-store statistics for the Sessions page (mirrors `hermes sessions stats`).
+    """Session-store statistics for the Sessions page (mirrors `aetheros sessions stats`).
 
     Registered before ``/api/sessions/{session_id}`` so the literal ``stats``
     path isn't captured as a session id by the parameterized route.
@@ -6257,7 +6286,7 @@ class SessionPrune(BaseModel):
 
 @app.post("/api/sessions/prune")
 async def prune_sessions_endpoint(body: SessionPrune):
-    """Delete ended sessions older than N days (mirrors `hermes sessions prune`)."""
+    """Delete ended sessions older than N days (mirrors `aetheros sessions prune`)."""
     if body.older_than_days < 1:
         raise HTTPException(status_code=400, detail="older_than_days must be >= 1")
     from aetheros_state import SessionDB
@@ -7782,7 +7811,7 @@ class SkillInstallRequest(BaseModel):
 def _profile_cli_args(profile: Optional[str]) -> List[str]:
     """Return ``["-p", <name>]`` for a validated non-default profile.
 
-    Hub install/uninstall/update run in a fresh ``hermes`` subprocess, and
+    Hub install/uninstall/update run in a fresh ``aetheros`` subprocess, and
     ``_apply_profile_override()`` reads ``-p`` from argv in the child — the
     only mechanism that reaches import-time-bound globals like
     ``skills_hub.SKILLS_DIR``. Empty/"current" means the dashboard's own
@@ -7861,7 +7890,7 @@ async def update_skills_hub(
 # Human-readable labels for each hub source id (matches `aetheros skills search`
 # provenance).  Keep in sync with create_source_router()'s source list.
 _SKILL_HUB_SOURCE_LABELS = {
-    "official": "Official (Nous)",
+    "official": "Official (AetherOS)",
     "aetheros-index": "Aetheros Index",
     "skills-sh": "skills.sh",
     "well-known": "Well-Known",
@@ -9223,12 +9252,12 @@ async def run_toolset_post_setup(
     Post-setup hooks (npm install for browser/Camofox, pip install for
     KittenTTS/Piper/ddgs, cua-driver fetch, etc.) are long-running and
     text-output, so this follows the spawn-action pattern: it launches
-    ``hermes tools post-setup <key>`` and the frontend tails the log via
+    ``aetheros tools post-setup <key>`` and the frontend tails the log via
     ``GET /api/actions/tools-post-setup/status``. The ``key`` is validated
     against the declared post-setup allowlist before spawning. Returns 400
     for unknown toolset or post-setup key.
 
-    ``profile`` spawns the hook as ``hermes -p <profile> tools post-setup``.
+    ``profile`` spawns the hook as ``aetheros -p <profile> tools post-setup``.
     Most hooks install machine-level artifacts (repo node_modules, shared
     pip packages) where the scope is inert, but hooks that read config or
     write per-profile state must see the same AETHEROS_HOME the rest of the
@@ -9749,7 +9778,7 @@ def _resolve_chat_argv(
 ) -> tuple[list[str], Optional[str], Optional[dict]]:
     """Resolve the argv + cwd + env for the chat PTY.
 
-    Default: whatever ``hermes --tui`` would run.  Tests monkeypatch this
+    Default: whatever ``aetheros --tui`` would run.  Tests monkeypatch this
     function to inject a tiny fake command (``cat``, ``sh -c 'printf …'``)
     so nothing has to build Node or the TUI bundle.
 
@@ -9771,7 +9800,7 @@ def _resolve_chat_argv(
     process (the TUI and the ``tui_gateway.entry`` it launches) resolves
     ``get_aetheros_home()`` from that env var at its own import, so the child
     binds the profile's config, skills, memory, and state.db from the start
-    — the same propagation ``hermes -p <name>`` performs. The in-process
+    — the same propagation ``aetheros -p <name>`` performs. The in-process
     ``HERMES_TUI_GATEWAY_URL`` attach is SKIPPED for scoped chats: the
     dashboard's in-memory gateway runs under the dashboard's own profile,
     so a profile-scoped chat must spawn its own gateway subprocess.
@@ -10324,7 +10353,7 @@ def mount_spa(application: FastAPI):
 _BUILTIN_DASHBOARD_THEMES = [
     {"name": "default",       "label": "Aetheros Teal",         "description": "Classic dark teal — the canonical Aetheros look"},
     {"name": "default-large", "label": "Aetheros Teal (Large)", "description": "Aetheros Teal with bigger fonts and roomier spacing"},
-    {"name": "nous-blue",     "label": "Nous Blue",           "description": "Light mode — vivid blue accents on cream canvas"},
+    {"name": "blue-invert",    "label": "Blue Invert",        "description": "Light mode — vivid blue accents on cream canvas"},
     {"name": "midnight",      "label": "Midnight",            "description": "Deep blue-violet with cool accents"},
     {"name": "ember",     "label": "Ember",          "description": "Warm crimson and bronze — forge vibes"},
     {"name": "mono",      "label": "Mono",           "description": "Clean grayscale — minimal and focused"},
@@ -11310,7 +11339,7 @@ except Exception as _mp_exc:
     _MARKETPLACE_AVAILABLE = False
 
 
-def _extension_entry_to_market_entry(ext: ExtensionEntry) -> dict:
+def _extension_entry_to_market_entry(ext: "ExtensionEntry") -> dict:
     """Convert marketplace ExtensionEntry to PluginMarketEntry dict for web UI."""
     return {
         "id": ext.id,
@@ -11669,6 +11698,18 @@ _mount_plugin_api_routes()
 # not whether the routes exist.
 from aetheros_cli.dashboard_auth.routes import router as _dashboard_auth_router  # noqa: E402
 app.include_router(_dashboard_auth_router)
+
+# Master 12 WS-E: control-plane security API (/api/security/*). Always
+# mounted before the SPA catch-all — the auth middleware decides access,
+# not whether the routes exist.
+try:
+    from aetheros_cli.security_integration import register_security_api_routes as _reg_sec_api
+
+    _reg_sec_api(app)
+except Exception as _sec_api_err:  # pragma: no cover - defensive
+    logging.getLogger("aetheros.web").warning(
+        "security API routes unavailable: %s", _sec_api_err
+    )
 
 mount_spa(app)
 

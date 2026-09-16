@@ -1,14 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@nanostores/react'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
+import { getGlobalModelOptions } from '@/aetheros'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Loader } from '@/components/ui/loader'
-import { getGlobalModelOptions } from '@/aetheros'
 import { cn } from '@/lib/utils'
-import { $setupWizard, setModels, toggleModelFavorite, updateProviderModels } from '@/store/setup-wizard'
+import { $setupWizard, setModels, toggleModelFavorite } from '@/store/setup-wizard'
 import type { WizardModel } from '@/store/setup-wizard'
 
 function ModelCard({ model, selected, onToggle, onFavorite }: {
@@ -19,37 +18,37 @@ function ModelCard({ model, selected, onToggle, onFavorite }: {
 }) {
   return (
     <button
-      type="button"
-      onClick={onToggle}
       className={cn(
         'group flex items-center gap-3 rounded-lg border px-4 py-3 text-left transition-all w-full',
         selected
           ? 'border-primary/40 bg-primary/5'
           : 'border-border hover:border-muted-foreground/20'
       )}
+      onClick={onToggle}
+      type="button"
     >
       <div className={cn(
         'flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors',
         selected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/30'
       )}>
-        {selected && <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path d="M5 13l4 4L19 7" /></svg>}
+        {selected && <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></svg>}
       </div>
       <span className="flex-1 truncate font-mono text-sm">{model.name}</span>
       <div className="flex items-center gap-1.5">
-        {model.isFast && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Fast</Badge>}
-        {model.isReasoning && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Reason</Badge>}
-        {model.isVision && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Vision</Badge>}
-        {model.isLongContext && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Long</Badge>}
+        {model.isFast && <Badge className="h-5 px-1.5 text-[10px]" variant="secondary">Fast</Badge>}
+        {model.isReasoning && <Badge className="h-5 px-1.5 text-[10px]" variant="secondary">Reason</Badge>}
+        {model.isVision && <Badge className="h-5 px-1.5 text-[10px]" variant="secondary">Vision</Badge>}
+        {model.isLongContext && <Badge className="h-5 px-1.5 text-[10px]" variant="secondary">Long</Badge>}
       </div>
       <button
-        type="button"
-        onClick={e => { e.stopPropagation(); onFavorite() }}
         className={cn(
           'shrink-0 opacity-0 transition-all group-hover:opacity-100',
           model.favorite && '!opacity-100'
         )}
+        onClick={e => { e.stopPropagation(); onFavorite() }}
+        type="button"
       >
-        <svg className={cn('h-4 w-4', model.favorite ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground')} viewBox="0 0 24 24" fill={model.favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2}>
+        <svg className={cn('h-4 w-4', model.favorite ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground')} fill={model.favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
         </svg>
       </button>
@@ -69,9 +68,10 @@ export function ModelsStep() {
   })
 
   const allModels = useMemo(() => {
-    if (!modelOptions?.providers) return []
+    if (!modelOptions?.providers) {return []}
     const result: WizardModel[] = []
     const seen = new Set<string>()
+
     for (const p of modelOptions.providers) {
       for (const m of (p.models || [])) {
         if (!seen.has(m)) {
@@ -90,21 +90,25 @@ export function ModelsStep() {
         }
       }
     }
+
     return result
   }, [modelOptions])
 
   const filtered = useMemo(() => {
     let list = allModels
+
     if (search) {
       const q = search.toLowerCase()
       list = list.filter(m => m.name.toLowerCase().includes(q))
     }
+
     return list
   }, [allModels, search])
 
   const toggleModel = (model: WizardModel) => {
     const current = state.models
     const idx = current.findIndex(m => m.id === model.id)
+
     if (idx >= 0) {
       setModels(current.filter(m => m.id !== model.id))
     } else {
@@ -126,24 +130,24 @@ export function ModelsStep() {
       </div>
 
       <Input
+        className="font-mono text-sm"
+        onChange={e => setSearch(e.target.value)}
         placeholder="Search models..."
         value={search}
-        onChange={e => setSearch(e.target.value)}
-        className="font-mono text-sm"
       />
 
       <div className="flex flex-wrap gap-2">
         <button
-          type="button"
-          onClick={() => setFilterProvider(null)}
           className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors', !filterProvider ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent')}
+          onClick={() => setFilterProvider(null)}
+          type="button"
         >All</button>
         {modelOptions?.providers?.map(p => (
           <button
-            key={p.provider}
-            type="button"
-            onClick={() => setFilterProvider(filterProvider === p.provider ? null : p.provider ?? null)}
             className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors', filterProvider === p.provider ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent')}
+            key={p.provider}
+            onClick={() => setFilterProvider(filterProvider === p.provider ? null : p.provider ?? null)}
+            type="button"
           >{p.name}</button>
         ))}
       </div>
@@ -156,9 +160,9 @@ export function ModelsStep() {
             <ModelCard
               key={model.id}
               model={model}
-              selected={state.models.some(m => m.id === model.id)}
-              onToggle={() => toggleModel(model)}
               onFavorite={() => toggleModelFavorite(model.id)}
+              onToggle={() => toggleModel(model)}
+              selected={state.models.some(m => m.id === model.id)}
             />
           ))
         )}

@@ -73,7 +73,52 @@ def set_approval_callback(cb) -> None:
 # Actions that read, not mutate. Always allowed.
 _SAFE_ACTIONS = frozenset({"capture", "wait", "list_apps"})
 
-# Actions that mutate user-visible state. Go through approval.
+# Actions that mutate user-visible state
+
+# ---------------------------------------------------------------------------
+# Confidence system (Master Prompt 39 Phases 7, 42)
+# ---------------------------------------------------------------------------
+
+# Confidence levels for actions
+CONFIDENCE_HIGH = 1.0   # Unique semantic/DOM target
+CONFIDENCE_MEDIUM = 0.5  # Visual + semantic agreement
+CONFIDENCE_LOW = 0.1     # Coordinate-only, ambiguous
+
+# Confidence tracking: task_id -> confidence score
+_confidence_tracking: Dict[str, float] = {}
+
+
+def set_task_confidence(task_id: str, confidence: float) -> None:
+    """Set confidence for a task."""
+    _confidence_tracking[task_id] = max(0.0, min(1.0, confidence))
+
+
+def get_task_confidence(task_id: str) -> float:
+    """Get confidence for a task."""
+    return _confidence_tracking.get(task_id, 1.0)
+
+
+def decay_confidence(task_id: str, factor: float = 0.95) -> None:
+    """Decay confidence over time if no new observations."""
+    current = get_task_confidence(task_id)
+    set_task_confidence(task_id, current * factor)
+
+
+def bump_confidence(task_id: str, amount: float = 0.1) -> None:
+    """Increase confidence after successful observation."""
+    current = get_task_confidence(task_id)
+    set_task_confidence(task_id, min(1.0, current + amount))
+
+
+# ---------------------------------------------------------------------------
+# Priority queue for actions by confidence
+# ---------------------------------------------------------------------------
+
+def prioritize_actions(action_candidates: List[Dict[str, Any]],
+                       task_id: str) -> List[Dict[str, Any]]:
+    """Sort action candidates by confidence, highest first."""
+    return sorted(action_candidates, key=lambda a: a.get("confidence", 0.0),
+                  reverse=True)
 _DESTRUCTIVE_ACTIONS = frozenset({
     "click", "double_click", "right_click", "middle_click",
     "drag", "scroll", "type", "key", "set_value", "focus_app",

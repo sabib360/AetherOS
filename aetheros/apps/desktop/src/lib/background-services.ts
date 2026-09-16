@@ -1,12 +1,12 @@
-import { updateSystemStats, updateHealthStatus, type SystemStats, type HealthStatus } from '@/store/system'
-import { syncEngineState, updateEngineStats, updateJarvisSystemStatus, setAutonomyState } from '@/store/jarvis-mode'
+import { syncEngineState, updateJarvisSystemStatus } from '@/store/jarvis-mode'
+import { type HealthStatus, type SystemStats, updateHealthStatus, updateSystemStats } from '@/store/system'
 
 let pollInterval: ReturnType<typeof setInterval> | null = null
 let jarvisInitAttempted = false
 const POLL_MS = 5000
 
 export function startBackgroundServices() {
-  if (pollInterval) return
+  if (pollInterval) {return}
   pollInterval = setInterval(pollSystemStats, POLL_MS)
   pollSystemStats()
 }
@@ -21,6 +21,7 @@ export function stopBackgroundServices() {
 async function pollJarvisBackend() {
   try {
     const res = await fetch('http://127.0.0.1:9789/api/jarvis/health')
+
     if (res.ok) {
       const data = await res.json()
       syncEngineState({
@@ -69,11 +70,13 @@ export async function restartPythonRuntime(): Promise<boolean> {
   try {
     if (window.aetherosDesktop?.restartBackend) {
       await window.aetherosDesktop.restartBackend()
+
       return true
     }
   } catch {
     // Non-fatal
   }
+
   return false
 }
 
@@ -85,5 +88,6 @@ export async function getServiceLogs(serviceId: string): Promise<string[]> {
   } catch {
     // Non-fatal
   }
+
   return []
 }

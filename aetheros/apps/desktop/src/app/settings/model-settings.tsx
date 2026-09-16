@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   getAuxiliaryModels,
   getGlobalModelInfo,
@@ -12,6 +9,9 @@ import {
   setModelAssignment
 } from '@/aetheros'
 import type { AuxiliaryModelsResponse, ModelOptionProvider, StaleAuxAssignment } from '@/aetheros'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useI18n } from '@/i18n'
 import { AlertTriangle, Cpu, Loader2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
@@ -365,7 +365,11 @@ export function ModelSettings({ onMainModelChanged }: ModelSettingsProps) {
             </SelectTrigger>
             <SelectContent>
               {providerOptions.map(provider => (
-                <SelectItem key={provider.slug || 'none'} value={provider.slug || 'none'}>
+                <SelectItem
+                  key={provider.slug || 'none'}
+                  trailing={!isProviderReady(provider) ? m.setUpHint : undefined}
+                  value={provider.slug || 'none'}
+                >
                   {provider.name}
                 </SelectItem>
               ))}
@@ -430,7 +434,7 @@ export function ModelSettings({ onMainModelChanged }: ModelSettingsProps) {
           <p className="mt-2 text-xs text-muted-foreground">
             {selectedProviderRow?.auth_type === 'api_key'
               ? `${selectedProviderRow?.name} needs an API key — set it up to choose a model.`
-              : `${selectedProviderRow?.name} signs in through your browser — Aetheros runs the flow for you.`}
+              : `${selectedProviderRow?.name} signs in through your browser — AetherOS runs the flow for you.`}
           </p>
         )}
         {error && <div className="mt-2 text-xs text-destructive">{error}</div>}

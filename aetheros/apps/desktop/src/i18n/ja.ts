@@ -58,7 +58,8 @@ export const ja = defineLocale({
       backendStopped: 'バックエンドが停止しました',
       desktopBootFailed: 'デスクトップの起動に失敗しました',
       gatewaySignInRequired: 'ゲートウェイへのサインインが必要です',
-      ipcBridgeUnavailable: 'デスクトップ IPC ブリッジが利用できません。'
+      ipcBridgeUnavailable: 'デスクトップ IPC ブリッジが利用できません。',
+      reconnectFailed: 'Aetheros ゲートウェイへの接続が失われました。再試行するか、ローカルゲートウェイに切り替えてください。'
     },
     failure: {
       title: 'Aetheros を起動できませんでした',
@@ -608,6 +609,7 @@ export const ja = defineLocale({
       provider: 'プロバイダー',
       model: 'モデル',
       applying: '適用中...',
+      setUpHint: '・設定',
       auxiliaryTitle: '補助モデル',
       resetAllToMain: 'すべてメインにリセット',
       auxiliaryDesc:
@@ -1314,7 +1316,7 @@ export const ja = defineLocale({
       '/resume': '以前のセッションを再開',
       '/details': 'トランスクリプトの詳細レベルを制御',
       '/copy': '選択または最後のアシスタントメッセージをコピー',
-      '/quit': 'hermes を終了'
+      '/quit': 'aetheros を終了'
     },
     hotkeyDescs: {
       '@': 'ファイル、フォルダー、URL、Git を参照',

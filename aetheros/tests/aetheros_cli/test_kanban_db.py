@@ -2710,7 +2710,7 @@ def test_unlink_tasks_triggers_recompute_ready(kanban_home):
     complete_task and unblock_task.
 
     Before the fix, child stayed 'todo' indefinitely after unlink; only the
-    next dispatcher tick or a manual 'hermes kanban recompute' would promote it.
+    next dispatcher tick or a manual 'aetheros kanban recompute' would promote it.
     """
     with kb.connect() as conn:
         # A is done.
@@ -2857,7 +2857,7 @@ def test_migrate_add_optional_columns_tolerates_concurrent_migration(kanban_home
 
 
 def test_resolve_aetheros_argv_prefers_path_shim(monkeypatch):
-    """When `hermes` is on PATH, use the shim — preserves familiar ps output."""
+    """When `aetheros` is on PATH, use the shim — preserves familiar ps output."""
     import shutil
     import aetheros_cli.kanban_db as kb
 
@@ -2971,9 +2971,9 @@ def test_resolve_aetheros_argv_aetheros_bin_unresolved_bare_name_falls_back(monk
 def test_resolve_aetheros_argv_falls_back_to_module_form_when_no_path_shim(monkeypatch):
     """When the shim is not on PATH, fall back to `python -m aetheros_cli.main`.
 
-    Pins the correct module name (NOT `hermes` — there is no top-level
-    `hermes` package). Regression for #23198: the original PR shipped
-    `python -m hermes` which fails with `No module named hermes` on every
+    Pins the correct module name (NOT `aetheros` — there is no top-level
+    `aetheros` package). Regression for #23198: the original PR shipped
+    `python -m aetheros` which fails with `No module named aetheros` on every
     invocation.
     """
     import shutil

@@ -45,8 +45,8 @@ run('Vitest', 'npm run test:ui -- --run');
 // 3. Run Electron module tests
 run('Electron tests', 'node --test electron/*.test.cjs');
 
-// 4. Verify package output
-const releaseDir = resolve(ROOT, 'release');
+// 4. Verify package output (build.directories.output = dist-packaged)
+const releaseDir = resolve(ROOT, 'dist-packaged');
 if (existsSync(releaseDir)) {
   const files = readdirSync(releaseDir);
   console.log(`\n  Release artifacts (${files.length}):`);

@@ -54,21 +54,39 @@ const patch = (u: Partial<AccessibilityState>) =>
   $accessibility.set({ ...$accessibility.get(), ...u })
 
 export function setScreenReaderEnabled(e: boolean) { patch({ screenReaderEnabled: e }) }
+
 export function setKeyboardNavigationEnabled(e: boolean) { patch({ keyboardNavigationEnabled: e }) }
+
 export function setHighContrastEnabled(e: boolean) { patch({ highContrastEnabled: e }) }
+
 export function setContrastMode(m: ContrastMode) { patch({ contrastMode: m }) }
+
 export function setFontSize(s: FontSize) { patch({ fontSize: s }) }
+
 export function setCustomFontSize(s: number) { patch({ customFontSize: s }) }
+
 export function setLargeFontsEnabled(e: boolean) { patch({ largeFontsEnabled: e }) }
+
 export function setCaptionsEnabled(e: boolean) { patch({ captionsEnabled: e }) }
+
 export function setCaptionStyle(s: CaptionStyle) { patch({ captionStyle: s }) }
+
 export function setVoiceNavigationEnabled(e: boolean) { patch({ voiceNavigationEnabled: e }) }
+
 export function setReduceMotion(r: boolean) { patch({ reduceMotion: r }) }
+
 export function setReduceTransparency(r: boolean) { patch({ reduceTransparency: r }) }
+
 export function setFocusIndicatorEnabled(e: boolean) { patch({ focusIndicatorEnabled: e }) }
+
 export function setFocusIndicatorWidth(w: number) { patch({ focusIndicatorWidth: w }) }
+
 export function setAnnouncementVolume(v: number) { patch({ announcementVolume: v }) }
+
 export function setStickyKeys(e: boolean) { patch({ stickyKeys: e }) }
+
 export function setSlowKeys(e: boolean) { patch({ slowKeys: e }) }
+
 export function setBounceKeys(e: boolean) { patch({ bounceKeys: e }) }
+
 export function setToggleKeys(e: boolean) { patch({ toggleKeys: e }) }

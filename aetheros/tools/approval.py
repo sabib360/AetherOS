@@ -46,6 +46,37 @@ _approval_tool_call_id: contextvars.ContextVar[str] = contextvars.ContextVar(
 )
 
 
+def _emit_permission_denied(*, reason: str, description: str, command: str,
+                            pattern_key: str = "") -> None:
+    """Emit a PERMISSION_DENIED audit event for an unconditional block.
+
+    Lazy-imports the audit framework to avoid circular imports (approval.py is
+    imported very early, before aetheros_security is available). Never raises —
+    a broken audit trail must never break the approval guard itself.
+    """
+    try:
+        from aetheros_security.audit import (
+            AuditEventType,
+            AuditSeverity,
+            get_audit_logger,
+        )
+        get_audit_logger().log(
+            AuditEventType.PERMISSION_DENIED,
+            severity=AuditSeverity.WARNING,
+            user=get_current_session_key(),
+            source="approval",
+            details={
+                "reason": reason,
+                "description": description,
+                "pattern": pattern_key,
+                "command": command[:120],
+            },
+            message=f"Permission denied: {description}",
+        )
+    except Exception:
+        logger.debug("Failed to emit permission-denied audit event", exc_info=True)
+
+
 def _fire_approval_hook(hook_name: str, **kwargs) -> None:
     """Invoke a plugin lifecycle hook for the approval system.
 
@@ -417,8 +448,8 @@ DANGEROUS_PATTERNS = [
     # Gateway lifecycle protection: prevent the agent from killing its own
     # gateway process.  These commands trigger a gateway restart/stop that
     # terminates all running agents mid-work.
-    (r'\bhermes\s+gateway\s+(stop|restart)\b', "stop/restart hermes gateway (kills running agents)"),
-    (r'\bhermes\s+update\b', "aetheros update (restarts gateway, kills running agents)"),
+    (r'\baetheros\s+gateway\s+(stop|restart)\b', "stop/restart aetheros gateway (kills running agents)"),
+    (r'\baetheros\s+update\b', "aetheros update (restarts gateway, kills running agents)"),
     # Docker container lifecycle — any user with docker.sock mounted (a common
     # Docker Compose pattern) gives the agent the ability to restart/stop/kill
     # containers without approval.  These are agent-initiated lifecycle operations
@@ -430,7 +461,7 @@ DANGEROUS_PATTERNS = [
     (r'gateway\s+run\b.*(&\s*$|&\s*;|\bdisown\b|\bsetsid\b)', "start gateway outside systemd (use 'systemctl --user restart hermes-gateway')"),
     (r'\bnohup\b.*gateway\s+run\b', "start gateway outside systemd (use 'systemctl --user restart hermes-gateway')"),
     # Self-termination protection: prevent agent from killing its own process
-    (r'\b(pkill|killall)\b.*\b(hermes|gateway|cli\.py)\b', "kill aetheros/gateway process (self-termination)"),
+    (r'\b(pkill|killall)\b.*\b(aetheros|gateway|cli\.py)\b', "kill aetheros/gateway process (self-termination)"),
     # Self-termination via kill + command substitution (pgrep/pidof).
     # The name-based pattern above catches `pkill hermes` but not
     # `kill -9 $(pgrep -f hermes)` because the substitution is opaque
@@ -1060,6 +1091,7 @@ def check_dangerous_command(command: str, env_type: str,
     is_hardline, hardline_desc = detect_hardline_command(command)
     if is_hardline:
         logger.warning("Hardline block: %s (command: %s)", hardline_desc, command[:200])
+        _emit_permission_denied(reason="hardline", description=hardline_desc, command=command)
         return _hardline_block_result(hardline_desc)
 
     # --yolo: bypass all approval prompts. Gateway /yolo is session-scoped;
@@ -1082,6 +1114,10 @@ def check_dangerous_command(command: str, env_type: str,
         # Cron sessions: respect cron_mode config
         if env_var_enabled("AETHEROS_CRON_SESSION"):
             if _get_cron_approval_mode() == "deny":
+                _emit_permission_denied(
+                    reason="cron_deny", description=description,
+                    command=command, pattern_key=pattern_key,
+                )
                 return {
                     "approved": False,
                     "message": (
@@ -1290,6 +1326,7 @@ def check_all_command_guards(command: str, env_type: str,
     is_hardline, hardline_desc = detect_hardline_command(command)
     if is_hardline:
         logger.warning("Hardline block: %s (command: %s)", hardline_desc, command[:200])
+        _emit_permission_denied(reason="hardline", description=hardline_desc, command=command)
         return _hardline_block_result(hardline_desc)
 
     # == Sudo stdin guard ==
@@ -1301,6 +1338,7 @@ def check_all_command_guards(command: str, env_type: str,
     if is_sudo_guess:
         logger.warning("Sudo stdin guard block: %s (command: %s)",
                        sudo_guess_desc, command[:200])
+        _emit_permission_denied(reason="sudo_stdin_guard", description=sudo_guess_desc, command=command)
         return _sudo_stdin_block_result(sudo_guess_desc)
 
     # --yolo or approvals.mode=off: bypass all approval prompts.
@@ -1322,6 +1360,10 @@ def check_all_command_guards(command: str, env_type: str,
                 # Run detection to get a description for the block message
                 is_dangerous, _pk, description = detect_dangerous_command(command)
                 if is_dangerous:
+                    _emit_permission_denied(
+                        reason="cron_deny", description=description,
+                        command=command, pattern_key=_pk,
+                    )
                     return {
                         "approved": False,
                         "message": (

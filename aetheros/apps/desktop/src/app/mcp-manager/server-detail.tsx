@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -8,10 +9,9 @@ import { LogView } from '@/components/ui/log-view'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
+import { notify } from '@/store/notifications'
 
 type McpType = 'stdio' | 'sse' | 'streamable-http' | 'websocket'
 type HealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'unknown'
@@ -52,6 +52,7 @@ interface ServerDetailViewProps {
 }
 
 const MCP_TYPES: McpType[] = ['stdio', 'sse', 'streamable-http', 'websocket']
+
 const MCP_TYPE_LABELS: Record<McpType, string> = {
   'stdio': 'STDIO',
   'sse': 'Server-Sent Events',
@@ -91,18 +92,22 @@ export function ServerDetailView({ onBack, onDelete, onSave, server }: ServerDet
   }, [server])
 
   const handleSave = useCallback(async () => {
-    if (!name.trim()) { setError('Server name is required'); return }
+    if (!name.trim()) { setError('Server name is required');
+
+ return }
 
     setSaving(true)
     setError(null)
     await new Promise(r => setTimeout(r, 300))
 
     let parsedConfig: Record<string, unknown> = {}
+
     try {
       parsedConfig = JSON.parse(jsonConfig)
     } catch {
       setError('Invalid JSON in configuration')
       setSaving(false)
+
       return
     }
 

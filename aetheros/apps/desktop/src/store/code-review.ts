@@ -36,8 +36,11 @@ export const $codeReview = atom<CodeReviewState>({
 
 export const $filteredFindings = computed($codeReview, (s) => {
   let f = s.findings
-  if (s.selectedSeverity) f = f.filter(x => x.severity === s.selectedSeverity)
-  if (s.selectedCategory) f = f.filter(x => x.category === s.selectedCategory)
+
+  if (s.selectedSeverity) {f = f.filter(x => x.severity === s.selectedSeverity)}
+
+  if (s.selectedCategory) {f = f.filter(x => x.category === s.selectedCategory)}
+
   if (s.sortBy === 'severity') {
     const order: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
     f = [...f].sort((a, b) => order[a.severity] - order[b.severity])
@@ -46,15 +49,18 @@ export const $filteredFindings = computed($codeReview, (s) => {
   } else if (s.sortBy === 'category') {
     f = [...f].sort((a, b) => a.category.localeCompare(b.category))
   }
+
   return f
 })
 
 export function setFindings(findings: ReviewFinding[], totalFiles: number) {
   const state = $codeReview.get()
   const stats = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
+
   for (const f of findings) {
-    if (stats[f.severity] !== undefined) stats[f.severity]++
+    if (stats[f.severity] !== undefined) {stats[f.severity]++}
   }
+
   $codeReview.set({ ...state, findings, totalFiles, totalFindings: findings.length, stats, isReviewing: false })
 }
 

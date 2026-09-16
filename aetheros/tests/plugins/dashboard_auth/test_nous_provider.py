@@ -182,7 +182,7 @@ class TestPluginRegister:
         self, monkeypatch
     ):
         """Phase 7 follow-up: HERMES_DASHBOARD_PORTAL_URL is optional â€”
-        defaults to the production Nous Portal. The user shouldn't have
+        defaults to the production AetherOS. The user shouldn't have
         to set it for the common production deployment path."""
         monkeypatch.setenv("HERMES_DASHBOARD_OAUTH_CLIENT_ID", "agent:inst1")
         monkeypatch.delenv("HERMES_DASHBOARD_PORTAL_URL", raising=False)

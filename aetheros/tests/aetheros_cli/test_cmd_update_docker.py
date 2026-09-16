@@ -55,7 +55,7 @@ def test_cmd_update_in_docker_prints_guidance_and_exits(
 def test_cmd_update_check_in_docker_prints_guidance_and_exits(
     mock_run, _mock_method, _mock_managed, capsys
 ):
-    """``hermes update --check`` inside Docker → same message + exit 1, no fetch."""
+    """``aetheros update --check`` inside Docker → same message + exit 1, no fetch."""
     with pytest.raises(SystemExit) as excinfo:
         cmd_update(SimpleNamespace(check=True, branch=None))
 

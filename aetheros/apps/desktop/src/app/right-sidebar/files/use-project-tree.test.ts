@@ -1,8 +1,8 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { $connection } from '@/store/session'
 import type { AetherosReadDirResult } from '@/global'
+import { $connection } from '@/store/session'
 
 import { clearProjectDirCache, readProjectDir } from './ipc'
 import { resetProjectTreeState, useProjectTree } from './use-project-tree'
@@ -115,13 +115,15 @@ describe('useProjectTree', () => {
     const readFileDataUrl = vi.fn(async () => `data:text/plain;base64,${btoa('ignored.log\n')}`)
     const gitRoot = vi.fn(async () => '/repo')
     readDir.mockImplementation(async path => {
-      if (path === '/repo') return ok([{ name: '.gitignore', path: '/repo/.gitignore', isDirectory: false }])
+      if (path === '/repo') {return ok([{ name: '.gitignore', path: '/repo/.gitignore', isDirectory: false }])}
+
       if (path === '/repo/src') {
         return ok([
           { name: 'app.ts', path: '/repo/src/app.ts', isDirectory: false },
           { name: 'ignored.log', path: '/repo/src/ignored.log', isDirectory: false }
         ])
       }
+
       throw new Error(`unexpected path ${path}`)
     })
     ;(window as unknown as { aetherosDesktop: unknown }).aetherosDesktop = { gitRoot, readDir, readFileDataUrl }

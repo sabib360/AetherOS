@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Optional
 
 from rich.align import Align
+from rich import box
 from rich.console import Console, Group
 from rich.live import Live
 from rich.panel import Panel

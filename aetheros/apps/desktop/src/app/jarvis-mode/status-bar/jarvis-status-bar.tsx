@@ -1,12 +1,13 @@
 import { useStore } from '@nanostores/react'
 import { memo, useEffect, useState } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 import {
-  $jarvisSystemStatus,
   $jarvisActiveAgentCount,
   $jarvisRunningJobCount,
-  $jarvisUnreadCount,
+  $jarvisSystemStatus,
   $jarvisThinkingStage,
+  $jarvisUnreadCount,
   type ThinkingStage
 } from '@/store/jarvis-mode'
 
@@ -48,7 +49,7 @@ function StatusBarIndicator({
 }) {
   return (
     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/[0.06]">
-      <Codicon name={icon} className="size-3.5" style={{ color }} />
+      <Codicon className="size-3.5" name={icon} style={{ color }} />
       <span className="text-[10px] text-white/40 uppercase tracking-wider">{label}</span>
       <span className="text-[11px] font-medium text-white/80" style={glow ? { color, textShadow: `0 0 8px ${color}40` } : undefined}>
         {value}
@@ -67,6 +68,7 @@ function JarvisStatusBarComponent() {
 
   useEffect(() => {
     const interval = setInterval(() => setTime(new Date()), 1000)
+
     return () => clearInterval(interval)
   }, [])
 
@@ -85,35 +87,35 @@ function JarvisStatusBarComponent() {
         </div>
 
         {status.model && (
-          <StatusBarIndicator icon="symbol-method" label="Model" value={status.model} color="#00d4ff" />
+          <StatusBarIndicator color="#00d4ff" icon="symbol-method" label="Model" value={status.model} />
         )}
       </div>
 
       {/* Center: System */}
       <div className="flex items-center gap-1.5">
-        <StatusBarIndicator icon="dashboard" label="CPU" value={`${Math.round(status.cpu)}%`} color={status.cpu > 80 ? '#ef4444' : '#22c55e'} />
-        <StatusBarIndicator icon="database" label="RAM" value={`${Math.round(status.memory.percent)}%`} color={status.memory.percent > 80 ? '#ef4444' : '#22c55e'} />
+        <StatusBarIndicator color={status.cpu > 80 ? '#ef4444' : '#22c55e'} icon="dashboard" label="CPU" value={`${Math.round(status.cpu)}%`} />
+        <StatusBarIndicator color={status.memory.percent > 80 ? '#ef4444' : '#22c55e'} icon="database" label="RAM" value={`${Math.round(status.memory.percent)}%`} />
 
         {status.gpu && (
-          <StatusBarIndicator icon="gpu" label="GPU" value={`${Math.round(status.gpu.percent)}%`} color="#a78bfa" />
+          <StatusBarIndicator color="#a78bfa" icon="gpu" label="GPU" value={`${Math.round(status.gpu.percent)}%`} />
         )}
 
         <div className="w-px h-3 bg-white/10 mx-1" />
 
-        <StatusBarIndicator icon="server" label="Gateway" value={status.gateway} color={gatewayColor} glow={status.gateway === 'connected'} />
-        <StatusBarIndicator icon="server-process" label="Backend" value={status.backend} color={backendColor} glow={status.backend === 'running'} />
+        <StatusBarIndicator color={gatewayColor} glow={status.gateway === 'connected'} icon="server" label="Gateway" value={status.gateway} />
+        <StatusBarIndicator color={backendColor} glow={status.backend === 'running'} icon="server-process" label="Backend" value={status.backend} />
       </div>
 
       {/* Right: Tasks, Notifications, Time */}
       <div className="flex items-center gap-1.5">
         {agentCount > 0 && (
-          <StatusBarIndicator icon="robot" label="Agents" value={agentCount} color="#00d4ff" glow />
+          <StatusBarIndicator color="#00d4ff" glow icon="robot" label="Agents" value={agentCount} />
         )}
         {jobCount > 0 && (
-          <StatusBarIndicator icon="run-all" label="Jobs" value={jobCount} color="#f59e0b" glow />
+          <StatusBarIndicator color="#f59e0b" glow icon="run-all" label="Jobs" value={jobCount} />
         )}
         {unreadCount > 0 && (
-          <StatusBarIndicator icon="bell" label="" value={unreadCount} color="#ef4444" glow />
+          <StatusBarIndicator color="#ef4444" glow icon="bell" label="" value={unreadCount} />
         )}
 
         <div className="w-px h-3 bg-white/10 mx-1" />

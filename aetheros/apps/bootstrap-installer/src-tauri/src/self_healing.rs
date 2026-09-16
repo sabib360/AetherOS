@@ -203,10 +203,10 @@ pub fn check_runtime_integrity() -> Vec<ComponentHealth> {
         } else {
             venv_path.join("bin").join("pip")
         }),
-        ("Hermes CLI", if cfg!(target_os = "windows") {
-            venv_path.join("Scripts").join("hermes.exe")
+        ("AetherOS CLI", if cfg!(target_os = "windows") {
+            venv_path.join("Scripts").join("aetheros.exe")
         } else {
-            venv_path.join("bin").join("hermes")
+            venv_path.join("bin").join("aetheros")
         }),
     ];
 

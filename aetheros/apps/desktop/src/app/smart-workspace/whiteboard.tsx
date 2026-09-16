@@ -1,29 +1,28 @@
 import { useStore } from '@nanostores/react'
 import {
-  IconPencil,
-  IconEraser,
-  IconSquare,
-  IconCircle,
-  IconArrowUpRight,
-  IconMinus,
-  IconColorPicker,
   IconArrowBackUp,
   IconArrowForwardUp,
-  IconTrash,
+  IconArrowUpRight,
+  IconCircle,
   IconDownload,
+  IconEraser,
+  IconMinus,
+  IconPencil,
+  IconPointer,
   IconSparkles,
-  IconPointer
+  IconSquare,
+  IconTrash
 } from '@tabler/icons-react'
 import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
-  type WhiteboardStroke,
   $smartWorkspace,
   addWhiteboardStroke,
   clearWhiteboard,
-  undoWhiteboardStroke
+  undoWhiteboardStroke,
+  type WhiteboardStroke
 } from '@/store/smart-workspace'
 
 type Tool = 'pen' | 'eraser' | 'rectangle' | 'circle' | 'line' | 'arrow' | 'select'
@@ -59,6 +58,7 @@ export function Whiteboard() {
 
   const getCanvasPoint = useCallback((clientX: number, clientY: number) => {
     const rect = canvasRef.current!.getBoundingClientRect()
+
     return {
       x: clientX - rect.left,
       y: clientY - rect.top,
@@ -68,9 +68,11 @@ export function Whiteboard() {
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
 
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.fillStyle = '#1a1a2e'
@@ -80,7 +82,7 @@ export function Whiteboard() {
 
     for (const stroke of allStrokes) {
       if (stroke.type === 'pen' || stroke.type === 'eraser') {
-        if (stroke.points.length < 2) continue
+        if (stroke.points.length < 2) {continue}
         ctx.beginPath()
         ctx.strokeStyle = stroke.type === 'eraser' ? '#1a1a2e' : stroke.color
         ctx.lineWidth = stroke.type === 'eraser' ? stroke.width * 3 : stroke.width
@@ -89,14 +91,16 @@ export function Whiteboard() {
         ctx.globalAlpha = stroke.opacity
 
         ctx.moveTo(stroke.points[0].x, stroke.points[0].y)
+
         for (let i = 1; i < stroke.points.length; i++) {
           const p = stroke.points[i]
           ctx.lineTo(p.x, p.y)
         }
+
         ctx.stroke()
         ctx.globalAlpha = 1
       } else if (stroke.type === 'shape') {
-        if (stroke.points.length < 2) continue
+        if (stroke.points.length < 2) {continue}
         ctx.beginPath()
         ctx.strokeStyle = stroke.color
         ctx.lineWidth = stroke.width
@@ -137,6 +141,7 @@ export function Whiteboard() {
             ctx.stroke()
           }
         }
+
         ctx.stroke()
         ctx.globalAlpha = 1
       }
@@ -146,7 +151,8 @@ export function Whiteboard() {
   useEffect(() => {
     const canvas = canvasRef.current
     const container = containerRef.current
-    if (!canvas || !container) return
+
+    if (!canvas || !container) {return}
 
     canvas.width = container.clientWidth
     canvas.height = container.clientHeight
@@ -154,7 +160,7 @@ export function Whiteboard() {
   }, [redraw])
 
   useEffect(() => {
-    if (!isDrawing) redraw()
+    if (!isDrawing) {redraw()}
   }, [state.whiteboardStrokes, isDrawing, redraw])
 
   const handlePointerDown = useCallback(
@@ -172,15 +178,17 @@ export function Whiteboard() {
 
   const handlePointerMove = useCallback(
     (e: ReactMouseEvent<HTMLCanvasElement>) => {
-      if (!isDrawing) return
+      if (!isDrawing) {return}
       const point = getCanvasPoint(e.clientX, e.clientY)
 
       if (tool === 'pen' || tool === 'eraser') {
         setCurrentPoints(prev => [...prev, point])
         const canvas = canvasRef.current
-        if (!canvas) return
+
+        if (!canvas) {return}
         const ctx = canvas.getContext('2d')
-        if (!ctx) return
+
+        if (!ctx) {return}
 
         const pts = [...state.whiteboardStrokes.flatMap(s => s.points), ...currentPoints, point]
 
@@ -197,9 +205,11 @@ export function Whiteboard() {
         setCurrentShape(prev => prev ? { ...prev, endX: point.x, endY: point.y } : null)
         redraw()
         const canvas = canvasRef.current
-        if (!canvas) return
+
+        if (!canvas) {return}
         const ctx = canvas.getContext('2d')
-        if (!ctx) return
+
+        if (!ctx) {return}
 
         ctx.beginPath()
         ctx.strokeStyle = color
@@ -236,6 +246,7 @@ export function Whiteboard() {
             ctx.stroke()
           }
         }
+
         ctx.globalAlpha = 1
       }
     },
@@ -245,6 +256,7 @@ export function Whiteboard() {
   const handlePointerUp = useCallback(() => {
     if (!isDrawing || (!currentPoints.length && !currentShape)) {
       setIsDrawing(false)
+
       return
     }
 
@@ -264,6 +276,7 @@ export function Whiteboard() {
         line: 'line',
         arrow: 'arrow'
       }
+
       addWhiteboardStroke({
         id: `shape-${Date.now()}`,
         type: 'shape',
@@ -285,14 +298,14 @@ export function Whiteboard() {
   }, [isDrawing, currentPoints, currentShape, tool, color, strokeWidth])
 
   const handleUndo = useCallback(() => {
-    if (!state.whiteboardStrokes.length) return
+    if (!state.whiteboardStrokes.length) {return}
     const last = state.whiteboardStrokes[state.whiteboardStrokes.length - 1]
     setRedoStack(prev => [...prev, last])
     undoWhiteboardStroke()
   }, [state.whiteboardStrokes])
 
   const handleRedo = useCallback(() => {
-    if (!redoStack.length) return
+    if (!redoStack.length) {return}
     const stroke = redoStack[redoStack.length - 1]
     addWhiteboardStroke(stroke)
     setRedoStack(prev => prev.slice(0, -1))
@@ -305,7 +318,8 @@ export function Whiteboard() {
 
   const handleExport = useCallback(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const link = document.createElement('a')
     link.download = 'whiteboard.png'
     link.href = canvas.toDataURL('image/png')
@@ -317,6 +331,7 @@ export function Whiteboard() {
       <div className="flex shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary) px-3 py-1.5">
         {TOOLS.map(t => {
           const ToolIcon = t.icon
+
           return (
             <Button
               key={t.id}
@@ -363,16 +378,16 @@ export function Whiteboard() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Button aria-label="Undo" onClick={handleUndo} disabled={!state.whiteboardStrokes.length} size="icon-xs" title="Undo" variant="ghost">
+          <Button aria-label="Undo" disabled={!state.whiteboardStrokes.length} onClick={handleUndo} size="icon-xs" title="Undo" variant="ghost">
             <IconArrowBackUp className="size-3.5" />
           </Button>
-          <Button aria-label="Redo" onClick={handleRedo} disabled={!redoStack.length} size="icon-xs" title="Redo" variant="ghost">
+          <Button aria-label="Redo" disabled={!redoStack.length} onClick={handleRedo} size="icon-xs" title="Redo" variant="ghost">
             <IconArrowForwardUp className="size-3.5" />
           </Button>
-          <Button aria-label="Clear" onClick={handleClear} disabled={!state.whiteboardStrokes.length} size="icon-xs" title="Clear" variant="ghost">
+          <Button aria-label="Clear" disabled={!state.whiteboardStrokes.length} onClick={handleClear} size="icon-xs" title="Clear" variant="ghost">
             <IconTrash className="size-3.5" />
           </Button>
-          <Button aria-label="Export PNG" onClick={handleExport} disabled={!state.whiteboardStrokes.length} size="icon-xs" title="Export PNG" variant="ghost">
+          <Button aria-label="Export PNG" disabled={!state.whiteboardStrokes.length} onClick={handleExport} size="icon-xs" title="Export PNG" variant="ghost">
             <IconDownload className="size-3.5" />
           </Button>
           <Button aria-label="Ask AI" onClick={() => {}} size="icon-xs" title="Ask AI" variant="ghost">
@@ -392,9 +407,9 @@ export function Whiteboard() {
         <canvas
           className="block h-full w-full"
           onMouseDown={handlePointerDown}
+          onMouseLeave={handlePointerUp}
           onMouseMove={handlePointerMove}
           onMouseUp={handlePointerUp}
-          onMouseLeave={handlePointerUp}
           ref={canvasRef}
         />
       </div>

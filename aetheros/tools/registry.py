@@ -21,7 +21,7 @@ import logging
 import threading
 import time
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -81,19 +81,42 @@ class ToolEntry:
         "name", "toolset", "schema", "handler", "check_fn",
         "requires_env", "is_async", "description", "emoji",
         "max_result_size_chars", "dynamic_schema_overrides",
+        # Tool execution pipeline fields
+        "risk_level", "permissions", "confirmation_required",
+        "sandbox_config", "retry_config", "circuit_breaker_config",
+        "timeout_config", "output_security_level", "version",
+        # Unified tool interface fields
+        "provider", "platform", "supports_streaming", "supports_cancellation", 
+        "supports_background_execution", "output_schema",
+        # Health tracking fields
+        "_health_status", "_last_health_check", "_consecutive_failures",
+        "_total_calls", "_failed_calls", "_total_execution_time",
+        # Contract check (Master 12 Phase 7)
+        "_schema_valid",
+        # Observability fields
+        "_observability_enabled", "_last_used_by", "_last_used_at", 
+        "_use_count", "_error_count", "_total_resource_usage"
     )
 
     def __init__(self, name, toolset, schema, handler, check_fn,
                  requires_env, is_async, description, emoji,
-                 max_result_size_chars=None, dynamic_schema_overrides=None):
+                 max_result_size_chars=None, dynamic_schema_overrides=None,
+                 # Tool execution pipeline fields with sensible defaults
+                 risk_level="LOW_RISK", permissions=None, confirmation_required=False,
+                 sandbox_config=None, retry_config=None, circuit_breaker_config=None,
+                 timeout_config=None, output_security_level="NONE", version="1.0.0",
+                 # Unified tool interface fields - extracted from schema or defaults
+                 provider="aetheros", platform=None, supports_streaming=False,
+                 supports_cancellation=False, supports_background_execution=False,
+                 output_schema=None):
         self.name = name
         self.toolset = toolset
         self.schema = schema
         self.handler = handler
         self.check_fn = check_fn
-        self.requires_env = requires_env
+        self.requires_env = requires_env or []
         self.is_async = is_async
-        self.description = description
+        self.description = description or schema.get("description", "")
         self.emoji = emoji
         self.max_result_size_chars = max_result_size_chars
         # Optional zero-arg callable returning a dict of schema overrides
@@ -104,6 +127,44 @@ class ToolEntry:
         # on every get_definitions() call; results are merged shallow on top
         # of the base schema before the {"type": "function", ...} wrap.
         self.dynamic_schema_overrides = dynamic_schema_overrides
+        # Tool execution pipeline fields
+        self.risk_level = risk_level
+        self.permissions = permissions or []
+        self.confirmation_required = confirmation_required
+        self.sandbox_config = sandbox_config or {}
+        self.retry_config = retry_config or {}
+        self.circuit_breaker_config = circuit_breaker_config or {}
+        self.timeout_config = timeout_config or {}
+        self.output_security_level = output_security_level
+        self.version = version
+        # Unified tool interface fields - extract from schema or use defaults
+        self.provider = provider
+        self.platform = platform
+        self.supports_streaming = supports_streaming
+        self.supports_cancellation = supports_cancellation
+        self.supports_background_execution = supports_background_execution
+        # Extract output schema from schema if not provided, otherwise use default
+        if output_schema is not None:
+            self.output_schema = output_schema
+        else:
+            # Try to extract from schema, otherwise use default
+            schema_output = schema.get("outputSchema") if isinstance(schema, dict) else None
+            self.output_schema = schema_output or {"type": "object", "properties": {"result": {"type": "string"}}}
+        # Health tracking fields - initialize with default values
+        self._health_status = "unknown"  # unknown, healthy, degraded, unhealthy
+        self._last_health_check = 0.0
+        self._schema_valid = False  # set by register() contract check
+        self._consecutive_failures = 0
+        self._total_calls = 0
+        self._failed_calls = 0
+        self._total_execution_time = 0.0
+        # Observability fields - initialize with default values
+        self._observability_enabled = False
+        self._last_used_by = None  # Could be agent ID, task ID, etc.
+        self._last_used_at = 0.0
+        self._use_count = 0
+        self._error_count = 0
+        self._total_resource_usage = 0.0  # Could track CPU time, memory, etc.
 
 
 # ---------------------------------------------------------------------------
@@ -143,7 +204,7 @@ def _check_fn_cached(fn: Callable) -> bool:
 
 def invalidate_check_fn_cache() -> None:
     """Drop all cached ``check_fn`` results. Call after config changes that
-    affect tool availability (e.g. ``hermes tools enable``)."""
+    affect tool availability (e.g. ``aetheros tools enable``)."""
     with _check_fn_cache_lock:
         _check_fn_cache.clear()
 
@@ -245,6 +306,13 @@ class ToolRegistry:
         max_result_size_chars: int | float | None = None,
         dynamic_schema_overrides: Callable = None,
         override: bool = False,
+        # Unified tool interface fields
+        provider: str = "aetheros",
+        platform: Optional[str] = None,
+        supports_streaming: bool = False,
+        supports_cancellation: bool = False,
+        supports_background_execution: bool = False,
+        output_schema: Optional[dict] = None,
     ):
         """Register a tool.  Called at module-import time by each tool file.
 
@@ -299,10 +367,42 @@ class ToolRegistry:
                 emoji=emoji,
                 max_result_size_chars=max_result_size_chars,
                 dynamic_schema_overrides=dynamic_schema_overrides,
+                # Tool execution pipeline fields
+                risk_level="LOW_RISK",  # Default, can be overridden by tool
+                permissions=None,       # Default, can be overridden by tool
+                confirmation_required=False,
+                sandbox_config=None,
+                retry_config=None,
+                circuit_breaker_config=None,
+                timeout_config=None,
+                output_security_level="NONE",
+                version="1.0.0",
+                # Unified tool interface fields
+                provider=provider,
+                platform=platform,
+                supports_streaming=supports_streaming,
+                supports_cancellation=supports_cancellation,
+                supports_background_execution=supports_background_execution,
+                output_schema=output_schema,
             )
             if check_fn and toolset not in self._toolset_checks:
                 self._toolset_checks[toolset] = check_fn
             self._generation += 1
+
+            # Contract check (Master 12 Phase 7): surface malformed schemas
+            # at registration time instead of failing silently at the
+            # provider. Warn-only — a sloppy third-party schema must not
+            # abort discovery of everything after it.
+            try:
+                _entry = self._tools[name]
+                _ok, _err = self.validate_tool_schema(name)
+                _entry._schema_valid = bool(_ok)
+                if not _ok:
+                    logger.warning(
+                        "Tool '%s' schema invalid: %s", name, _err
+                    )
+            except Exception as e:  # pragma: no cover - defensive
+                logger.warning("Tool '%s' schema validation error: %s", name, e)
 
     def deregister(self, name: str) -> None:
         """Remove a tool from the registry.
@@ -341,7 +441,7 @@ class ToolRegistry:
         are included. ``check_fn()`` results are cached for ~30 s via
         :func:`_check_fn_cached` to amortize repeat probes (check_terminal_
         requirements probes modal/docker, browser checks probe playwright,
-        etc.); TTL chosen so env-var changes (``hermes tools enable foo``)
+        etc.); TTL chosen so env-var changes (``aetheros tools enable foo``)
         still take effect in near-real-time without forcing a full cache
         flush on every call.
         """
@@ -380,7 +480,19 @@ class ToolRegistry:
                         "using static schema",
                         name, exc,
                     )
-            result.append({"type": "function", "function": schema_with_name})
+            # Enhance schema with health and observability information
+            enhanced_schema = {**schema_with_name}
+            # Add health and observability info to description for model awareness
+            health_info = f" [Health: {entry._health_status}]"
+            observability_info = f" [Used: {entry._use_count} times, Errors: {entry._error_count}]"
+            if entry._last_used_at > 0:
+                from datetime import datetime
+                last_used = datetime.fromtimestamp(entry._last_used_at).strftime("%H:%M:%S")
+                observability_info += f", Last used: {last_used} by {entry._last_used_by}"
+            
+            enhanced_description = entry.description + health_info + observability_info
+            enhanced_schema["description"] = enhanced_description
+            result.append({"type": "function", "function": enhanced_schema})
         return result
 
     # ------------------------------------------------------------------
@@ -394,15 +506,57 @@ class ToolRegistry:
         * All exceptions are caught and returned as ``{"error": "..."}``
           for consistent error format.
         """
+        import time
+        start_time = time.time()
+        
         entry = self.get_entry(name)
         if not entry:
             return json.dumps({"error": f"Unknown tool: {name}"})
         try:
             if entry.is_async:
                 from model_tools import _run_async
-                return _run_async(entry.handler(args, **kwargs))
-            return entry.handler(args, **kwargs)
+                result = _run_async(entry.handler(args, **kwargs))
+            else:
+                result = entry.handler(args, **kwargs)
+            
+            # Track successful execution
+            execution_time = time.time() - start_time
+            with self._lock:
+                entry._total_calls += 1
+                entry._total_execution_time += execution_time
+                entry._use_count += 1
+                entry._last_used_at = time.time()
+                entry._last_used_by = kwargs.get("task_id", "unknown")
+                # Update health status based on success
+                if entry._consecutive_failures > 0:
+                    entry._consecutive_failures = 0  # Reset consecutive failures on success
+                if entry._health_status == "unhealthy":
+                    entry._health_status = "degraded"  # Improve from unhealthy to degraded
+                elif entry._health_status == "degraded" and entry._total_calls >= 10:
+                    # If we've had enough successful calls, consider healthy again
+                    success_rate = (entry._total_calls - entry._failed_calls) / entry._total_calls
+                    if success_rate >= 0.9:  # 90% success rate
+                        entry._health_status = "healthy"
+            
+            return result
         except Exception as e:
+            # Track failed execution
+            execution_time = time.time() - start_time
+            with self._lock:
+                entry._total_calls += 1
+                entry._failed_calls += 1
+                entry._total_execution_time += execution_time
+                entry._consecutive_failures += 1
+                entry._error_count += 1
+                entry._last_used_at = time.time()
+                entry._last_used_by = kwargs.get("task_id", "unknown")
+                
+                # Update health status
+                if entry._consecutive_failures >= 3:
+                    entry._health_status = "unhealthy"
+                elif entry._consecutive_failures >= 1:
+                    entry._health_status = "degraded"
+            
             logger.exception("Tool %s dispatch error: %s", name, e)
             # Route through the sanitizer so framing tokens / CDATA / fences
             # in exception strings don't reach the model as structural noise.
@@ -452,9 +606,192 @@ class ToolRegistry:
         entry = self.get_entry(name)
         return (entry.emoji if entry and entry.emoji else default)
 
+    def get_tool_info(self, name: str) -> Optional[Dict[str, Any]]:
+        """Get comprehensive information about a tool."""
+        entry = self.get_entry(name)
+        if not entry:
+            return None
+        
+        return {
+            "name": entry.name,
+            "toolset": entry.toolset,
+            "description": entry.description,
+            "version": entry.version,
+            "provider": entry.provider,
+            "platform": entry.platform,
+            "is_async": entry.is_async,
+            "emoji": entry.emoji,
+            "max_result_size_chars": entry.max_result_size_chars,
+            # Tool execution pipeline fields
+            "risk_level": entry.risk_level,
+            "permissions": entry.permissions,
+            "confirmation_required": entry.confirmation_required,
+            "sandbox_config": entry.sandbox_config,
+            "retry_config": entry.retry_config,
+            "circuit_breaker_config": entry.circuit_breaker_config,
+            "timeout_config": entry.timeout_config,
+            "output_security_level": entry.output_security_level,
+            # Unified tool interface fields
+            "supports_streaming": entry.supports_streaming,
+            "supports_cancellation": entry.supports_cancellation,
+            "supports_background_execution": entry.supports_background_execution,
+            # Schema information
+            "input_schema": entry.schema,
+            "output_schema": entry.output_schema,
+            # Availability
+            "available": self._evaluate_toolset_check(entry.toolset, self._toolset_checks.get(entry.toolset)) if entry.toolset in self._toolset_checks else True,
+            "requires_env": entry.requires_env,
+        }
+
     def get_tool_to_toolset_map(self) -> Dict[str, str]:
         """Return ``{tool_name: toolset_name}`` for every registered tool."""
         return {entry.name: entry.toolset for entry in self._snapshot_entries()}
+
+    def validate_tool_schema(self, name: str) -> Tuple[bool, Optional[str]]:
+        """Validate a tool's schema against JSON Schema specification.
+        
+        Returns:
+            Tuple of (is_valid, error_message)
+        """
+        entry = self.get_entry(name)
+        if not entry:
+            return False, f"Tool '{name}' not found"
+        
+        # Basic schema validation
+        schema = entry.schema
+        if not isinstance(schema, dict):
+            return False, f"Tool '{name}' schema is not a dict"
+        
+        if "name" not in schema:
+            return False, f"Tool '{name}' schema missing 'name' field"
+        
+        if schema["name"] != name:
+            return False, f"Tool '{name}' schema name mismatch: expected '{name}', got '{schema['name']}'"
+        
+        if "parameters" not in schema:
+            return False, f"Tool '{name}' schema missing 'parameters' field"
+        
+        # Validate parameters is an object with properties
+        parameters = schema.get("parameters")
+        if not isinstance(parameters, dict):
+            return False, f"Tool '{name}' parameters is not a dict"
+        
+        if "type" not in parameters or parameters.get("type") != "object":
+            return False, f"Tool '{name}' parameters must be an object"
+        
+        # Additional validation could be added here using a JSON Schema validator
+        
+        return True, None
+
+    def get_tool_health(self, name: str) -> Optional[Dict[str, Any]]:
+        """Get health information for a tool.
+        
+        Returns:
+            Dict with health information or None if tool not found
+        """
+        entry = self.get_entry(name)
+        if not entry:
+            return None
+        
+        # Calculate success rate
+        success_rate = 1.0
+        if entry._total_calls > 0:
+            success_rate = (entry._total_calls - entry._failed_calls) / entry._total_calls
+        
+        # Calculate average execution time
+        avg_execution_time = 0.0
+        if entry._total_calls > 0:
+            avg_execution_time = entry._total_execution_time / entry._total_calls
+        
+        return {
+            "name": entry.name,
+            "status": entry._health_status,
+            "last_health_check": entry._last_health_check,
+            "consecutive_failures": entry._consecutive_failures,
+            "total_calls": entry._total_calls,
+            "failed_calls": entry._failed_calls,
+            "success_rate": success_rate,
+            "avg_execution_time_ms": avg_execution_time * 1000,
+            "is_healthy": entry._health_status == "healthy" and entry._consecutive_failures < 3,
+        }
+
+    def health_check_tool(self, name: str) -> Dict[str, Any]:
+        """Perform a health check on a tool by attempting to call it with safe parameters.
+        
+        Returns:
+            Dict with health check results
+        """
+        import time
+        start_time = time.time()
+        
+        entry = self.get_entry(name)
+        if not entry:
+            return {
+                "name": name,
+                "status": "unknown",
+                "error": "Tool not found",
+                "is_healthy": False
+            }
+        
+        # Check if tool has a check_fn and run it
+        if entry.check_fn:
+            try:
+                check_result = _check_fn_cached(entry.check_fn)
+                if not check_result:
+                    with self._lock:
+                        entry._health_status = "unhealthy"
+                        entry._last_health_check = time.time()
+                    return {
+                        "name": name,
+                        "status": "unhealthy",
+                        "error": "Tool availability check failed",
+                        "is_healthy": False,
+                        "check_time_ms": (time.time() - start_time) * 1000
+                    }
+            except Exception as e:
+                with self._lock:
+                    entry._health_status = "unhealthy"
+                    entry._last_health_check = time.time()
+                return {
+                    "name": name,
+                    "status": "unhealthy",
+                    "error": f"Health check failed: {str(e)}",
+                    "is_healthy": False,
+                    "check_time_ms": (time.time() - start_time) * 1000
+                }
+        
+        # For now, just update the last health check time
+        # A more sophisticated implementation would attempt to call the tool
+        # with safe/test parameters, but that could have side effects
+        with self._lock:
+            entry._last_health_check = time.time()
+            # If we were unhealthy due to check failures, try to improve status
+            if entry._health_status == "unhealthy":
+                entry._health_status = "degraded"
+        
+        return {
+            "name": name,
+            "status": entry._health_status,
+            "last_health_check": entry._last_health_check,
+            "consecutive_failures": entry._consecutive_failures,
+            "is_healthy": entry._health_status == "healthy" and entry._consecutive_failures < 3,
+            "check_time_ms": (time.time() - start_time) * 1000
+        }
+
+    def get_all_tools_health(self) -> Dict[str, Dict[str, Any]]:
+        """Get health information for all tools.
+        
+        Returns:
+            Dict mapping tool names to their health information
+        """
+        result = {}
+        for tool_name in self.get_all_tool_names():
+            result[tool_name] = self.get_tool_health(tool_name) or {
+                "name": tool_name,
+                "status": "unknown",
+                "is_healthy": False
+            }
+        return result
 
     def is_toolset_available(self, toolset: str) -> bool:
         """Check if a toolset's requirements are met.

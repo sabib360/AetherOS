@@ -236,7 +236,7 @@ describe('OAuth onboarding', () => {
     expect(state.flow.status).toBe('confirming_model')
 
     if (state.flow.status === 'confirming_model') {
-      expect(state.flow.label).toBe('Anthropic API Key')
+      expect(state.flow.label).toBe('Anthropic')
       expect(state.flow.currentModel).toBe(model)
     }
 

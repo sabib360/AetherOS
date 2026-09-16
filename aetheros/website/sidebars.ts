@@ -657,7 +657,7 @@ const sidebars: SidebarsConfig = {
       collapsed: true,
       items: [
         'integrations/index',
-        'integrations/nous-portal',
+        'integrations/aetheros-portal',
         'integrations/providers',
         'user-guide/features/mcp',
         'user-guide/features/acp',
@@ -672,7 +672,7 @@ const sidebars: SidebarsConfig = {
       collapsed: true,
       items: [
         'guides/run-nemotron-3-ultra-free',
-        'guides/run-hermes-with-nous-portal',
+        'guides/run-hermes-with-aetheros',
         'guides/tips',
         'guides/local-llm-on-mac',
         'guides/daily-briefing-bot',
@@ -717,6 +717,8 @@ const sidebars: SidebarsConfig = {
             'developer-guide/session-storage',
             'developer-guide/provider-runtime',
             'developer-guide/programmatic-integration',
+            'developer-guide/observability',
+            'developer-guide/security-control-plane',
           ],
         },
         {

@@ -1,27 +1,25 @@
 import { useStore } from '@nanostores/react'
-import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import {
   $communications,
-  getFilteredMessages,
-  type CommsPlatformId,
-  type InboxFilter,
-  type UnifiedMessage,
   archiveMessage,
+  type CommsPlatformId,
+  getFilteredMessages,
   getPlatformMeta,
-  markConversationRead,
+  type InboxFilter,
   markMessageRead,
   selectConversation,
   setInboxFilter,
   setInboxSearch,
   setPlatformFilter,
   toggleImportantMessage,
-  togglePinMessage
+  togglePinMessage,
+  type UnifiedMessage
 } from '@/store/communications'
-import { cn } from '@/lib/utils'
 
 const FILTERS: { id: InboxFilter; label: string; count: (msgs: UnifiedMessage[]) => number }[] = [
   { id: 'all', label: 'All', count: msgs => msgs.filter(m => !m.archived).length },
@@ -50,6 +48,7 @@ export function UnifiedInbox() {
   const state = useStore($communications)
   const filtered = getFilteredMessages()
   const totalFilterCount = FILTERS.find(f => f.id === state.inboxFilter)
+
   const selectedMsg = state.selectedConversation
     ? state.messages.find(m => m.conversationId === state.selectedConversation)
     : null
@@ -67,15 +66,15 @@ export function UnifiedInbox() {
           <div className="flex flex-wrap gap-1">
             {PLATFORMS.slice(0, 6).map(p => (
               <button
-                key={p.id}
-                type="button"
-                onClick={() => setPlatformFilter(p.id)}
                 className={cn(
                   'rounded px-1.5 py-0.5 text-[0.65rem] font-medium transition-colors',
                   state.selectedPlatformFilter === p.id
                     ? 'bg-primary/10 text-primary'
                     : 'text-(--ui-text-tertiary) hover:text-foreground'
                 )}
+                key={p.id}
+                onClick={() => setPlatformFilter(p.id)}
+                type="button"
               >
                 {p.label}
               </button>
@@ -85,15 +84,15 @@ export function UnifiedInbox() {
         <div className="flex shrink-0 gap-0.5 border-b border-(--ui-stroke-tertiary) px-2 py-1.5">
           {FILTERS.map(f => (
             <button
-              key={f.id}
-              type="button"
-              onClick={() => setInboxFilter(f.id)}
               className={cn(
                 'rounded px-1.5 py-0.5 text-[0.65rem] font-medium transition-colors',
                 state.inboxFilter === f.id
                   ? 'bg-primary/10 text-primary'
                   : 'text-(--ui-text-tertiary) hover:text-foreground'
               )}
+              key={f.id}
+              onClick={() => setInboxFilter(f.id)}
+              type="button"
             >
               {f.label}
               <span className="ml-1 opacity-60">{f.count(state.messages)}</span>
@@ -110,11 +109,11 @@ export function UnifiedInbox() {
             <MessageRow
               key={msg.id}
               message={msg}
-              selected={msg.conversationId === state.selectedConversation}
               onSelect={() => {
                 selectConversation(msg.conversationId)
                 markMessageRead(msg.id)
               }}
+              selected={msg.conversationId === state.selectedConversation}
             />
           ))}
         </div>
@@ -134,15 +133,16 @@ export function UnifiedInbox() {
 
 function MessageRow({ message, selected, onSelect }: { message: UnifiedMessage; selected: boolean; onSelect: () => void }) {
   const meta = getPlatformMeta(message.platform)
+
   return (
     <button
-      type="button"
-      onClick={onSelect}
       className={cn(
         'flex w-full flex-col gap-0.5 border-b border-(--ui-stroke-tertiary) px-3 py-2 text-left transition-colors',
         selected && 'bg-(--ui-row-active-background)',
         !message.read && !selected && 'bg-primary/[0.02]'
       )}
+      onClick={onSelect}
+      type="button"
     >
       <div className="flex items-center gap-2">
         <span
@@ -163,7 +163,7 @@ function MessageRow({ message, selected, onSelect }: { message: UnifiedMessage; 
       </p>
       <div className="flex items-center gap-1.5 pl-7">
         {message.important && <span className="text-[0.55rem] text-amber-500">★</span>}
-        {message.aiReplied && <Badge variant="default" className="px-1 py-0 text-[0.5rem]">AI</Badge>}
+        {message.aiReplied && <Badge className="px-1 py-0 text-[0.5rem]" variant="default">AI</Badge>}
         {message.pinned && <span className="text-[0.55rem] text-(--ui-text-tertiary)">📌</span>}
         {message.direction === 'outgoing' && (
           <span className="text-[0.55rem] text-(--ui-text-tertiary)">
@@ -209,7 +209,7 @@ function ConversationDetail({ message }: { message: UnifiedMessage }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {allMessages.map(msg => (
-          <div key={msg.id} className={cn('mb-3 flex', msg.direction === 'outgoing' ? 'justify-end' : 'justify-start')}>
+          <div className={cn('mb-3 flex', msg.direction === 'outgoing' ? 'justify-end' : 'justify-start')} key={msg.id}>
             <div
               className={cn(
                 'max-w-[70%] rounded-lg px-3 py-2',
@@ -239,7 +239,7 @@ function ConversationDetail({ message }: { message: UnifiedMessage }) {
               {msg.attachments.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1">
                   {msg.attachments.map((att, i) => (
-                    <span key={i} className="rounded bg-(--ui-row-active-background) px-1.5 py-0.5 text-[0.55rem] text-(--ui-text-tertiary)">
+                    <span className="rounded bg-(--ui-row-active-background) px-1.5 py-0.5 text-[0.55rem] text-(--ui-text-tertiary)" key={i}>
                       {att.type} · {att.name}
                     </span>
                   ))}
@@ -257,6 +257,8 @@ function formatTime(timestamp: string): string {
   const d = new Date(timestamp)
   const now = new Date()
   const isToday = d.toDateString() === now.toDateString()
-  if (isToday) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+  if (isToday) {return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }

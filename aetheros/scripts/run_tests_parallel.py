@@ -691,6 +691,15 @@ def _slice_files(
 
 
 def main() -> int:
+    # Windows consoles default to a legacy codec (cp1252 etc.); the live
+    # progress line uses ✓/✗ and would otherwise die with UnicodeEncodeError
+    # mid-summary. errors="replace" keeps the runner alive on any codec while
+    # leaving non-Windows (already-UTF-8) output unchanged.
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,

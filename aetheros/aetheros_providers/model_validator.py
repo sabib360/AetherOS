@@ -246,7 +246,15 @@ class ModelValidator:
     @staticmethod
     def _check_vision_support(provider: str, model_id: str) -> bool:
         model_lower = model_id.lower()
-        vision_indicators = ["vision", "gpt-4o", "claude-3", "claude-4", "gemini", "llava"]
+        # Text-only compact variants: exclude before matching vision indicators.
+        # e.g. "gpt-4o-mini" contains "gpt-4o" but does not accept image input.
+        text_only_indicators = ["-mini", "-nano", "-tiny", "-small", "-instruct", "text-only"]
+        if any(tag in model_lower for tag in text_only_indicators):
+            return False
+        vision_indicators = [
+            "vision", "gpt-4o", "gpt-4.1", "gpt-5", "claude-3", "claude-4",
+            "gemini", "llava", "qwen-vl", "pixtral", "grok",
+        ]
         return any(indicator in model_lower for indicator in vision_indicators)
 
     @staticmethod

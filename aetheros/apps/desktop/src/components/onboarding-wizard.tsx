@@ -1,10 +1,17 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { BrandMark } from '@/components/brand-mark'
-import { Codicon } from '@/components/ui/codicon'
 import { Button } from '@/components/ui/button'
+import { Codicon } from '@/components/ui/codicon'
 import { Input } from '@/components/ui/input'
+import {
+  setEnvVar,
+  testMessagingPlatform,
+  updateMessagingPlatform,
+  validateProviderCredential
+} from '@/hermes'
+import { BRAND } from '@/lib/brand'
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Globe, KeyRound, Loader2, Terminal } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { $desktopBoot, type DesktopBootState } from '@/store/boot'
@@ -12,12 +19,6 @@ import {
   completeDesktopOnboarding,
   type OnboardingContext
 } from '@/store/onboarding'
-import {
-  setEnvVar,
-  testMessagingPlatform,
-  updateMessagingPlatform,
-  validateProviderCredential
-} from '@/hermes'
 import type { MessagingPlatformUpdate } from '@/types/aetheros'
 
 interface WizardStep {
@@ -410,8 +411,9 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
   }, [step])
 
   const finishWizard = useCallback(() => {
-    if (leaving) return
+    if (leaving) {return}
     console.log('[Launch] Starting finishWizard — saving config')
+
     try {
       console.log('[Launch] Calling completeDesktopOnboarding()')
       completeDesktopOnboarding()
@@ -420,8 +422,10 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
       const msg = err instanceof Error ? err.message : String(err)
       console.error('[Launch] Failed to complete onboarding:', msg)
       setLaunchError(msg)
+
       return
     }
+
     setLeaving(true)
     setTimeout(() => {
       try {
@@ -470,7 +474,7 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
         <div className="flex flex-1 items-center justify-center p-8">
           <div className="max-w-md rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center space-y-4">
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-500/20">
-              <Codicon name="error" className="size-8 text-red-500" />
+              <Codicon className="size-8 text-red-500" name="error" />
             </div>
             <h2 className="text-xl font-bold">Failed to Launch AetherOS</h2>
             <p className="text-sm text-muted-foreground">
@@ -495,7 +499,6 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
           <nav className="flex flex-col gap-1">
             {STEPS.map((s, i) => (
               <button
-                key={s.id}
                 className={cn(
                   'flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors',
                   i === step
@@ -504,8 +507,9 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
                     ? 'text-muted-foreground'
                     : 'text-muted-foreground/50'
                 )}
-                onClick={() => i <= step && goToStep(i)}
                 disabled={i > step}
+                key={s.id}
+                onClick={() => i <= step && goToStep(i)}
                 type="button"
               >
                 <span className={cn(
@@ -525,24 +529,24 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
         <main className="flex flex-1 flex-col overflow-y-auto p-6 md:p-10">
           <div className="mx-auto w-full max-w-3xl flex-1">
             <StepContent
-              direction={direction}
-              step={step}
-              selectedProvider={selectedProvider}
-              setSelectedProvider={setSelectedProvider}
-              providerState={providerState}
-              setProviderState={setProviderState}
-              gateways={gateways}
-              setGateways={setGateways}
-              integrations={integrations}
-              setIntegrations={setIntegrations}
-              localAIFound={localAIFound}
-              setLocalAIFound={setLocalAIFound}
-              useLocalAI={useLocalAI}
-              setUseLocalAI={setUseLocalAI}
               boot={boot}
-              requestGateway={requestGateway}
-              onCompleted={onCompleted}
+              direction={direction}
               finishWizard={finishWizard}
+              gateways={gateways}
+              integrations={integrations}
+              localAIFound={localAIFound}
+              onCompleted={onCompleted}
+              providerState={providerState}
+              requestGateway={requestGateway}
+              selectedProvider={selectedProvider}
+              setGateways={setGateways}
+              setIntegrations={setIntegrations}
+              setLocalAIFound={setLocalAIFound}
+              setProviderState={setProviderState}
+              setSelectedProvider={setSelectedProvider}
+              setUseLocalAI={setUseLocalAI}
+              step={step}
+              useLocalAI={useLocalAI}
             />
           </div>
 
@@ -558,21 +562,21 @@ export function OnboardingWizard({ enabled, onCompleted, requestGateway }: Onboa
             <div className="flex items-center gap-2">
               {step < totalSteps - 1 ? (
                 <NextButton
-                  step={step}
-                  selectedProvider={selectedProvider}
-                  providerState={providerState}
+                  finishWizard={finishWizard}
                   gateways={gateways}
-                  integrations={integrations}
+                  goBack={goBack}
                   goNext={goNext}
-                  setStep={setStep}
-                  setSelectedProvider={setSelectedProvider}
-                  setProviderState={setProviderState}
+                  integrations={integrations}
+                  onCompleted={onCompleted}
+                  providerState={providerState}
+                  requestGateway={requestGateway}
+                  selectedProvider={selectedProvider}
                   setGateways={setGateways}
                   setIntegrations={setIntegrations}
-                  goBack={goBack}
-                  finishWizard={finishWizard}
-                  requestGateway={requestGateway}
-                  onCompleted={onCompleted}
+                  setProviderState={setProviderState}
+                  setSelectedProvider={setSelectedProvider}
+                  setStep={setStep}
+                  step={step}
                 />
               ) : null}
             </div>
@@ -617,12 +621,12 @@ function NextButton({
     case 'choose-provider':
       return (
         <Button
-          size="sm"
           disabled={!selectedProvider}
-          title={!selectedProvider ? 'Select a provider first' : ''}
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
+          title={!selectedProvider ? 'Select a provider first' : ''}
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -632,10 +636,10 @@ function NextButton({
     case 'configure-provider':
       return (
         <Button
-          size="sm"
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -645,10 +649,10 @@ function NextButton({
     case 'validate':
       return (
         <Button
-          size="sm"
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -658,10 +662,10 @@ function NextButton({
     case 'gateway':
       return (
         <Button
-          size="sm"
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -671,10 +675,10 @@ function NextButton({
     case 'integrations':
       return (
         <Button
-          size="sm"
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -684,10 +688,10 @@ function NextButton({
     case 'local-ai':
       return (
         <Button
-          size="sm"
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -697,10 +701,10 @@ function NextButton({
     case 'summary':
       return (
         <Button
-          size="sm"
           onClick={() => {
             setStep(s => s + 1)
           }}
+          size="sm"
         >
           Continue
           <ChevronRight className="size-4 ml-1" />
@@ -749,8 +753,8 @@ function StepContent({
       return (
         <div className={animateClass}>
           <ChooseProviderStep
-            selected={selectedProvider}
             onSelect={setSelectedProvider}
+            selected={selectedProvider}
           />
         </div>
       )
@@ -760,10 +764,10 @@ function StepContent({
         <div className={animateClass}>
           {selectedProvider && (
             <ConfigureProviderStep
-              provider={PROVIDERS.find(p => p.id === selectedProvider)!}
-              state={providerState}
               onStateChange={setProviderState}
+              provider={PROVIDERS.find(p => p.id === selectedProvider)!}
               requestGateway={requestGateway}
+              state={providerState}
             />
           )}
         </div>
@@ -774,9 +778,9 @@ function StepContent({
         <div className={animateClass}>
           {selectedProvider && providerState && (
             <ValidateConnectionStep
+              onStateChange={setProviderState}
               provider={PROVIDERS.find(p => p.id === selectedProvider)!}
               state={providerState}
-              onStateChange={setProviderState}
             />
           )}
         </div>
@@ -792,7 +796,7 @@ function StepContent({
     case 'integrations':
       return (
         <div className={animateClass}>
-          <IntegrationsStep state={integrations} onStateChange={setIntegrations} />
+          <IntegrationsStep onStateChange={setIntegrations} state={integrations} />
         </div>
       )
 
@@ -802,8 +806,8 @@ function StepContent({
           <LocalAIStep
             found={localAIFound}
             onFoundChange={setLocalAIFound}
-            useLocalAI={useLocalAI}
             onUseLocalAIChange={setUseLocalAI}
+            useLocalAI={useLocalAI}
           />
         </div>
       )
@@ -812,11 +816,11 @@ function StepContent({
       return (
         <div className={animateClass}>
           <SummaryStep
-            selectedProvider={selectedProvider}
-            providerState={providerState}
             gateways={gateways}
             integrations={integrations}
             localAIFound={localAIFound}
+            providerState={providerState}
+            selectedProvider={selectedProvider}
             useLocalAI={useLocalAI}
           />
         </div>
@@ -840,7 +844,7 @@ function WelcomeStep() {
       <div className="space-y-6">
         <BrandMark className="mx-auto size-24 shadow-lg shadow-blue-500/20" />
         <h1 className="text-4xl font-bold tracking-tight">
-          Welcome to <span className="bg-gradient-to-r from-[#0066FF] via-[#00D4FF] to-[#9933FF] bg-clip-text text-transparent">AetherOS</span>
+          Welcome to <span className={BRAND.textGradient}>AetherOS</span>
         </h1>
         <p className="mx-auto max-w-lg text-lg text-muted-foreground">
           Your personal AI agent that learns across sessions, delegates to subagents,
@@ -863,7 +867,7 @@ function WelcomeStep() {
           { emoji: '🌐', title: 'Gateway', desc: 'Configure how AetherOS connects to services' },
           { emoji: '🔗', title: 'Integrations', desc: 'Connect to Telegram, Discord, email and more' },
         ].map(item => (
-          <div key={item.title} className="flex items-start gap-3 rounded-lg border border-border bg-card/50 p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-border bg-card/50 p-4" key={item.title}>
             <span className="mt-0.5 text-lg">{item.emoji}</span>
             <div>
               <p className="text-sm font-medium">{item.title}</p>
@@ -909,15 +913,16 @@ function ChooseProviderStep({
       <div className="grid gap-3 sm:grid-cols-2">
         {filtered.map(provider => {
           const isSelected = selected === provider.id
+
           return (
             <button
-              key={provider.id}
               className={cn(
                 'relative flex flex-col rounded-lg border p-4 text-left transition-all hover:border-primary/40',
                 isSelected
                   ? 'border-primary/60 ring-2 ring-primary/20 bg-primary/5'
                   : 'border-border bg-card/30 hover:bg-card/50'
               )}
+              key={provider.id}
               onClick={() => onSelect(isSelected ? null : provider.id)}
               type="button"
             >
@@ -982,16 +987,20 @@ function ConfigureProviderStep({
 
   const handleSave = async () => {
     const p = PROVIDERS.find(p => p.id === provider.id)
-    if (!p) return
+
+    if (!p) {return}
 
     setSaving(true)
+
     try {
       if (p.id === 'ollama' || p.id === 'lmstudio' || p.id === 'openai-compatible') {
         const url = values['baseUrl'] || ''
         const key = values['apiKey'] || ''
-        if (!url) return
+
+        if (!url) {return}
         await setEnvVar('OPENAI_BASE_URL', url)
-        if (key) await setEnvVar('OPENAI_API_KEY', key)
+
+        if (key) {await setEnvVar('OPENAI_API_KEY', key)}
         onStateChange({
           providerId: provider.id,
           providerName: provider.name,
@@ -1020,7 +1029,8 @@ function ConfigureProviderStep({
         const baseUrl = values['baseUrl'] || ''
         const key = values['apiKey'] || ''
         const name = values['name'] || 'Custom'
-        if (key) await setEnvVar('CUSTOM_API_KEY', key)
+
+        if (key) {await setEnvVar('CUSTOM_API_KEY', key)}
         onStateChange({
           providerId: provider.id,
           providerName: name,
@@ -1032,9 +1042,11 @@ function ConfigureProviderStep({
         setSaved(true)
       } else {
         const envField = p.fields.find(f => f.envKey)
+
         if (envField) {
           const keyValue = values[envField.key] || ''
-          if (keyValue) await setEnvVar(envField.envKey!, keyValue)
+
+          if (keyValue) {await setEnvVar(envField.envKey!, keyValue)}
           onStateChange({
             providerId: provider.id,
             providerName: provider.name,
@@ -1049,6 +1061,7 @@ function ConfigureProviderStep({
     } catch {
       // save failed silently
     }
+
     setSaving(false)
   }
 
@@ -1188,6 +1201,7 @@ function ValidateConnectionStep({
         result = await validateProviderCredential('OPENAI_BASE_URL', url, key)
       } else {
         const envField = provider.fields.find(f => f.envKey)
+
         if (envField) {
           const value = state.values[envField.key] || ''
           result = await validateProviderCredential(envField.envKey!, value, '')
@@ -1330,6 +1344,7 @@ function GatewayStep({
     setTesting(true)
     setTestResult(null)
     const config = configs[index]
+
     try {
       const result = await validateProviderCredential('OPENAI_BASE_URL', config.url, '')
       const updated = [...configs]
@@ -1339,6 +1354,7 @@ function GatewayStep({
     } catch (e) {
       setTestResult({ ok: false, message: e instanceof Error ? e.message : 'Test failed' })
     }
+
     setTesting(false)
   }
 
@@ -1352,7 +1368,7 @@ function GatewayStep({
       </div>
 
       {configs.map((config, index) => (
-        <div key={index} className="flex items-center justify-between rounded-lg border border-border bg-card/30 px-4 py-3">
+        <div className="flex items-center justify-between rounded-lg border border-border bg-card/30 px-4 py-3" key={index}>
           <div className="flex items-center gap-3">
             <div className={cn(
               'flex size-8 items-center justify-center rounded-full',
@@ -1374,7 +1390,7 @@ function GatewayStep({
                 {testing ? <Loader2 className="size-3 animate-spin" /> : 'Test'}
               </Button>
             )}
-            <Button onClick={() => handleRemove(index)} size="xs" variant="ghost" className="text-destructive">
+            <Button className="text-destructive" onClick={() => handleRemove(index)} size="xs" variant="ghost">
               Remove
             </Button>
           </div>
@@ -1397,13 +1413,13 @@ function GatewayStep({
             <div className="flex gap-2">
               {(['local', 'remote', 'cloud'] as const).map(type => (
                 <button
-                  key={type}
                   className={cn(
                     'rounded-lg px-4 py-2 text-sm border transition-all',
                     gatewayType === type
                       ? 'border-primary/50 bg-primary/10 text-primary font-medium'
                       : 'border-border bg-card/30 text-muted-foreground hover:bg-card/50'
                   )}
+                  key={type}
                   onClick={() => setGatewayType(type)}
                   type="button"
                 >
@@ -1460,11 +1476,13 @@ function IntegrationsStep({
 
   const categories = useMemo(() => {
     const map = new Map<string, IntegrationDef[]>()
+
     for (const int of INTEGRATIONS) {
       const cat = map.get(int.name) || []
       cat.push(int)
       map.set(int.name, cat)
     }
+
     return Array.from(map.entries())
   }, [])
 
@@ -1475,6 +1493,7 @@ function IntegrationsStep({
 
   const handleSave = async (integration: IntegrationDef) => {
     const values = fieldValues[integration.id] || {}
+
     try {
       const env: Record<string, string> = {}
       integration.fields.forEach(f => {
@@ -1503,10 +1522,12 @@ function IntegrationsStep({
 
   const handleTest = async (id: string) => {
     setTesting(id)
+
     try {
       const result = await testMessagingPlatform(id)
       setTestResults(prev => ({ ...prev, [id]: { ok: result.ok, message: result.message } }))
       const current = state[id]
+
       if (current) {
         onStateChange({ ...state, [id]: { ...current, tested: true, testPassed: result.ok } })
       }
@@ -1516,6 +1537,7 @@ function IntegrationsStep({
         [id]: { ok: false, message: e instanceof Error ? e.message : 'Test failed' }
       }))
     }
+
     setTesting(null)
   }
 
@@ -1550,7 +1572,7 @@ function IntegrationsStep({
           const testResult = testResults[int.id]
 
           return (
-            <div key={int.id} className="rounded-lg border border-border bg-card/30">
+            <div className="rounded-lg border border-border bg-card/30" key={int.id}>
               <div className="flex items-center justify-between px-4 py-3">
                 <div className="flex items-center gap-3">
                   <span className="text-lg">{int.icon}</span>
@@ -1575,6 +1597,7 @@ function IntegrationsStep({
                       className="sr-only peer"
                       onChange={e => {
                         handleToggle(int.id, e.target.checked)
+
                         if (e.target.checked) {
                           setExpanded(int.id)
                         }
@@ -1676,11 +1699,14 @@ function LocalAIStep({
       } catch { }
 
       onFoundChange({ ollama: ollamaFound, lmstudio: lmstudioFound })
+
       if (ollamaFound || lmstudioFound) {
         onUseLocalAIChange(true)
       }
+
       setChecking(false)
     }
+
     void detectLocal()
   }, [onFoundChange, onUseLocalAIChange])
 
@@ -1706,12 +1732,12 @@ function LocalAIStep({
             { id: 'ollama', name: 'Ollama', defaultUrl: 'http://localhost:11434', found: found.ollama },
             { id: 'lmstudio', name: 'LM Studio', defaultUrl: 'http://localhost:1234', found: found.lmstudio },
           ].map(service => (
-            <div key={service.id} className={cn(
+            <div className={cn(
               'flex items-center justify-between rounded-lg border p-4',
               service.found
                 ? 'border-emerald-500/30 bg-emerald-500/5'
                 : 'border-border bg-card/30'
-            )}>
+            )} key={service.id}>
               <div className="flex items-center gap-3">
                 <div className={cn(
                   'flex size-10 items-center justify-center rounded-lg',
@@ -1797,9 +1823,9 @@ function SummaryStep({
       </div>
 
       <div className="space-y-4">
-        <Section title="AI Provider" emoji="🤖">
+        <Section emoji="🤖" title="AI Provider">
           {provider ? (
-            <Tag icon={provider.name.charAt(0)} color={PROVIDER_COLORS[provider.id]}>
+            <Tag color={PROVIDER_COLORS[provider.id]} icon={provider.name.charAt(0)}>
               {provider.name}
               {providerState?.model && <span className="opacity-70"> — {providerState.model}</span>}
             </Tag>
@@ -1808,11 +1834,11 @@ function SummaryStep({
           )}
         </Section>
 
-        <Section title="Gateway" emoji="🌐">
+        <Section emoji="🌐" title="Gateway">
           {gateways.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {gateways.map((g, i) => (
-                <Tag key={i} icon="G">
+                <Tag icon="G" key={i}>
                   {g.name}
                   {g.validated && <Check className="size-3 ml-1 text-emerald-500" />}
                 </Tag>
@@ -1823,11 +1849,11 @@ function SummaryStep({
           )}
         </Section>
 
-        <Section title="Integrations" emoji="🔗">
+        <Section emoji="🔗" title="Integrations">
           {activeIntegrations.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {activeIntegrations.map(([id, s]) => (
-                <Tag key={id} icon={INTEGRATIONS.find(i => i.id === id)?.icon || '•'}>
+                <Tag icon={INTEGRATIONS.find(i => i.id === id)?.icon || '•'} key={id}>
                   {INTEGRATIONS.find(i => i.id === id)?.name || id}
                   {s.testPassed && <Check className="size-3 ml-1 text-emerald-500" />}
                 </Tag>
@@ -1838,7 +1864,7 @@ function SummaryStep({
           )}
         </Section>
 
-        <Section title="Local AI" emoji="💻">
+        <Section emoji="💻" title="Local AI">
           {localAIFound.ollama && useLocalAI && (
             <Tag icon="O">Ollama</Tag>
           )}
@@ -1885,7 +1911,7 @@ function LaunchStep({ onFinish }: { onFinish?: () => void }) {
   const [launching, setLaunching] = useState(false)
 
   const handleLaunch = useCallback(() => {
-    if (launching) return
+    if (launching) {return}
     setLaunching(true)
     console.log('[Launch] Ready screen clicked')
     onFinish?.()
@@ -1911,8 +1937,8 @@ function LaunchStep({ onFinish }: { onFinish?: () => void }) {
           'Local runtime ready'
         ].map((label, i) => (
           <div
-            key={label}
             className="flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 animate-in fade-in duration-300"
+            key={label}
             style={{ animationDelay: `${i * 80}ms` }}
           >
             <Check className="size-4 text-emerald-500 shrink-0" />
@@ -1930,7 +1956,7 @@ function LaunchStep({ onFinish }: { onFinish?: () => void }) {
         {launching ? (
           <Loader2 className="size-5 animate-spin mr-2" />
         ) : (
-          <Codicon name="rocket" className="size-5 mr-2" />
+          <Codicon className="size-5 mr-2" name="rocket" />
         )}
         {launching ? 'Launching...' : 'Launch AetherOS'}
       </Button>

@@ -171,7 +171,7 @@ export default function SystemPage() {
 
   const [importPath, setImportPath] = useState("");
   // Restore-from-backup is destructive (overwrites the live config) and the
-  // spawned `hermes import` runs non-interactively (stdin is /dev/null), so
+  // spawned `aetheros import` runs non-interactively (stdin is /dev/null), so
   // its CLI "Continue? [y/N]" prompt would auto-abort. The dashboard owns the
   // consent: confirm here, then call the endpoint with force=true.
   const [importConfirmOpen, setImportConfirmOpen] = useState(false);
@@ -518,8 +518,8 @@ export default function SystemPage() {
         title="Update Aetheros?"
         description={
           updateInfo && updateInfo.behind && updateInfo.behind > 0
-            ? `This will run 'hermes update' (${updateInfo.update_command}) and pull ${updateInfo.behind} new commit${updateInfo.behind === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`
-            : `This will run 'hermes update' (${updateInfo?.update_command ?? "aetheros update"}) and restart the gateway when it finishes.`
+            ? `This will run 'aetheros update' (${updateInfo.update_command}) and pull ${updateInfo.behind} new commit${updateInfo.behind === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`
+            : `This will run 'aetheros update' (${updateInfo?.update_command ?? "aetheros update"}) and restart the gateway when it finishes.`
         }
         confirmLabel="Update now"
       />
@@ -797,7 +797,7 @@ export default function SystemPage() {
       {/* ── Portal ────────────────────────────────────────────────── */}
       <section className="flex flex-col gap-3">
         <H2 variant="sm" className="flex items-center gap-2 text-muted-foreground">
-          <Globe className="h-4 w-4" /> Nous Portal
+          <Globe className="h-4 w-4" /> AetherOS
         </H2>
         <Card>
           <CardContent className="flex flex-col gap-3 py-4">
@@ -834,7 +834,7 @@ export default function SystemPage() {
             )}
             {!portal?.logged_in && (
               <p className="text-xs text-muted-foreground">
-                Log in with <span className="font-mono">hermes portal</span>.
+                Log in with <span className="font-mono">aetheros portal</span>.
               </p>
             )}
           </CardContent>
@@ -942,7 +942,7 @@ export default function SystemPage() {
               </Link>
               <span className="ml-auto">
                 New credentials:{" "}
-                <span className="font-mono">hermes memory setup</span>
+                <span className="font-mono">aetheros memory setup</span>
               </span>
             </div>
 

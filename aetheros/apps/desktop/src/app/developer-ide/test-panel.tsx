@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $testRunner, $testSummary, $filteredSuites, setTestRunning, toggleSuite, toggleShowOnlyFailed, clearTestResults } from '../../store/test-runner'
+
+import { $filteredSuites, $testRunner, $testSummary, setTestRunning, toggleShowOnlyFailed, toggleSuite } from '../../store/test-runner'
 
 export function TestPanel() {
   const test = useStore($testRunner)
@@ -10,8 +11,8 @@ export function TestPanel() {
     <div className="flex flex-col h-full text-xs">
       <div className="flex items-center justify-between px-2 py-1 border-b border-border bg-surface-secondary">
         <div className="flex items-center gap-2">
-          <button onClick={() => setTestRunning(true)} className="px-2 py-0.5 text-2xs bg-accent text-white rounded hover:bg-accent-hover">Run All</button>
-          <button onClick={() => toggleShowOnlyFailed()} className={`px-2 py-0.5 text-2xs rounded ${test.showOnlyFailed ? 'bg-red-500/20 text-red-500' : 'bg-surface-hover text-foreground-secondary'}`}>
+          <button className="px-2 py-0.5 text-2xs bg-accent text-white rounded hover:bg-accent-hover" onClick={() => setTestRunning(true)}>Run All</button>
+          <button className={`px-2 py-0.5 text-2xs rounded ${test.showOnlyFailed ? 'bg-red-500/20 text-red-500' : 'bg-surface-hover text-foreground-secondary'}`} onClick={() => toggleShowOnlyFailed()}>
             Failed Only
           </button>
         </div>
@@ -28,8 +29,8 @@ export function TestPanel() {
           suites.map(su => (
             <div key={su.id}>
               <div
-                onClick={() => toggleSuite(su.id)}
                 className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-surface-hover"
+                onClick={() => toggleSuite(su.id)}
               >
                 <span className={`codicon codicon-chevron-${su.expanded ? 'down' : 'right'} text-2xs`} />
                 <span className="codicon codicon-beaker text-xs" />
@@ -38,7 +39,7 @@ export function TestPanel() {
                 {su.failed > 0 && <span className="text-red-500 text-2xs">{su.failed}</span>}
               </div>
               {su.expanded && su.tests.map(t => (
-                <div key={t.id} className="flex items-center gap-2 px-6 py-0.5 text-2xs">
+                <div className="flex items-center gap-2 px-6 py-0.5 text-2xs" key={t.id}>
                   <span className={`codicon codicon-${t.status === 'passed' ? 'check' : t.status === 'failed' ? 'x' : 'circle-outline'} ${
                     t.status === 'passed' ? 'text-green-500' : t.status === 'failed' ? 'text-red-500' : 'text-foreground-secondary'
                   }`} />

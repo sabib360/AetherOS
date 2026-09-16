@@ -565,5 +565,11 @@ registry.register(
         task_id=kw.get("task_id"),
     ),
     check_fn=_browser_cdp_check,
-    emoji="🧪",
+    emoji="���������🧪",
+    # Unified tool interface fields
+    provider="aetheros",
+    platform=None,  # Works on all platforms with CDP
+    supports_streaming=True,  # Can stream CDP events
+    supports_cancellation=True,  # Can cancel long-running operations
+    supports_background_execution=False,  # Executes in foreground
 )

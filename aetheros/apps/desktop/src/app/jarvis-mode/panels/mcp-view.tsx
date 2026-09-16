@@ -1,5 +1,6 @@
-import { memo } from 'react'
 import { motion } from 'motion/react'
+import { memo } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 
 const MCP_SERVERS = [
@@ -18,7 +19,7 @@ function McpViewComponent() {
           <p className="text-[12px] text-white/30 mt-0.5">Model Context Protocol</p>
         </div>
         <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[#0066ff]/20 text-[#00d4ff] border border-[#0066ff]/30 hover:bg-[#0066ff]/30 transition-all">
-          <Codicon name="plug" className="size-3.5" />
+          <Codicon className="size-3.5" name="plug" />
           Add Server
         </button>
       </div>
@@ -26,17 +27,18 @@ function McpViewComponent() {
       <div className="space-y-2 flex-1 overflow-y-auto scrollbar-dt">
         {MCP_SERVERS.map((server, i) => {
           const statusColor = server.status === 'connected' ? '#22c55e' : server.status === 'connecting' ? '#f59e0b' : '#ef4444'
+
           return (
             <motion.div
-              key={server.name}
-              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
               className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.05] transition-all"
+              initial={{ opacity: 0, y: 8 }}
+              key={server.name}
+              transition={{ delay: i * 0.05 }}
             >
               <div className="flex items-start gap-3">
                 <div className="flex items-center justify-center size-10 rounded-lg bg-white/[0.05] shrink-0">
-                  <Codicon name="server" className="size-5 text-[#00d4ff]" />
+                  <Codicon className="size-5 text-[#00d4ff]" name="server" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -47,7 +49,7 @@ function McpViewComponent() {
                   </div>
                   <div className="flex items-center gap-3 mt-1.5">
                     <span className="text-[11px] text-white/30">
-                      <Codicon name="tools" className="size-3 inline mr-1" />
+                      <Codicon className="size-3 inline mr-1" name="tools" />
                       {server.tools} tools
                     </span>
                     <span className="text-[11px] text-white/30 capitalize">{server.type}</span>
@@ -65,7 +67,7 @@ function McpViewComponent() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <motion.div className="size-2 rounded-full" animate={{ scale: server.status === 'connected' ? [1, 1.2, 1] : 1 }} style={{ backgroundColor: statusColor, boxShadow: server.status === 'connected' ? `0 0 8px ${statusColor}` : undefined }} />
+                  <motion.div animate={{ scale: server.status === 'connected' ? [1, 1.2, 1] : 1 }} className="size-2 rounded-full" style={{ backgroundColor: statusColor, boxShadow: server.status === 'connected' ? `0 0 8px ${statusColor}` : undefined }} />
                 </div>
               </div>
             </motion.div>

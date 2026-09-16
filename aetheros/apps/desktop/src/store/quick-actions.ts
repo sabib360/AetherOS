@@ -14,6 +14,7 @@ export const $commandPaletteOpen = atom(false)
 
 export function registerQuickAction(action: QuickAction) {
   const current = $quickActions.get()
+
   if (!current.some(a => a.id === action.id)) {
     $quickActions.set([...current, action])
   }

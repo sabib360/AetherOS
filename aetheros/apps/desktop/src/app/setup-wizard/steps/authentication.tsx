@@ -1,14 +1,12 @@
 import { useStore } from '@nanostores/react'
-import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { validateProviderCredential } from '@/aetheros'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Loader } from '@/components/ui/loader'
-import { validateProviderCredential } from '@/aetheros'
-import { cn } from '@/lib/utils'
 import { $setupWizard, updateProviderAuth } from '@/store/setup-wizard'
 
 function ApiKeyForm({ slug, name, onValidated }: { slug: string; name: string; onValidated: () => void }) {
@@ -18,9 +16,10 @@ function ApiKeyForm({ slug, name, onValidated }: { slug: string; name: string; o
   const [error, setError] = useState<string | null>(null)
 
   const handleValidate = async () => {
-    if (!key.trim()) return
+    if (!key.trim()) {return}
     setValidating(true)
     setError(null)
+
     try {
       await validateProviderCredential(slug, key, key)
       updateProviderAuth(slug, { apiKey: key, baseUrl: baseUrl || undefined })
@@ -37,11 +36,11 @@ function ApiKeyForm({ slug, name, onValidated }: { slug: string; name: string; o
       <div className="space-y-2">
         <Label>API Key</Label>
         <Input
-          type="password"
-          placeholder="sk-..."
-          value={key}
-          onChange={e => setKey(e.target.value)}
           className="font-mono text-sm"
+          onChange={e => setKey(e.target.value)}
+          placeholder="sk-..."
+          type="password"
+          value={key}
         />
       </div>
 
@@ -49,17 +48,17 @@ function ApiKeyForm({ slug, name, onValidated }: { slug: string; name: string; o
         <div className="space-y-2">
           <Label>Base URL</Label>
           <Input
+            className="font-mono text-sm"
+            onChange={e => setBaseUrl(e.target.value)}
             placeholder="http://127.0.0.1:8000/v1"
             value={baseUrl}
-            onChange={e => setBaseUrl(e.target.value)}
-            className="font-mono text-sm"
           />
         </div>
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <Button onClick={handleValidate} disabled={!key.trim() || validating} className="w-full">
+      <Button className="w-full" disabled={!key.trim() || validating} onClick={handleValidate}>
         {validating ? <><Loader className="mr-2 h-4 w-4" /> Validating...</> : `Connect ${name}`}
       </Button>
     </div>
@@ -68,6 +67,7 @@ function ApiKeyForm({ slug, name, onValidated }: { slug: string; name: string; o
 
 export function AuthenticationStep() {
   const state = useStore($setupWizard)
+
   const [validatedSlugs, setValidatedSlugs] = useState<Set<string>>(new Set(
     state.providers.filter(p => p.authenticated).map(p => p.slug)
   ))
@@ -96,15 +96,15 @@ export function AuthenticationStep() {
         <div className="space-y-6">
           <h3 className="text-sm font-medium text-muted-foreground">Needs Configuration</h3>
           {unauthenticated.map(provider => (
-            <div key={provider.slug} className="rounded-xl border p-6">
+            <div className="rounded-xl border p-6" key={provider.slug}>
               <div className="mb-4">
                 <h4 className="font-medium">{provider.name}</h4>
                 <p className="text-sm text-muted-foreground">Enter your API key to connect</p>
               </div>
               <ApiKeyForm
-                slug={provider.slug}
                 name={provider.name}
                 onValidated={() => setValidatedSlugs(prev => new Set([...prev, provider.slug]))}
+                slug={provider.slug}
               />
             </div>
           ))}
@@ -115,15 +115,15 @@ export function AuthenticationStep() {
         <div className="space-y-3">
           <h3 className="text-sm font-medium text-muted-foreground">Authenticated</h3>
           {authenticated.map(provider => (
-            <div key={provider.slug} className="flex items-center gap-3 rounded-lg border border-green-500/20 bg-green-500/5 px-4 py-3">
+            <div className="flex items-center gap-3 rounded-lg border border-green-500/20 bg-green-500/5 px-4 py-3" key={provider.slug}>
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500/20">
-                <svg className="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path d="M5 13l4 4L19 7" /></svg>
+                <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></svg>
               </div>
               <div className="flex-1">
                 <div className="text-sm font-medium">{provider.name}</div>
                 <div className="text-xs text-green-600">Connected</div>
               </div>
-              <Badge variant="outline" className="text-green-600 border-green-500/30">Verified</Badge>
+              <Badge className="text-green-600 border-green-500/30" variant="outline">Verified</Badge>
             </div>
           ))}
         </div>

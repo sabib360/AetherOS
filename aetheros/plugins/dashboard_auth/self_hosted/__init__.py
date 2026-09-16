@@ -1,6 +1,6 @@
 """SelfHostedOIDCProvider — generic self-hosted OpenID Connect dashboard auth.
 
-A standards-compliant OpenID Connect Relying Party for the ``hermes dashboard``
+A standards-compliant OpenID Connect Relying Party for the ``aetheros dashboard``
 OAuth gate. Unlike the bundled provider (which uses a custom access-token
 JWT),
 this provider speaks **plain OIDC** so it works against any conformant

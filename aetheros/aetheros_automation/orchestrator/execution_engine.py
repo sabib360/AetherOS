@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import Any
+from typing import Any, Callable
 
 from aetheros_automation.orchestrator.types import (
     AgentAssignment, OrchestrationTask,
@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 class ExecutionEngine:
     def __init__(self):
         self._execution_contexts: dict[str, dict[str, Any]] = {}
+        self._event_handlers: dict[str, list[Callable]] = {}
 
     async def execute_task(
         self,
@@ -48,6 +49,8 @@ class ExecutionEngine:
             "completed_at": time.time(),
         }
 
+        summary = result.get("summary", "") if isinstance(result, dict) else ""
+
         result_data = {
             "task_id": task.id,
             "task_name": task.name,
@@ -56,6 +59,7 @@ class ExecutionEngine:
             "model": agent.model,
             "provider": agent.provider,
             "result": result,
+            "summary": summary,
             "status": "completed",
             "duration": time.time() - task.started_at if task.started_at else 0,
         }
@@ -133,8 +137,26 @@ class ExecutionEngine:
 
         return f"Tool '{tool_name}' executed for task '{task.name}'"
 
+    def on(self, event: str, handler: Callable):
+        """Subscribe to engine events (``tool.called`` / ``tool.started`` /
+        ``tool.completed``)."""
+        if event not in self._event_handlers:
+            self._event_handlers[event] = []
+        self._event_handlers[event].append(handler)
+
+    def off(self, event: str, handler: Callable):
+        if event in self._event_handlers:
+            try:
+                self._event_handlers[event].remove(handler)
+            except ValueError:
+                pass
+
     def _emit(self, event: str, data: dict[str, Any]):
-        pass
+        for handler in self._event_handlers.get(event, []):
+            try:
+                handler(data)
+            except Exception:
+                logger.exception("Event handler failed for %s", event)
 
     def get_execution_context(self, task_id: str, agent_id: str) -> dict[str, Any] | None:
         return self._execution_contexts.get(f"{task_id}:{agent_id}")

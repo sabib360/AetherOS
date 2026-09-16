@@ -3,8 +3,8 @@
 On an existing install:
 - Bare `aetheros setup` drops straight into the full reconfigure wizard
   (every prompt shows the current value as its default).
-- `hermes setup --quick` runs the narrower "fill in missing items" flow.
-- `hermes setup --reconfigure` is a backwards-compat alias for the
+- `aetheros setup --quick` runs the narrower "fill in missing items" flow.
+- `aetheros setup --reconfigure` is a backwards-compat alias for the
   bare-setup default.
 
 On a fresh install, all three are no-ops — fall through to first-time setup.
@@ -131,7 +131,7 @@ class TestExistingInstallDefault:
         m["tools"].assert_called_once()
 
     def test_reconfigure_flag_is_backwards_compat_noop(self, existing_install):
-        """`hermes setup --reconfigure` behaves the same as bare `aetheros setup`."""
+        """`aetheros setup --reconfigure` behaves the same as bare `aetheros setup`."""
         args = _make_setup_args(reconfigure=True)
 
         with ExitStack() as stack:

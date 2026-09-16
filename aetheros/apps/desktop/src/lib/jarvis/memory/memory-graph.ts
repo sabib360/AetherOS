@@ -25,16 +25,20 @@ export function createMemory(config: {
   }
 
   nodes.set(node.id, node)
+
   return node
 }
 
 export function updateMemory(id: string, updates: Partial<Pick<MemoryNode, 'content' | 'metadata' | 'label'>>) {
   const node = nodes.get(id)
-  if (!node) return null
 
-  if (updates.content !== undefined) node.content = updates.content
-  if (updates.metadata !== undefined) node.metadata = { ...node.metadata, ...updates.metadata }
-  if (updates.label !== undefined) node.label = updates.label
+  if (!node) {return null}
+
+  if (updates.content !== undefined) {node.content = updates.content}
+
+  if (updates.metadata !== undefined) {node.metadata = { ...node.metadata, ...updates.metadata }}
+
+  if (updates.label !== undefined) {node.label = updates.label}
   node.updatedAt = Date.now()
 
   return node
@@ -42,14 +46,17 @@ export function updateMemory(id: string, updates: Partial<Pick<MemoryNode, 'cont
 
 export function deleteMemory(id: string): boolean {
   const deleted = nodes.delete(id)
+
   // Remove related edges
   for (let i = edges.length - 1; i >= 0; i--) {
-    if (edges[i].targetId === id) edges.splice(i, 1)
+    if (edges[i].targetId === id) {edges.splice(i, 1)}
   }
+
   // Remove relations from other nodes
   for (const node of nodes.values()) {
     node.relations = node.relations.filter(r => r.targetId !== id)
   }
+
   return deleted
 }
 
@@ -59,6 +66,7 @@ export function getMemory(id: string): MemoryNode | undefined {
 
 export function listMemories(type?: MemoryNode['type']): MemoryNode[] {
   const all = Array.from(nodes.values())
+
   return type ? all.filter(n => n.type === type) : all
 }
 
@@ -66,12 +74,15 @@ export function listMemories(type?: MemoryNode['type']): MemoryNode[] {
 
 export function addRelation(sourceId: string, targetId: string, type: MemoryRelation['type'], weight = 1) {
   const source = nodes.get(sourceId)
-  if (!source) return
+
+  if (!source) {return}
 
   // Check if relation already exists
   const existing = source.relations.find(r => r.targetId === targetId && r.type === type)
+
   if (existing) {
     existing.weight = Math.min(5, existing.weight + 0.5)
+
     return
   }
 
@@ -80,7 +91,8 @@ export function addRelation(sourceId: string, targetId: string, type: MemoryRela
 
 export function removeRelation(sourceId: string, targetId: string, type?: MemoryRelation['type']) {
   const source = nodes.get(sourceId)
-  if (!source) return
+
+  if (!source) {return}
 
   source.relations = source.relations.filter(r =>
     r.targetId !== targetId || (type && r.type !== type)
@@ -89,7 +101,8 @@ export function removeRelation(sourceId: string, targetId: string, type?: Memory
 
 export function getRelatedNodes(id: string): MemoryNode[] {
   const node = nodes.get(id)
-  if (!node) return []
+
+  if (!node) {return []}
 
   return node.relations
     .map(r => nodes.get(r.targetId))
@@ -97,6 +110,7 @@ export function getRelatedNodes(id: string): MemoryNode[] {
     .sort((a, b) => {
       const relA = node.relations.find(r => r.targetId === a.id)
       const relB = node.relations.find(r => r.targetId === b.id)
+
       return (relB?.weight ?? 0) - (relA?.weight ?? 0)
     })
 }
@@ -112,22 +126,25 @@ export function searchMemory(query: string, limit = 10): MemoryNode[] {
     const text = `${node.label} ${node.content} ${Object.values(node.metadata).join(' ')}`.toLowerCase()
 
     // Exact match
-    if (text.includes(lower)) score += 10
+    if (text.includes(lower)) {score += 10}
 
     // Word matches
     for (const word of words) {
-      if (text.includes(word)) score += 3
-      if (node.label.toLowerCase().includes(word)) score += 5
+      if (text.includes(word)) {score += 3}
+
+      if (node.label.toLowerCase().includes(word)) {score += 5}
     }
 
     // Type relevance
-    if (node.type === 'knowledge') score += 2
-    if (node.type === 'project') score += 1
+    if (node.type === 'knowledge') {score += 2}
+
+    if (node.type === 'project') {score += 1}
 
     // Recency bonus
     const age = Date.now() - node.updatedAt
-    if (age < 3600000) score += 3 // < 1 hour
-    else if (age < 86400000) score += 1 // < 1 day
+
+    if (age < 3600000) {score += 3} // < 1 hour
+    else if (age < 86400000) {score += 1} // < 1 day
 
     return { node, score }
   })
@@ -143,10 +160,12 @@ export function searchMemory(query: string, limit = 10): MemoryNode[] {
 
 export function getMemoryStats() {
   const all = Array.from(nodes.values())
+
   return {
     total: all.length,
     byType: all.reduce((acc, n) => {
       acc[n.type] = (acc[n.type] ?? 0) + 1
+
       return acc
     }, {} as Record<string, number>),
     totalRelations: all.reduce((sum, n) => sum + n.relations.length, 0),
@@ -160,6 +179,7 @@ export function getMemoryStats() {
 export function findPath(sourceId: string, targetId: string, maxDepth = 5): MemoryNode[] | null {
   if (sourceId === targetId) {
     const node = nodes.get(sourceId)
+
     return node ? [node] : null
   }
 
@@ -167,25 +187,31 @@ export function findPath(sourceId: string, targetId: string, maxDepth = 5): Memo
   const queue: { id: string; path: MemoryNode[] }[] = []
 
   const startNode = nodes.get(sourceId)
-  if (!startNode) return null
+
+  if (!startNode) {return null}
   queue.push({ id: sourceId, path: [startNode] })
   visited.add(sourceId)
 
   while (queue.length > 0) {
     const { id, path } = queue.shift()!
-    if (path.length > maxDepth) continue
+
+    if (path.length > maxDepth) {continue}
 
     const node = nodes.get(id)
-    if (!node) continue
+
+    if (!node) {continue}
 
     for (const rel of node.relations) {
       if (rel.targetId === targetId) {
         const targetNode = nodes.get(targetId)
-        if (targetNode) return [...path, targetNode]
+
+        if (targetNode) {return [...path, targetNode]}
       }
+
       if (!visited.has(rel.targetId)) {
         visited.add(rel.targetId)
         const nextNode = nodes.get(rel.targetId)
+
         if (nextNode) {
           queue.push({ id: rel.targetId, path: [...path, nextNode] })
         }

@@ -67,14 +67,24 @@ class TaskScheduler:
         return True
 
     def enqueue_workflow(self, workflow: Workflow):
-        for step in workflow.steps:
-            task = self.engine.create_task(
-                name=step.get("name", step.get("goal", step.get("description", "Workflow step"))),
-                mode=workflow.mode,
-                priority=step.get("priority", 0),
-            )
-            if step.get("steps"):
-                task.steps = [Step(**s) for s in step["steps"]]
+        tasks = workflow.tasks
+        if not tasks:
+            for step in getattr(workflow, "steps", []) or []:
+                if isinstance(step, dict):
+                    tasks.append(self.engine.create_task(
+                        name=step.get("name", step.get("goal", step.get("description", "Workflow step"))),
+                        description=step.get("description", ""),
+                        priority=step.get("priority", 0),
+                        timeout=step.get("timeout"),
+                    ))
+                else:
+                    tasks.append(self.engine.create_task(
+                        name=getattr(step, "name", "Workflow step"),
+                        description=getattr(step, "description", ""),
+                        priority=getattr(step, "priority", 0),
+                        timeout=getattr(step, "timeout", None),
+                    ))
+        for task in tasks:
             self.enqueue(task)
 
     async def start(self):

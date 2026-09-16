@@ -13,7 +13,7 @@ Design goals:
 - **Loud when it matters, silent otherwise.** If no compromised package is
   installed, the user sees nothing.
 - **Acknowledgeable.** Once the user has read and acted on an advisory they
-  can dismiss it via ``hermes doctor --ack <id>``; the ack is persisted to
+  can dismiss it via ``aetheros doctor --ack <id>``; the ack is persisted to
   ``config.security.acked_advisories`` and survives restart.
 - **Extensible.** Adding a new advisory is one entry in ``ADVISORIES``;
   adding a new compromised version is a one-line edit. No code changes
@@ -21,7 +21,7 @@ Design goals:
 
 The check is invoked from three places:
 
-1. ``aetheros doctor`` (and ``hermes doctor --ack <id>``)
+1. ``aetheros doctor`` (and ``aetheros doctor --ack <id>``)
 2. CLI startup banner (one short line, then full guidance via
    ``aetheros doctor``)
 3. Gateway startup (logged to gateway.log; first interactive message gets
@@ -102,7 +102,7 @@ ADVISORIES: tuple[Advisory, ...] = (
             "environment variables and credential files (~/.npmrc, ~/.pypirc, "
             "~/.aws/credentials, GitHub PATs, cloud SDK tokens) and exfils "
             "them to a hardcoded webhook. If you ran any Python process that "
-            "imported mistralai 2.4.6 — including hermes when configured "
+            "imported mistralai 2.4.6 — including aetheros when configured "
             "with provider=mistral for TTS or STT — assume those credentials "
             "are exposed. PyPI has since removed 2.4.6 and the project ships "
             "clean releases again (2.4.7, 2.4.8); this advisory only fires if "
@@ -115,12 +115,12 @@ ADVISORIES: tuple[Advisory, ...] = (
         remediation=(
             "Run: pip uninstall -y mistralai  (or: uv pip uninstall mistralai)",
             "Rotate API keys in ~/.aetheros/.env (OpenRouter, Anthropic, OpenAI, "
-            "Nous, GitHub, AWS, Google, Mistral, etc.).",
+            "AetherOS, GitHub, AWS, Google, Mistral, etc.).",
             "Audit ~/.npmrc, ~/.pypirc, ~/.aws/credentials, ~/.config/gh/hosts.yml, "
             "and any other credential files for tokens that may have been read.",
             "Check GitHub for unexpected new SSH keys, deploy keys, or webhook "
             "additions on repos you have admin on.",
-            "After cleanup: hermes doctor --ack shai-hulud-2026-05  to dismiss "
+            "After cleanup: aetheros doctor --ack shai-hulud-2026-05  to dismiss "
             "this warning.",
         ),
         published="2026-05-12",

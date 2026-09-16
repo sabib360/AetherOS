@@ -1,20 +1,19 @@
 import { useStore } from '@nanostores/react'
-import { $ide, setIDEMode, toggleSidebar, toggleBottomPanel, toggleRightPanel, togglePanel } from '../../store/developer-ide'
-import { ProjectExplorer } from './project-explorer'
-import { CodeEditor } from './code-editor'
+
+import { $ide, setIDEMode, toggleBottomPanel, togglePanel, toggleRightPanel, toggleSidebar } from '../../store/developer-ide'
+
 import { AIAssistant } from './ai-assistant'
-import { TerminalPanel } from './terminal-panel'
-import { ProblemsPanel } from './problems-panel'
-import { OutputPanel } from './output-panel'
 import { BuildPanel } from './build-panel'
-import { TestPanel } from './test-panel'
-import { GitPanel } from './git-panel'
 import { ChangePreview } from './change-preview'
+import { CodeEditor } from './code-editor'
 import { CodeSearch } from './code-search'
 import { DebugPanel } from './debug-panel'
-import { ProcessManager } from './process-manager'
-import { DependencyManager } from './dependency-manager'
-import { CodeReviewPanel } from './code-review-panel'
+import { GitPanel } from './git-panel'
+import { OutputPanel } from './output-panel'
+import { ProblemsPanel } from './problems-panel'
+import { ProjectExplorer } from './project-explorer'
+import { TerminalPanel } from './terminal-panel'
+import { TestPanel } from './test-panel'
 
 const modes = [
   { id: 'code' as const, label: 'Code', icon: 'code' },
@@ -36,14 +35,14 @@ export function DeveloperIDE() {
     <div className="flex flex-col h-full bg-surface text-foreground">
       <div className="flex items-center justify-between px-3 py-1 bg-surface-secondary border-b border-border">
         <div className="flex items-center gap-1">
-          <button onClick={() => toggleSidebar()} className="p-1 hover:bg-surface-hover rounded" title="Toggle Sidebar">
+          <button className="p-1 hover:bg-surface-hover rounded" onClick={() => toggleSidebar()} title="Toggle Sidebar">
             <span className="codicon codicon-menu" />
           </button>
           {modes.map(m => (
             <button
+              className={`px-2 py-0.5 text-xs rounded flex items-center gap-1 ${ide.mode === m.id ? 'bg-accent text-white' : 'hover:bg-surface-hover'}`}
               key={m.id}
               onClick={() => setIDEMode(m.id)}
-              className={`px-2 py-0.5 text-xs rounded flex items-center gap-1 ${ide.mode === m.id ? 'bg-accent text-white' : 'hover:bg-surface-hover'}`}
             >
               <span className={`codicon codicon-${m.icon}`} />
               {m.label}
@@ -54,7 +53,7 @@ export function DeveloperIDE() {
           {ide.activeProjectId ? `${ide.activeProjectId} — ${ide.activeFilePath || 'no file'}` : 'No project open'}
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => toggleRightPanel()} className="p-1 hover:bg-surface-hover rounded" title="Toggle AI Assistant">
+          <button className="p-1 hover:bg-surface-hover rounded" onClick={() => toggleRightPanel()} title="Toggle AI Assistant">
             <span className="codicon codicon-comment-discussion" />
           </button>
         </div>
@@ -66,9 +65,9 @@ export function DeveloperIDE() {
             <div className="flex border-b border-border">
               {ide.panels.filter(p => p.position === 'left').map(p => (
                 <button
+                  className={`flex-1 px-2 py-1.5 text-xs text-center ${p.visible ? 'bg-surface text-foreground border-b-2 border-accent' : 'text-foreground-secondary hover:bg-surface-hover'}`}
                   key={p.id}
                   onClick={() => togglePanel(p.id)}
-                  className={`flex-1 px-2 py-1.5 text-xs text-center ${p.visible ? 'bg-surface text-foreground border-b-2 border-accent' : 'text-foreground-secondary hover:bg-surface-hover'}`}
                 >
                   {p.label}
                 </button>
@@ -91,9 +90,9 @@ export function DeveloperIDE() {
               <div className="flex border-b border-border">
                 {ide.panels.filter(p => p.position === 'bottom').map(p => (
                   <button
+                    className={`px-3 py-1 text-xs ${p.visible ? 'bg-surface text-foreground border-b-2 border-accent' : 'text-foreground-secondary hover:bg-surface-hover'}`}
                     key={p.id}
                     onClick={() => togglePanel(p.id)}
-                    className={`px-3 py-1 text-xs ${p.visible ? 'bg-surface text-foreground border-b-2 border-accent' : 'text-foreground-secondary hover:bg-surface-hover'}`}
                   >
                     {p.label}
                   </button>
@@ -130,7 +129,7 @@ export function DeveloperIDE() {
             <div className="px-3 py-2 border-b border-border font-medium text-xs flex items-center gap-2">
               <span className="codicon codicon-comment-discussion" />
               AI Assistant
-              <button onClick={() => toggleRightPanel()} className="ml-auto p-0.5 hover:bg-surface-hover rounded">
+              <button className="ml-auto p-0.5 hover:bg-surface-hover rounded" onClick={() => toggleRightPanel()}>
                 <span className="codicon codicon-close" />
               </button>
             </div>

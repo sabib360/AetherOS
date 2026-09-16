@@ -1,8 +1,9 @@
 import { useStore } from '@nanostores/react'
-import { useState, useEffect, useCallback } from 'react'
-import { $codeEditor, openEditorTab, closeEditorTab, setActiveTab, toggleSplitView, clearSearch, setSearchState } from '../../store/code-editor'
+import { useEffect, useState } from 'react'
+
+import { $codeEditor, clearSearch, closeEditorTab, setActiveTab, toggleSplitView } from '../../store/code-editor'
+import { closeFile } from '../../store/developer-ide'
 import { $projectWorkspace } from '../../store/project-workspace'
-import { closeFile, $ide } from '../../store/developer-ide'
 
 const languageMap: Record<string, string> = {
   py: 'python', ts: 'typescript', tsx: 'typescriptreact', js: 'javascript', jsx: 'javascriptreact',
@@ -34,28 +35,28 @@ export function CodeEditor() {
       <div className="flex border-b border-border bg-surface-secondary overflow-x-auto">
         {editor.tabs.map(tab => (
           <div
-            key={tab.filePath}
-            onClick={() => { setActiveTab(tab.filePath); closeFile(tab.filePath); closeEditorTab(tab.filePath) }}
             className={`flex items-center gap-1 px-3 py-1.5 text-xs cursor-pointer border-r border-border min-w-0
               ${tab.filePath === editor.activeTabPath ? 'bg-surface text-foreground border-t-2 border-t-accent' : 'text-foreground-secondary hover:bg-surface-hover'}
               ${tab.isModified ? 'border-t-2 border-t-yellow-500' : ''}`}
+            key={tab.filePath}
+            onClick={() => { setActiveTab(tab.filePath); closeFile(tab.filePath); closeEditorTab(tab.filePath) }}
             style={{ borderTopWidth: tab.filePath === editor.activeTabPath ? 2 : 0 }}
           >
             <span className={`codicon codicon-${tab.filePath === editor.activeTabPath ? 'circle-filled' : 'circle-outline'} text-2xs ${tab.isModified ? 'text-yellow-500' : ''}`} />
             <span className="truncate max-w-32">{tab.fileName}</span>
             <button
-              onClick={e => { e.stopPropagation(); closeFile(tab.filePath); closeEditorTab(tab.filePath) }}
               className="ml-1 p-0.5 hover:bg-surface-hover rounded opacity-60 hover:opacity-100"
+              onClick={e => { e.stopPropagation(); closeFile(tab.filePath); closeEditorTab(tab.filePath) }}
             >
               <span className="codicon codicon-close text-2xs" />
             </button>
           </div>
         ))}
         <div className="flex-1" />
-        <button onClick={() => toggleSplitView()} className="px-2 hover:bg-surface-hover text-foreground-secondary" title="Split View">
+        <button className="px-2 hover:bg-surface-hover text-foreground-secondary" onClick={() => toggleSplitView()} title="Split View">
           <span className="codicon codicon-split-horizontal text-xs" />
         </button>
-        <button onClick={() => { clearSearch() }} className="px-2 hover:bg-surface-hover text-foreground-secondary" title="Search">
+        <button className="px-2 hover:bg-surface-hover text-foreground-secondary" onClick={() => { clearSearch() }} title="Search">
           <span className="codicon codicon-search text-xs" />
         </button>
       </div>
@@ -77,7 +78,7 @@ function EditorContent({ tab }: { tab: any }) {
   const ws = useStore($projectWorkspace)
 
   useEffect(() => {
-    if (!ws.currentProject) return
+    if (!ws.currentProject) {return}
     const fullPath = ws.currentProject.path + '/' + tab.filePath
     fetch('/api/read-file?path=' + encodeURIComponent(fullPath))
       .then(r => r.text())
@@ -92,7 +93,7 @@ function EditorContent({ tab }: { tab: any }) {
       <table className="w-full border-collapse">
         <tbody>
           {lines.map((line, i) => (
-            <tr key={i} className="hover:bg-surface-hover/30">
+            <tr className="hover:bg-surface-hover/30" key={i}>
               <td className="select-none text-right px-3 text-foreground-secondary w-12 border-r border-border align-top">
                 {i + 1}
               </td>

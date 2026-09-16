@@ -73,15 +73,15 @@ export function CanvasNode({ node, isSelected, isEditing, onSelect, onDragStart,
         isSelected && 'ring-2 ring-primary/50 shadow-lg shadow-primary/10',
         isEditing && 'ring-2 ring-primary shadow-xl',
       )}
+      onClick={handleClick}
+      onDoubleClick={onDoubleClick}
+      onMouseDown={onDragStart}
       style={{
         left: node.position.x,
         top: node.position.y,
         width: node.size.width,
         height: node.size.height,
       }}
-      onClick={handleClick}
-      onMouseDown={onDragStart}
-      onDoubleClick={onDoubleClick}
     >
       <div className="flex h-full items-center gap-2 px-3">
         <div className={cn('flex items-center gap-1.5 flex-1 min-w-0')}>
@@ -102,13 +102,12 @@ export function CanvasNode({ node, isSelected, isEditing, onSelect, onDragStart,
 
       {node.ports.filter(p => p.type === 'input').map(port => (
         <div
-          key={port.id}
           className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2"
+          key={port.id}
         >
           <div
             className={cn(
-              'h-3 w-3 cursor-crosshair rounded-full border-2 transition-all hover:scale-125 hover:border-primary',
-              false ? 'border-primary bg-primary' : 'border-(--ui-stroke-tertiary) bg-background'
+              'h-3 w-3 cursor-crosshair rounded-full border-2 transition-all hover:scale-125 hover:border-primary border-(--ui-stroke-tertiary) bg-background'
             )}
             onMouseDown={e => handlePortMouseDown(port.id, e)}
             onMouseUp={() => onPortMouseUp(port.id)}
@@ -119,13 +118,12 @@ export function CanvasNode({ node, isSelected, isEditing, onSelect, onDragStart,
 
       {node.ports.filter(p => p.type === 'output').map(port => (
         <div
-          key={port.id}
           className="absolute right-0 top-1/2 translate-x-1/2 -translate-y-1/2"
+          key={port.id}
         >
           <div
             className={cn(
-              'h-3 w-3 cursor-crosshair rounded-full border-2 transition-all hover:scale-125 hover:border-primary',
-              false ? 'border-primary bg-primary' : 'border-(--ui-stroke-tertiary) bg-background'
+              'h-3 w-3 cursor-crosshair rounded-full border-2 transition-all hover:scale-125 hover:border-primary border-(--ui-stroke-tertiary) bg-background'
             )}
             onMouseDown={e => handlePortMouseDown(port.id, e)}
             onMouseUp={() => onPortMouseUp(port.id)}
@@ -141,7 +139,8 @@ export function CanvasNode({ node, isSelected, isEditing, onSelect, onDragStart,
             onMouseDown={e => {
               e.stopPropagation()
               const port = node.ports.find(p => p.id.endsWith('-false'))
-              if (port) handlePortMouseDown(port.id, e)
+
+              if (port) {handlePortMouseDown(port.id, e)}
             }}
             title="False"
           />

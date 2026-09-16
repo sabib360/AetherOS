@@ -31,7 +31,10 @@ import {
   FileText,
   Globe,
   Heart,
+  Home,
   KeyRound,
+  Layers,
+  LayoutGrid,
   ListChecks,
   Menu,
   MessageSquare,
@@ -166,6 +169,15 @@ import {
 } from "@/pages/tasks";
 import ChatPage from "@/pages/ChatPage";
 import LiveChatPage from "@/pages/LiveChatPage";
+import HomePage from "@/pages/HomePage";
+import WorkspacesPage from "@/pages/WorkspacesPage";
+import LauncherPage from "@/pages/LauncherPage";
+import { OsTopBar, OsDrawers } from "@/os/chrome";
+import { UniversalSearch } from "@/os/UniversalSearch";
+import { LauncherOverlay } from "@/os/Launcher";
+import { BootScreen, OnboardingFlow, LockScreen } from "@/os/lifecycle";
+import { useOsStore } from "@/os/store";
+import "@/os/os.css";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { useI18n } from "@/i18n";
@@ -178,7 +190,7 @@ import { api } from "@/lib/api";
 import type { StatusResponse } from "@/lib/api";
 
 function RootRedirect() {
-  return <Navigate to="/sessions" replace />;
+  return <Navigate to="/home" replace />;
 }
 
 function UnknownRouteFallback({ pluginsLoading }: { pluginsLoading: boolean }) {
@@ -186,7 +198,7 @@ function UnknownRouteFallback({ pluginsLoading }: { pluginsLoading: boolean }) {
     // Render nothing during the plugin-load window — a spinner here would just flash.
     return null;
   }
-  return <Navigate to="/sessions" replace />;
+  return <Navigate to="/home" replace />;
 }
 
 const CHAT_NAV_ITEM: NavItem = {
@@ -214,6 +226,9 @@ const LIVE_NAV_ITEM: NavItem = {
  */
 const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/": RootRedirect,
+  "/home": HomePage,
+  "/workspaces": WorkspacesPage,
+  "/launcher": LauncherPage,
   "/live": LiveChatPage,
   "/sessions": SessionsPage,
   "/files": FilesPage,
@@ -519,6 +534,9 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   Wrench,
   Zap,
   Heart,
+  Home,
+  Layers,
+  LayoutGrid,
   Star,
   Code,
   Download,
@@ -744,9 +762,14 @@ export default function App() {
   );
 
   const builtinNav = useMemo(() => {
+    const osTop: NavItem[] = [
+      { path: "/home", label: "Home", icon: Home },
+      { path: "/launcher", label: "Launcher", icon: LayoutGrid },
+      { path: "/workspaces", label: "Workspaces", icon: Layers },
+    ];
     const base = embeddedChat
-      ? [CHAT_NAV_ITEM, LIVE_NAV_ITEM, ...BUILTIN_NAV_REST]
-      : [LIVE_NAV_ITEM, ...BUILTIN_NAV_REST];
+      ? [CHAT_NAV_ITEM, LIVE_NAV_ITEM, ...osTop, ...BUILTIN_NAV_REST]
+      : [LIVE_NAV_ITEM, ...osTop, ...BUILTIN_NAV_REST];
     return showTokenAnalytics
       ? base
       : base.filter((n) => n.path !== "/analytics");
@@ -798,10 +821,12 @@ export default function App() {
 
   return (
     <ProfileProvider>
+    <OsShellHost>
     <div
       data-layout-variant={layoutVariant}
       className="flex h-dvh max-h-dvh min-h-0 flex-col overflow-hidden bg-black text-text-primary antialiased"
     >
+      <OsTopBarHost />
       <SelectionSwitcher />
       <Backdrop />
       <PluginSlot name="backdrop" />
@@ -1103,9 +1128,85 @@ export default function App() {
       </div>
 
       <PluginSlot name="overlay" />
+      <UniversalSearch />
+      <LauncherOverlay />
+      <OsDrawers />
     </div>
+    </OsShellHost>
     </ProfileProvider>
   );
+}
+
+/**
+ * OS shell host: boot gate, first-run onboarding, lock screen, and offline
+ * tracking. Rendered outside the routed tree so it wraps every surface.
+ */
+function OsShellHost({ children }: { children: ReactNode }) {
+  const booted = useOsStore((s) => s.booted);
+  const onboarded = useOsStore((s) => s.onboarded);
+  const locked = useOsStore((s) => s.locked);
+  const setOffline = useOsStore((s) => s.setOffline);
+  const [bootDismissed, setBootDismissed] = useState(false);
+
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, [setOffline]);
+
+  const showBoot = !booted && !bootDismissed;
+
+  return (
+    <>
+      {children}
+      {showBoot && <BootScreen onDone={() => setBootDismissed(true)} />}
+      {!showBoot && !onboarded && <OnboardingFlow />}
+      {locked && <LockScreen />}
+    </>
+  );
+}
+
+/** OS top bar with live task/agent counts from the real orchestrator API. */
+function OsTopBarHost() {
+  const [counts, setCounts] = useState({ tasks: 0, agents: 0 });
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const poll = async () => {
+      try {
+        const { orchestratorApi } = await import("@/lib/orchestrator-api");
+        const [plans, agents] = await Promise.allSettled([
+          orchestratorApi.listPlans("?limit=50"),
+          orchestratorApi.listActiveAgents(),
+        ]);
+        if (cancelled) return;
+        const activePlans = plans.status === "fulfilled"
+          ? (plans.value?.plans ?? []).filter((p: Record<string, unknown>) =>
+              ["running", "planning", "RUNNING", "PLANNING", "paused"].includes(String(p.status ?? ""))).length
+          : 0;
+        setCounts({
+          tasks: activePlans,
+          agents: agents.status === "fulfilled" && Array.isArray(agents.value) ? agents.value.length : 0,
+        });
+      } catch {
+        if (!cancelled) setCounts({ tasks: 0, agents: 0 });
+      }
+    };
+    void poll();
+    timer = setInterval(() => void poll(), 30000);
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, []);
+
+  return <OsTopBar activeTasks={counts.tasks} activeAgents={counts.agents} />;
 }
 
 /**

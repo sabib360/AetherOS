@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { addActivityEvent } from '@/store/dashboard'
-import { repairSystem, type RepairAction, type RepairLevel } from '../../../engine/self-healing/repair-system'
+
 import { healthEngine } from '../../../engine/self-healing/health-engine'
+import { type RepairAction, type RepairLevel, repairSystem } from '../../../engine/self-healing/repair-system'
 
 const LEVEL_LABELS: Record<RepairLevel, string> = { quick: 'Quick', full: 'Full', deep: 'Deep' }
 
@@ -75,15 +76,16 @@ export function AutoRepairPanel() {
                   return (
                     <RepairActionRow
                       action={action}
+                      destructive
                       isBusy={isBusy}
                       key={action.id}
                       onRun={() => setConfirmReset(true)}
                       result={results[action.id]}
                       running={running === action.id}
-                      destructive
                     />
                   )
                 }
+
                 return (
                   <RepairActionRow
                     action={action}

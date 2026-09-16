@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 
 export function ProjectsView() {
   return (
@@ -21,10 +21,10 @@ export function ProjectsView() {
       }
     >
       <EmptyState
+        action={<Button>Open Folder</Button>}
+        description="Open a folder to add it to your projects"
         icon="project"
         title="No projects yet"
-        description="Open a folder to add it to your projects"
-        action={<Button>Open Folder</Button>}
       />
     </PageShell>
   )

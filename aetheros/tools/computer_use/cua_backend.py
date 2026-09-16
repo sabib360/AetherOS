@@ -86,7 +86,7 @@ def cua_driver_binary_available() -> bool:
 def cua_driver_install_hint() -> str:
     return (
         "cua-driver is not installed. Install with one of:\n"
-        "  hermes computer-use install\n"
+        "  aetheros computer-use install\n"
         "Or run the upstream installer directly:\n"
         '  /bin/bash -c "$(curl -fsSL '
         'https://raw.githubusercontent.com/trycua/cua/main/libs/cua-driver/scripts/install.sh)"\n'
@@ -425,7 +425,7 @@ class CuaDriverBackend(ComputerUseBackend):
     def capture(self, mode: str = "som", app: Optional[str] = None) -> CaptureResult:
         """Capture the frontmost on-screen window (optionally filtered by app name).
 
-        Maps hermes `capture(mode, app)` → cua-driver `list_windows` +
+        Maps aetheros `capture(mode, app)` → cua-driver `list_windows` +
         `get_window_state` (ax/som) or `screenshot` (vision).
         """
         # Step 1: enumerate on-screen windows to find target pid/window_id.
@@ -760,6 +760,77 @@ class CuaDriverBackend(ComputerUseBackend):
             )
         return ActionResult(ok=False, action="focus_app",
                             message=f"No on-screen window found for app '{app}'.")
+
+    # ── App / system introspection ──────────────────────────────────
+    def get_system_info(self) -> Dict[str, Any]:
+        from tools.computer_use.capabilities import detect_platform_info
+        info = detect_platform_info()
+        return {
+            "os": info.os,
+            "os_version": info.os_version,
+            "architecture": info.architecture,
+            "session_type": info.session_type,
+            "platform": info.to_dict(),
+        }
+
+    def get_capabilities(self) -> Dict[str, Any]:
+        from tools.computer_use.capabilities import (
+            backend_capabilities, detect_platform_info,
+        )
+        platform_info = detect_platform_info()
+        return {
+            "os": platform_info.os,
+            "platform": platform_info.to_dict(),
+            "actions": backend_capabilities("cua"),
+        }
+
+    # ── Application launch / close ────────────────────────────────
+    def launch_app(self, app: str, path: Optional[str] = None) -> ActionResult:
+        """Launch ``app`` via cua-driver's launch tool (best-effort).
+
+        The MCP tool name varies across cua-driver versions (``launch_app``
+        / ``open_app``); we probe both and report a clear error when neither
+        exists on this build.
+        """
+        name = (app or "").strip()
+        if not name and not path:
+            return ActionResult(ok=False, action="launch_app",
+                                message="launch_app requires `app` or `path`")
+        args: Dict[str, Any] = {}
+        if path:
+            args["path"] = path
+        else:
+            args["app"] = name
+        for tool in ("launch_app", "open_app"):
+            try:
+                out = self._session.call_tool(tool, args, timeout=15.0)
+            except Exception as exc:  # noqa: BLE001 - tool may not exist
+                logger.debug("cua-driver %s not available: %s", tool, exc)
+                continue
+            if out["isError"]:
+                continue
+            return self._action(tool, args)
+        return ActionResult(ok=False, action="launch_app",
+                            message="cua-driver exposes neither launch_app nor open_app on this build")
+
+    def close_app(self, app: str, pid: Optional[int] = None) -> ActionResult:
+        """Gracefully quit ``app`` via cua-driver (best-effort tool probing)."""
+        args: Dict[str, Any] = {}
+        if pid is not None:
+            args["pid"] = pid
+        else:
+            args["app"] = (app or "").strip()
+        for tool in ("close_app", "quit_app"):
+            try:
+                out = self._session.call_tool(tool, args, timeout=15.0)
+            except Exception as exc:  # noqa: BLE001 - tool may not exist
+                logger.debug("cua-driver %s not available: %s", tool, exc)
+                continue
+            if out["isError"]:
+                continue
+            return self._action(tool, args)
+        return ActionResult(ok=False, action="close_app",
+                            message="cua-driver exposes neither close_app nor quit_app on this build")
 
     # ── Internal ───────────────────────────────────────────────────
     def _action(self, name: str, args: Dict[str, Any]) -> ActionResult:

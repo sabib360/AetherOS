@@ -328,6 +328,8 @@ class IntelligenceEngine:
         return self._research.research(query, sources=sources)
 
     def deep_research(self, topic: str, depth: int = 2) -> dict:
+        if not self._initialized:
+            self.initialize()
         return self._research.deep_research(topic, depth=depth)
 
     # ------------------------------------------------------------------

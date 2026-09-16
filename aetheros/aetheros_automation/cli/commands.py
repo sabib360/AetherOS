@@ -23,6 +23,9 @@ def _get_engine() -> Any:
 def _run_async(coro: Any, timeout: float = 30) -> Any:
     try:
         loop = asyncio.get_event_loop()
+        if loop.is_closed():
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
         if loop.is_running():
             future = asyncio.run_coroutine_threadsafe(coro, loop)
             return future.result(timeout=timeout)
@@ -31,15 +34,26 @@ def _run_async(coro: Any, timeout: float = 30) -> Any:
         return asyncio.run(coro)
 
 
+def _task_goal(task: Any) -> str:
+    return (
+        task.metadata.get("goal", "") if hasattr(task, "metadata") and task.metadata else ""
+    ) or getattr(task, "goal", "") or task.name or task.description or "Unnamed"
+
+
 def _task_summary(task: Any) -> str:
     from aetheros_automation.models.models import TaskStatus
 
     status = task.status.value if task.status else "unknown"
-    name = task.goal if hasattr(task, "goal") and task.goal else "Unnamed"
+    name = _task_goal(task)
+    mode = (
+        task.metadata.get("mode", "")
+        if hasattr(task, "metadata") and task.metadata
+        else ""
+    ) or (getattr(task, "mode", None) or "N/A")
     return (
         f"  [{task.id}] {name}\n"
         f"    Status: {status}\n"
-        f"    Mode:   {task.mode.value if hasattr(task, 'mode') and task.mode else 'N/A'}\n"
+        f"    Mode:   {mode}\n"
         f"    Steps:  {len(task.steps) if hasattr(task, 'steps') and task.steps else 0}\n"
         f"    Created: {_fmt_dt(task.created_at) if hasattr(task, 'created_at') and task.created_at else '—'}"
         f"{'  |  Completed: ' + _fmt_dt(task.completed_at) if hasattr(task, 'completed_at') and task.completed_at else ''}\n"
@@ -83,7 +97,7 @@ def task_cmd(args: list[str]) -> str:
         goal = " ".join(args[1:]) if len(args) > 1 else "New Task"
         task = engine.create_task(goal=goal)
         engine.submit_task(task)
-        return f"Task created and submitted.\n  ID:   {task.id}\n  Goal: {task.goal}"
+        return f"Task created and submitted.\n  ID:   {task.id}\n  Goal: {_task_goal(task)}"
 
     elif sub == "list":
         from aetheros_automation.models.models import TaskStatus
@@ -139,7 +153,7 @@ def automate_cmd(args: list[str]) -> str:
     engine = _get_engine()
     task = engine.create_task(goal=description)
 
-    out = f"Task created from description.\n  ID:   {task.id}\n  Goal: {task.goal}\n\nRunning task {task.id} ..."
+    out = f"Task created from description.\n  ID:   {task.id}\n  Goal: {_task_goal(task)}\n\nRunning task {task.id} ..."
     logger.info(out)
 
     engine.submit_task(task)

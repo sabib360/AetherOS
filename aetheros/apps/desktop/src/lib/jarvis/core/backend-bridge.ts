@@ -1,4 +1,4 @@
-import { addJarvisNotification, syncEngineState, setAutonomyState, updateEngineStats, setJarvisOrbState, setJarvisThinkingStage, addJarvisNotification as addToast } from '@/store/jarvis-mode'
+import { addJarvisNotification as addToast, setAutonomyState, syncEngineState, updateEngineStats } from '@/store/jarvis-mode'
 
 const BACKEND_URL = 'http://127.0.0.1:9789'
 const WS_URL = 'ws://127.0.0.1:9789/api/jarvis/ws'
@@ -15,26 +15,32 @@ class JarvisBackendBridge {
   get isConnected() { return this.connected }
 
   on(type: string, handler: MessageHandler) {
-    if (!this.handlers.has(type)) this.handlers.set(type, [])
+    if (!this.handlers.has(type)) {this.handlers.set(type, [])}
     this.handlers.get(type)!.push(handler)
+
     return () => {
       const arr = this.handlers.get(type)
+
       if (arr) {
         const idx = arr.indexOf(handler)
-        if (idx >= 0) arr.splice(idx, 1)
+
+        if (idx >= 0) {arr.splice(idx, 1)}
       }
     }
   }
 
   private emit(type: string, data: any) {
     const arr = this.handlers.get(type)
-    if (arr) arr.forEach(h => { try { h(data) } catch {} })
+
+    if (arr) {arr.forEach(h => { try { h(data) } catch {} })}
     const wildcard = this.handlers.get('*')
-    if (wildcard) wildcard.forEach(h => { try { h({ type, data }) } catch {} })
+
+    if (wildcard) {wildcard.forEach(h => { try { h({ type, data }) } catch {} })}
   }
 
   async connect(): Promise<boolean> {
-    if (this.connected) return true
+    if (this.connected) {return true}
+
     if (this.ws) {
       try { this.ws.close() } catch {}
     }
@@ -42,15 +48,18 @@ class JarvisBackendBridge {
     return new Promise(resolve => {
       try {
         const ws = new WebSocket(WS_URL)
+
         ws.onopen = () => {
           this.connected = true
           this.ws = ws
           console.log('[Jarvis] Connected to backend')
           resolve(true)
         }
+
         ws.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data)
+
             if (msg.type === 'pong' && msg.id && this.pendingRequests.has(msg.id)) {
               const pending = this.pendingRequests.get(msg.id)!
               clearTimeout(pending.timeout)
@@ -61,6 +70,7 @@ class JarvisBackendBridge {
             }
           } catch {}
         }
+
         ws.onclose = () => {
           this.connected = false
           this.ws = null
@@ -68,6 +78,7 @@ class JarvisBackendBridge {
           this.scheduleReconnect()
           resolve(false)
         }
+
         ws.onerror = () => {
           this.connected = false
           resolve(false)
@@ -79,7 +90,7 @@ class JarvisBackendBridge {
   }
 
   private scheduleReconnect() {
-    if (this.reconnectTimer) return
+    if (this.reconnectTimer) {return}
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
       this.connect()
@@ -91,10 +102,12 @@ class JarvisBackendBridge {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null
     }
+
     if (this.ws) {
       try { this.ws.close() } catch {}
       this.ws = null
     }
+
     this.connected = false
   }
 
@@ -110,13 +123,17 @@ class JarvisBackendBridge {
     return new Promise((resolve, reject) => {
       if (!this.ws || !this.connected) {
         reject(new Error('Not connected'))
+
         return
       }
+
       const id = `req_${++this.requestId}`
+
       const timeout = setTimeout(() => {
         this.pendingRequests.delete(id)
         reject(new Error('Request timeout'))
       }, 30000)
+
       this.pendingRequests.set(id, { resolve, reject, timeout })
       this.ws.send(JSON.stringify({ type, data, id }))
     })
@@ -128,7 +145,9 @@ class JarvisBackendBridge {
         headers: { 'Content-Type': 'application/json', ...options.headers as any },
         ...options,
       })
-      if (!res.ok) return null
+
+      if (!res.ok) {return null}
+
       return await res.json() as T
     } catch {
       return null
@@ -159,6 +178,7 @@ export async function connectToBackend() {
     })
 
     const stats = await jarvisBridge.fetchAPI<any>('/api/jarvis/stats')
+
     if (stats) {
       updateEngineStats({
         tasks: stats.tasks,
@@ -169,12 +189,14 @@ export async function connectToBackend() {
     }
 
     const status = await jarvisBridge.fetchAPI<any>('/api/jarvis/status')
+
     if (status) {
       syncEngineState({
         phase: status.engine?.phase || 'idle',
         cycleCount: status.engine?.cycleCount || 0,
         isRunning: status.engine?.isRunning || false,
       })
+
       if (status.autonomy) {
         setAutonomyState(status.autonomy.enabled, status.autonomy.level)
       }

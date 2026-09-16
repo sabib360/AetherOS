@@ -1,16 +1,17 @@
 import { useStore } from '@nanostores/react'
 import { useEffect } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
-import { $updateStatus, checkUpdates, startUpdatePoller, stopUpdatePoller, applyUpdates } from '@/store/updates'
+import { $updateStatus, applyUpdates, checkUpdates, startUpdatePoller, stopUpdatePoller } from '@/store/updates'
 
 export function UpdatesView() {
   const updateState = useStore($updateStatus)
 
   useEffect(() => {
     startUpdatePoller()
+
     return () => stopUpdatePoller()
   }, [])
 

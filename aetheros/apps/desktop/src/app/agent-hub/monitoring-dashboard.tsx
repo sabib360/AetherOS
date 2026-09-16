@@ -1,7 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { useMemo } from 'react'
 
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { $agentHub } from '@/store/agent-hub'
 
@@ -15,6 +14,7 @@ export function MonitoringDashboard() {
     const totalRuns = agents.reduce((s, a) => s + a.runCount, 0)
     const totalCost = tasks.reduce((s, t) => s + t.costUsd, 0)
     const totalTokens = tasks.reduce((s, t) => s + t.inputTokens + t.outputTokens, 0)
+
     return { running, totalRuns, totalCost, totalTokens }
   }, [state.agents, state.tasks])
 
@@ -43,7 +43,7 @@ export function MonitoringDashboard() {
               { label: 'Token Usage', value: `${(stats.totalTokens / 1000).toFixed(0)}K`, sub: 'all agents', color: 'text-purple-600' },
               { label: 'Total Cost', value: `$${stats.totalCost.toFixed(2)}`, sub: 'lifetime', color: 'text-orange-600' }
             ].map(s => (
-              <div key={s.label} className="rounded-xl border p-4">
+              <div className="rounded-xl border p-4" key={s.label}>
                 <div className="text-xs text-muted-foreground">{s.label}</div>
                 <div className={cn('mt-1 text-2xl font-bold', s.color)}>{s.value}</div>
                 <div className="mt-0.5 text-xs text-muted-foreground">{s.sub}</div>
@@ -92,7 +92,7 @@ export function MonitoringDashboard() {
             </div>
             <div className="space-y-2">
               {state.agents.slice(0, 6).map(agent => (
-                <div key={agent.id} className="flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm">
+                <div className="flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm" key={agent.id}>
                   <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', agent.status === 'running' ? 'bg-green-500' : agent.status === 'error' ? 'bg-red-500' : 'bg-gray-400')} />
                   <span className="flex-1 truncate">{agent.name}</span>
                   <span className="text-xs text-muted-foreground">{agent.runCount} runs</span>
@@ -109,7 +109,7 @@ export function MonitoringDashboard() {
                 <p className="text-sm text-muted-foreground">No recent task activity</p>
               ) : (
                 recentTasks.map(task => (
-                  <div key={task.id} className="flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm">
+                  <div className="flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm" key={task.id}>
                     <span className={cn('h-2 w-2 shrink-0 rounded-full', task.status === 'completed' ? 'bg-green-500' : task.status === 'failed' ? 'bg-red-500' : task.status === 'running' ? 'bg-blue-500 animate-pulse' : 'bg-gray-400')} />
                     <span className="flex-1 truncate">{task.agentName}</span>
                     <span className="text-xs text-muted-foreground capitalize">{task.status}</span>

@@ -1,4 +1,4 @@
-"""Tests for Bug #12905 fix — stale OAuth token detection in hermes model flow.
+"""Tests for Bug #12905 fix — stale OAuth token detection in aetheros model flow.
 
 Bug 3: `aetheros model` with `provider=anthropic` skips OAuth re-authentication
 when a stale ANTHROPIC_TOKEN exists in ~/.aetheros/.env but no valid

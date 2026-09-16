@@ -1,5 +1,5 @@
-import type { ExecutionPlan, ExecutionPlanStep, Intent } from '../types'
 import { searchMemory } from '../memory/memory-graph'
+import type { ExecutionPlan, ExecutionPlanStep, Intent } from '../types'
 import { getWorkspaceContext } from '../workspace/workspace-awareness'
 
 export interface ReasoningContext {
@@ -22,9 +22,12 @@ export function analyzeContext(intent: Intent): ReasoningContext {
   const memoryResults = searchMemory(intent.type, 5)
   const workspaceCtx = getWorkspaceContext()
   const ctxParts: string[] = []
-  if (workspaceCtx.cwd) ctxParts.push(`cwd: ${workspaceCtx.cwd}`)
-  if (workspaceCtx.gitRoot) ctxParts.push(`git: ${workspaceCtx.gitRoot}`)
-  if (workspaceCtx.branch) ctxParts.push(`branch: ${workspaceCtx.branch}`)
+
+  if (workspaceCtx.cwd) {ctxParts.push(`cwd: ${workspaceCtx.cwd}`)}
+
+  if (workspaceCtx.gitRoot) {ctxParts.push(`git: ${workspaceCtx.gitRoot}`)}
+
+  if (workspaceCtx.branch) {ctxParts.push(`branch: ${workspaceCtx.branch}`)}
 
   return {
     intent,
@@ -110,6 +113,7 @@ export function reflectOnExecution(plan: ExecutionPlan): {
   }
 
   const totalTime = plan.endTime ? plan.endTime - plan.startTime : Date.now() - plan.startTime
+
   if (totalTime > 30000) {
     improvements.push('Execution took longer than expected — consider parallel execution')
   }
@@ -125,8 +129,10 @@ export function reflectOnExecution(plan: ExecutionPlan): {
 export function generateSmartSuggestion(intent: Intent): string {
   const ctx = analyzeContext(intent)
   const suggestions = generateSuggestions(ctx)
+
   if (suggestions.length > 0) {
     return suggestions[0].message
   }
+
   return ''
 }

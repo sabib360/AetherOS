@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { memo } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
-import { $jarvisThinkingStage, $jarvisThinkingLabel, type ThinkingStage } from '@/store/jarvis-mode'
+
+import { $jarvisThinkingLabel, $jarvisThinkingStage, type ThinkingStage } from '@/store/jarvis-mode'
 
 const STAGES: { stage: ThinkingStage; label: string; icon: string; color: string }[] = [
   { stage: 'understanding', label: 'Understanding', icon: 'search', color: '#00d4ff' },
@@ -23,21 +24,20 @@ function LiveThinkingComponent() {
   const isActive = stage !== 'idle' && stage !== 'complete'
   const currentIdx = getStageIndex(stage)
 
-  if (stage === 'idle') return null
+  if (stage === 'idle') {return null}
 
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -10 }}
         className="flex flex-col items-center gap-3 py-4"
+        exit={{ opacity: 0, y: -10 }}
+        initial={{ opacity: 0, y: -10 }}
       >
         {/* Pulsing core indicator */}
         {isActive && (
           <div className="relative">
             <motion.div
-              className="size-3 rounded-full bg-[#00d4ff]"
               animate={{
                 scale: [1, 1.4, 1],
                 opacity: [0.8, 0.4, 0.8],
@@ -47,6 +47,7 @@ function LiveThinkingComponent() {
                   '0 0 12px #00d4ff60'
                 ]
               }}
+              className="size-3 rounded-full bg-[#00d4ff]"
               transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
             />
           </div>
@@ -60,8 +61,9 @@ function LiveThinkingComponent() {
             const isFuture = i > currentIdx
 
             return (
-              <div key={s.stage} className="flex items-center gap-1">
+              <div className="flex items-center gap-1" key={s.stage}>
                 <motion.div
+                  animate={isCurrent ? { scale: [1, 1.05, 1] } : undefined}
                   className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium transition-all ${
                     isCurrent
                       ? 'bg-white/[0.1] border border-white/[0.15]'
@@ -69,7 +71,6 @@ function LiveThinkingComponent() {
                         ? 'opacity-50'
                         : 'opacity-20'
                   }`}
-                  animate={isCurrent ? { scale: [1, 1.05, 1] } : undefined}
                   transition={isCurrent ? { duration: 1.5, repeat: Infinity } : undefined}
                 >
                   <span style={{ color: isPast || isCurrent ? s.color : undefined }}>{s.label}</span>
@@ -85,10 +86,10 @@ function LiveThinkingComponent() {
         {/* Current label */}
         {label && stage !== 'complete' && (
           <motion.div
-            key={label}
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="text-[11px] text-white/40 font-mono"
+            initial={{ opacity: 0 }}
+            key={label}
           >
             {label}
           </motion.div>

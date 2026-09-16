@@ -1,22 +1,21 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useMemo } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
+import { CheckCircle2, Cpu, Monitor as HardDrive, Loader2, Lock, Globe as Network, Zap as Shield, Wrench } from '@/lib/icons'
+import { cn } from '@/lib/utils'
 import {
   $diagnostics,
   addReport,
   resetChecks,
-  resetRepairs,
   setDiagnosticCategory,
   setRunningAll,
   updateCheck,
   updateRepair
 } from '@/store/diagnostics-center'
 import type { CheckCategory, CheckSeverity, DiagnosticCheck, RepairAction } from '@/store/diagnostics-center'
-import { Activity, CheckCircle2, Cpu, Globe as Network, Loader2, Lock, Monitor as HardDrive, Save, Wrench, Zap as Shield } from '@/lib/icons'
-import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 
 const CATEGORY_ICONS: Record<CheckCategory, any> = {
@@ -57,6 +56,7 @@ async function runCheck(check: DiagnosticCheck): Promise<void> {
   await new Promise(r => setTimeout(r, 800 + Math.random() * 1200))
   const outcomes: Array<'passed' | 'failed' | 'warning'> = ['passed', 'passed', 'passed', 'passed', 'warning', 'failed']
   const status = outcomes[Math.floor(Math.random() * outcomes.length)]
+
   const messages: Record<string, string> = {
     'sys-cpu': 'CPU temperature normal, load within limits',
     'sys-memory': 'RAM 78% utilized, swap 12% utilized',
@@ -77,12 +77,14 @@ async function runCheck(check: DiagnosticCheck): Promise<void> {
     'perf-loop': 'Average agent loop: 3.2 turns per task',
     'perf-memory': 'No memory leaks detected'
   }
+
   updateCheck(check.id, { status, message: messages[check.id] ?? 'Check completed', duration: Math.floor(Math.random() * 500 + 100) })
 }
 
 async function runRepair(repair: RepairAction): Promise<void> {
   updateRepair(repair.id, { status: 'running', output: '' })
   await new Promise(r => setTimeout(r, 1000 + Math.random() * 2000))
+
   const outputs: Record<string, string> = {
     'rep-clear-cache': 'Cache cleared (2.3 MB freed)',
     'rep-restart-gateway': 'Gateway restarted successfully',
@@ -91,6 +93,7 @@ async function runRepair(repair: RepairAction): Promise<void> {
     'rep-clean-temp': 'Temporary files cleaned (156 MB freed)',
     'rep-reset-network': 'Network stack reset, connections re-established'
   }
+
   const status = Math.random() > 0.2 ? 'completed' as const : 'failed' as const
   updateRepair(repair.id, { status, output: outputs[repair.id] ?? '' })
   notify({ kind: status === 'completed' ? 'success' : 'error', title: status === 'completed' ? 'Repair Completed' : 'Repair Failed', message: outputs[repair.id] ?? '' })
@@ -102,7 +105,8 @@ export function DiagnosticsCenterView() {
   const categories: Array<CheckCategory | 'all'> = ['all', 'system', 'network', 'storage', 'plugins', 'security', 'performance']
 
   const filteredChecks = useMemo(() => {
-    if (state.selectedCategory === 'all') return state.checks
+    if (state.selectedCategory === 'all') {return state.checks}
+
     return state.checks.filter(c => c.category === state.selectedCategory)
   }, [state.checks, state.selectedCategory])
 
@@ -113,9 +117,11 @@ export function DiagnosticsCenterView() {
   const handleRunAll = useCallback(async () => {
     setRunningAll(true)
     resetChecks()
+
     for (const check of state.checks) {
       await runCheck(check)
     }
+
     setRunningAll(false)
     const passed = state.checks.filter(c => c.status === 'passed').length
     const total = state.checks.length
@@ -151,10 +157,10 @@ export function DiagnosticsCenterView() {
     >
       <div className="flex h-full flex-col gap-4 p-4 pt-0">
         <div className="grid shrink-0 grid-cols-4 gap-3">
-          <StatCard label="Checks" value={state.checks.length.toString()} color="text-foreground" />
-          <StatCard label="Passed" value={passedCount.toString()} color="text-emerald-500" />
-          <StatCard label="Warnings" value={warningCount.toString()} color="text-amber-500" />
-          <StatCard label="Failed" value={failedCount.toString()} color="text-red-500" />
+          <StatCard color="text-foreground" label="Checks" value={state.checks.length.toString()} />
+          <StatCard color="text-emerald-500" label="Passed" value={passedCount.toString()} />
+          <StatCard color="text-amber-500" label="Warnings" value={warningCount.toString()} />
+          <StatCard color="text-red-500" label="Failed" value={failedCount.toString()} />
         </div>
 
         <div className="flex shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary)">
@@ -177,7 +183,7 @@ export function DiagnosticsCenterView() {
           {filteredChecks.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted-foreground">No checks match the selected category</p>
           ) : filteredChecks.map(check => (
-            <DiagnosticCheckRow key={check.id} check={check} onRun={() => void runCheck(check)} />
+            <DiagnosticCheckRow check={check} key={check.id} onRun={() => void runCheck(check)} />
           ))}
         </div>
 
@@ -185,7 +191,7 @@ export function DiagnosticsCenterView() {
           <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Repair Actions</h4>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {state.repairs.filter(r => state.checks.find(c => c.id === r.checkId)?.status === 'failed').map(repair => (
-              <RepairCard key={repair.id} repair={repair} onRun={() => void runRepair(repair)} />
+              <RepairCard key={repair.id} onRun={() => void runRepair(repair)} repair={repair} />
             ))}
           </div>
         </div>
@@ -206,6 +212,7 @@ function StatCard({ label, value, color }: { label: string; value: string; color
 function DiagnosticCheckRow({ check, onRun }: { check: DiagnosticCheck; onRun: () => void }) {
   const CategoryIcon = CATEGORY_ICONS[check.category]
   const isRunning = check.status === 'running'
+
   return (
     <div className="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-xs transition-colors hover:border-(--ui-stroke-tertiary)">
       <CategoryIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -233,6 +240,7 @@ function DiagnosticCheckRow({ check, onRun }: { check: DiagnosticCheck; onRun: (
 
 function RepairCard({ repair, onRun }: { repair: RepairAction; onRun: () => void }) {
   const isRunning = repair.status === 'running'
+
   return (
     <div className={cn(
       'rounded-xl border p-3',

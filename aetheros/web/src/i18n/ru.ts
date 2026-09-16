@@ -319,7 +319,7 @@ export const ru: Translations = {
     enableRuntime: "Включить",
     forceReinstall: "Принудительная переустановка (сначала удалить существующую папку)",
     headline:
-      "Поиск, установка, включение и обновление плагинов Aetheros (аналог `hermes plugins`).",
+      "Поиск, установка, включение и обновление плагинов Aetheros (аналог `aetheros plugins`).",
     identifierLabel: "Git URL или owner/repo",
     inactive: "неактивно",
     installBtn: "Установить",

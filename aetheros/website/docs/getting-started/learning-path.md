@@ -13,7 +13,7 @@ If you haven't installed Aetheros yet, begin with the [Installation guide](/gett
 :::
 
 :::tip First-time provider setup
-First-time users almost always want `hermes setup --portal` — one OAuth covers a model plus the four Tool Gateway tools (search/image/TTS/browser). See [Nous Portal](/integrations/nous-portal).
+First-time users almost always want `aetheros setup --portal` — one OAuth covers a model plus the four Tool Gateway tools (search/image/TTS/browser). See [AetherOS](/integrations/aetheros-portal).
 :::
 
 ## How to Use This Page

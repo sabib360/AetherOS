@@ -413,12 +413,15 @@ function createDefaultPorts(nodeId: string, type: NodeType): Port[] {
     { id: `${nodeId}-in`, nodeId, type: 'input', label: 'In', dataType: 'any' },
     { id: `${nodeId}-out`, nodeId, type: 'output', label: 'Out', dataType: 'any' },
   ]
+
   if (type === 'condition' || type === 'switch') {
     ports.push({ id: `${nodeId}-out-false`, nodeId, type: 'output', label: 'False', dataType: 'any' })
   }
+
   if (type === 'loop') {
     ports.push({ id: `${nodeId}-out-loop`, nodeId, type: 'output', label: 'Loop Body', dataType: 'any' })
   }
+
   return ports
 }
 
@@ -429,6 +432,7 @@ export function createNode(
   position: Position
 ): WorkflowNode {
   const id = generateId()
+
   return {
     id,
     type,
@@ -450,6 +454,7 @@ export function createConnection(sourceNodeId: string, sourcePortId: string, tar
 function createDefaultWorkflow(): WorkflowDocument {
   const now = new Date().toISOString()
   const startNode = createNode('trigger', 'manual', 'Manual Trigger', { x: 300, y: 200 })
+
   return {
     id: generateId(),
     name: 'New Workflow',
@@ -514,13 +519,15 @@ function patch(update: Partial<AutomationState>) {
 
 function getActiveWorkflow(): WorkflowDocument | undefined {
   const state = $automation.get()
+
   return state.workflows.find(w => w.id === state.activeWorkflowId)
 }
 
 function pushHistory() {
   const state = $automation.get()
   const workflow = state.workflows.find(w => w.id === state.activeWorkflowId)
-  if (!workflow) return
+
+  if (!workflow) {return}
   const entry: AutomationHistoryEntry = { nodes: JSON.parse(JSON.stringify(workflow.nodes)), connections: JSON.parse(JSON.stringify(workflow.connections)) }
   const history = state.history.slice(0, state.historyIndex + 1)
   history.push(entry)
@@ -530,6 +537,7 @@ function pushHistory() {
 export function createWorkflow(name: string): WorkflowDocument {
   const workflow = { ...createDefaultWorkflow(), id: generateId(), name, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
   patch({ workflows: [...$automation.get().workflows, workflow], activeWorkflowId: workflow.id, activeTab: 'editor' })
+
   return workflow
 }
 
@@ -554,16 +562,19 @@ export function setActiveTab(tab: AutomationState['activeTab']) {
 
 export function addNode(type: NodeType, kind: TriggerKind | ActionKind | ConditionKind, label: string, position: Position) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   const node = createNode(type, kind, label, position)
   updateWorkflow(workflow.id, { nodes: [...workflow.nodes, node] })
   pushHistory()
+
   return node
 }
 
 export function deleteNode(nodeId: string) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, {
     nodes: workflow.nodes.filter(n => n.id !== nodeId),
     connections: workflow.connections.filter(c => c.sourceNodeId !== nodeId && c.targetNodeId !== nodeId),
@@ -574,7 +585,8 @@ export function deleteNode(nodeId: string) {
 
 export function updateNodePosition(nodeId: string, position: Position) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, {
     nodes: workflow.nodes.map(n => n.id === nodeId ? { ...n, position: { x: n.position.x + position.x, y: n.position.y + position.y } } : n),
   })
@@ -582,7 +594,8 @@ export function updateNodePosition(nodeId: string, position: Position) {
 
 export function setNodePosition(nodeId: string, position: Position) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, {
     nodes: workflow.nodes.map(n => n.id === nodeId ? { ...n, position } : n),
   })
@@ -590,7 +603,8 @@ export function setNodePosition(nodeId: string, position: Position) {
 
 export function updateNodeConfig(nodeId: string, config: Partial<CanvasNodeConfig>) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, {
     nodes: workflow.nodes.map(n => n.id === nodeId ? { ...n, config: { ...n.config, ...config } } : n),
   })
@@ -602,9 +616,11 @@ export function setEditingNode(nodeId: string | null) {
 
 export function addConnection(sourceNodeId: string, sourcePortId: string, targetNodeId: string, targetPortId: string) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   const exists = workflow.connections.some(c => c.sourceNodeId === sourceNodeId && c.targetNodeId === targetNodeId)
-  if (exists) return
+
+  if (exists) {return}
   const connection = createConnection(sourceNodeId, sourcePortId, targetNodeId, targetPortId)
   updateWorkflow(workflow.id, { connections: [...workflow.connections, connection] })
   pushHistory()
@@ -612,7 +628,8 @@ export function addConnection(sourceNodeId: string, sourcePortId: string, target
 
 export function deleteConnection(connectionId: string) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { connections: workflow.connections.filter(c => c.id !== connectionId) })
   patch({ selectedConnectionIds: $automation.get().selectedConnectionIds.filter(id => id !== connectionId) })
   pushHistory()
@@ -620,10 +637,12 @@ export function deleteConnection(connectionId: string) {
 
 export function selectNode(nodeId: string, multi: boolean = false) {
   const state = $automation.get()
+
   if (multi) {
     const selected = state.selectedNodeIds.includes(nodeId)
       ? state.selectedNodeIds.filter(id => id !== nodeId)
       : [...state.selectedNodeIds, nodeId]
+
     patch({ selectedNodeIds: selected })
   } else {
     patch({ selectedNodeIds: [nodeId], selectedConnectionIds: [] })
@@ -640,14 +659,16 @@ export function clearSelection() {
 
 export function selectAll() {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   patch({ selectedNodeIds: workflow.nodes.map(n => n.id), selectedConnectionIds: [] })
 }
 
 export function copySelection() {
   const state = $automation.get()
   const workflow = getActiveWorkflow()
-  if (!workflow || state.selectedNodeIds.length === 0) return
+
+  if (!workflow || state.selectedNodeIds.length === 0) {return}
   const nodes = workflow.nodes.filter(n => state.selectedNodeIds.includes(n.id))
   const nodeIds = new Set(nodes.map(n => n.id))
   const connections = workflow.connections.filter(c => nodeIds.has(c.sourceNodeId) && nodeIds.has(c.targetNodeId))
@@ -657,13 +678,17 @@ export function copySelection() {
 export function pasteClipboard() {
   const state = $automation.get()
   const workflow = getActiveWorkflow()
-  if (!workflow || !state.clipboard) return
+
+  if (!workflow || !state.clipboard) {return}
   const idMap = new Map<string, string>()
+
   const newNodes = state.clipboard.nodes.map(n => {
     const newId = generateId()
     idMap.set(n.id, newId)
+
     return { ...n, id: newId, position: { x: n.position.x + 50, y: n.position.y + 50 }, status: 'idle' as NodeExecutionStatus, ports: n.ports.map(p => ({ ...p, id: generateId(), nodeId: newId })) }
   })
+
   const newConnections = state.clipboard.connections.map(c => ({
     ...c,
     id: generateId(),
@@ -672,6 +697,7 @@ export function pasteClipboard() {
     sourcePortId: generateId(),
     targetPortId: generateId(),
   }))
+
   updateWorkflow(workflow.id, { nodes: [...workflow.nodes, ...newNodes], connections: [...workflow.connections, ...newConnections] })
   patch({ selectedNodeIds: newNodes.map(n => n.id) })
   pushHistory()
@@ -685,7 +711,8 @@ export function duplicateSelection() {
 export function deleteSelection() {
   const state = $automation.get()
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   const nodeSet = new Set(state.selectedNodeIds)
   updateWorkflow(workflow.id, {
     nodes: workflow.nodes.filter(n => !nodeSet.has(n.id)),
@@ -697,22 +724,26 @@ export function deleteSelection() {
 
 export function undo() {
   const state = $automation.get()
-  if (state.historyIndex <= 0) return
+
+  if (state.historyIndex <= 0) {return}
   const newIndex = state.historyIndex - 1
   const entry = state.history[newIndex]
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { nodes: JSON.parse(JSON.stringify(entry.nodes)), connections: JSON.parse(JSON.stringify(entry.connections)) })
   patch({ historyIndex: newIndex })
 }
 
 export function redo() {
   const state = $automation.get()
-  if (state.historyIndex >= state.history.length - 1) return
+
+  if (state.historyIndex >= state.history.length - 1) {return}
   const newIndex = state.historyIndex + 1
   const entry = state.history[newIndex]
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { nodes: JSON.parse(JSON.stringify(entry.nodes)), connections: JSON.parse(JSON.stringify(entry.connections)) })
   patch({ historyIndex: newIndex })
 }
@@ -755,7 +786,8 @@ export function setShowSecretsPanel(show: boolean) {
 
 export function autoLayout() {
   const workflow = getActiveWorkflow()
-  if (!workflow || workflow.nodes.length === 0) return
+
+  if (!workflow || workflow.nodes.length === 0) {return}
   const sorted = [...workflow.nodes]
   const layers = new Map<number, WorkflowNode[]>()
   const inDegree = new Map<string, number>()
@@ -767,6 +799,7 @@ export function autoLayout() {
   })
   let queue = sorted.filter(n => (inDegree.get(n.id) || 0) === 0)
   let layer = 0
+
   while (queue.length > 0) {
     layers.set(layer, queue)
     const next: string[] = []
@@ -774,43 +807,52 @@ export function autoLayout() {
       adjacency.get(n.id)?.forEach(child => {
         const deg = (inDegree.get(child) || 1) - 1
         inDegree.set(child, deg)
-        if (deg === 0) next.push(child)
+
+        if (deg === 0) {next.push(child)}
       })
     })
     queue = next.map(id => sorted.find(n => n.id === id)!).filter(Boolean)
     layer++
   }
+
   const nodeMap = new Map(sorted.map(n => [n.id, n]))
+
   const updated = sorted.map(n => {
     const l = [...layers.entries()].find(([_, nodes]) => nodes.some(nd => nd.id === n.id))?.[0] ?? 0
     const idx = layers.get(l)?.findIndex(nd => nd.id === n.id) ?? 0
+
     return { ...n, position: { x: 100 + l * 250, y: 100 + idx * 120 } }
   })
+
   updateWorkflow(workflow.id, { nodes: updated })
   pushHistory()
 }
 
 export function addVariable(variable: WorkflowVariable) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { variables: [...workflow.variables, variable] })
 }
 
 export function deleteVariable(id: string) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { variables: workflow.variables.filter(v => v.id !== id) })
 }
 
 export function updateVariable(id: string, update: Partial<WorkflowVariable>) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { variables: workflow.variables.map(v => v.id === id ? { ...v, ...update } : v) })
 }
 
 export function addSecret(name: string, description: string): SecretEntry {
   const entry: SecretEntry = { id: generateId(), name, description, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), maskedValue: '••••••••' }
   patch({ secrets: [...$automation.get().secrets, entry] })
+
   return entry
 }
 
@@ -824,19 +866,23 @@ export function addExecution(execution: WorkflowExecution) {
 
 export function setWorkflowSchedule(schedule: WorkflowSchedule | null) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { schedule })
 }
 
 export function setRetryPolicy(policy: RetryPolicy) {
   const workflow = getActiveWorkflow()
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflow.id, { retryPolicy: policy })
 }
 
 export function duplicateWorkflow(id: string): WorkflowDocument | null {
   const original = $automation.get().workflows.find(w => w.id === id)
-  if (!original) return null
+
+  if (!original) {return null}
+
   const copy: WorkflowDocument = {
     ...JSON.parse(JSON.stringify(original)),
     id: generateId(),
@@ -846,13 +892,16 @@ export function duplicateWorkflow(id: string): WorkflowDocument | null {
     version: 1,
     enabled: false,
   }
+
   patch({ workflows: [...$automation.get().workflows, copy] })
+
   return copy
 }
 
 export function toggleWorkflowEnabled(id: string) {
   const workflow = $automation.get().workflows.find(w => w.id === id)
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(id, { enabled: !workflow.enabled })
 }
 
@@ -861,7 +910,9 @@ export function resetCanvas() {
 }
 
 export function getTriggerConfigs() { return TRIGGER_CONFIGS }
+
 export function getActionConfigs() { return ACTION_CONFIGS }
+
 export function getConditionConfigs() { return CONDITION_CONFIGS }
 
 export function getActionConfigByKind(kind: ActionKind): ActionConfig | undefined {
@@ -881,15 +932,21 @@ export function getCategoryActions(category: ActionConfig['category']): ActionCo
 }
 
 export function getNodeLabel(type: NodeType, kind: string): string {
-  if (type === 'trigger') return TRIGGER_CONFIGS.find(t => t.kind === kind)?.label ?? kind
-  if (type === 'action') return ACTION_CONFIGS.find(a => a.kind === kind)?.label ?? kind
-  if (type === 'condition') return CONDITION_CONFIGS.find(c => c.kind === kind)?.label ?? kind
+  if (type === 'trigger') {return TRIGGER_CONFIGS.find(t => t.kind === kind)?.label ?? kind}
+
+  if (type === 'action') {return ACTION_CONFIGS.find(a => a.kind === kind)?.label ?? kind}
+
+  if (type === 'condition') {return CONDITION_CONFIGS.find(c => c.kind === kind)?.label ?? kind}
+
   return kind
 }
 
 export function getNodeIcon(type: NodeType, kind: string): string {
-  if (type === 'trigger') return TRIGGER_CONFIGS.find(t => t.kind === kind)?.icon ?? 'circle'
-  if (type === 'action') return ACTION_CONFIGS.find(a => a.kind === kind)?.icon ?? 'circle'
-  if (type === 'condition') return CONDITION_CONFIGS.find(c => c.kind === kind)?.icon ?? 'circle'
+  if (type === 'trigger') {return TRIGGER_CONFIGS.find(t => t.kind === kind)?.icon ?? 'circle'}
+
+  if (type === 'action') {return ACTION_CONFIGS.find(a => a.kind === kind)?.icon ?? 'circle'}
+
+  if (type === 'condition') {return CONDITION_CONFIGS.find(c => c.kind === kind)?.icon ?? 'circle'}
+
   return 'circle'
 }

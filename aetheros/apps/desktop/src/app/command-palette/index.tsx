@@ -4,15 +4,16 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { getAetherosConfigRecord, listAllProfileSessions } from '@/aetheros'
 import { HUD_HEADING, HUD_ITEM, HUD_POSITION, HUD_SURFACE, HUD_TEXT } from '@/app/floating-hud'
 import { setTerminalTakeover } from '@/app/right-sidebar/store'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { KbdGroup } from '@/components/ui/kbd'
-import { getAetherosConfigRecord, listAllProfileSessions } from '@/aetheros'
 import { useI18n } from '@/i18n'
 import { sessionTitle } from '@/lib/chat-runtime'
 import {
   Activity,
+  AlertTriangle,
   Archive,
   BarChart3,
   ChevronLeft,
@@ -39,24 +40,33 @@ import {
   Zap
 } from '@/lib/icons'
 import { comboTokens } from '@/lib/keybinds/combo'
+import { stopActiveSession } from '@/lib/session-actions'
 import { cn } from '@/lib/utils'
 import { $commandPaletteOpen, closeCommandPalette, setCommandPaletteOpen } from '@/store/command-palette'
+import { $gateway } from '@/store/gateway'
 import { $bindings } from '@/store/keybinds'
+import { notify, notifyError } from '@/store/notifications'
+import { $activeSessionId } from '@/store/session'
 import { luminance } from '@/themes/color'
 import { type ThemeMode, useTheme } from '@/themes/context'
 import { isUserTheme, resolveTheme } from '@/themes/user-themes'
 
 import {
+  AGENT_MARKETPLACE_ROUTE,
+  AGENT_NETWORK_ROUTE,
   AGENTS_ROUTE,
   ARTIFACTS_ROUTE,
   COMMAND_CENTER_ROUTE,
   CRON_ROUTE,
   MESSAGING_ROUTE,
+  MODELS_ROUTE,
   NEW_CHAT_ROUTE,
   PROFILES_ROUTE,
+  SECURITY_CENTER_ROUTE,
   sessionRoute,
   SETTINGS_ROUTE,
-  SKILLS_ROUTE
+  SKILLS_ROUTE,
+  TASKS_ROUTE
 } from '../routes'
 import { FIELD_LABELS, SECTIONS } from '../settings/constants'
 import { fieldCopyForSchemaKey } from '../settings/field-copy'
@@ -130,6 +140,7 @@ const toSessionEntry = (session: SessionRow): SessionEntry => ({
 type NonConfigSettingsLabel =
   | 'about'
   | 'archivedChats'
+  | 'emergencyStop'
   | 'gateway'
   | 'keysSettings'
   | 'keysTools'
@@ -170,7 +181,8 @@ const NON_CONFIG_SETTINGS: ReadonlyArray<{
   },
   { icon: Wrench, keywords: ['servers', 'tools'], labelKey: 'mcp', tab: 'mcp' },
   { icon: Archive, keywords: ['history', 'archived'], labelKey: 'archivedChats', tab: 'sessions' },
-  { icon: Info, keywords: ['version', 'about'], labelKey: 'about', tab: 'about' }
+  { icon: Info, keywords: ['version', 'about'], labelKey: 'about', tab: 'about' },
+  { icon: AlertTriangle, keywords: ['emergency', 'stop', 'halt', 'kill', 'interrupt'], labelKey: 'emergencyStop', tab: '' }
 ]
 
 const THEME_MODES: ReadonlyArray<{ icon: IconComponent; mode: ThemeMode }> = [
@@ -331,7 +343,79 @@ export function CommandPalette() {
             run: go(CRON_ROUTE)
           },
           { action: 'nav.profiles', icon: Users, id: 'nav-profiles', label: t.profiles.title, run: go(PROFILES_ROUTE) },
-          { action: 'nav.agents', icon: Cpu, id: 'nav-agents', label: t.agents.title, run: go(AGENTS_ROUTE) }
+          { action: 'nav.agents', icon: Cpu, id: 'nav-agents', label: t.agents.title, run: go(AGENTS_ROUTE) },
+          {
+            action: 'nav.agentNetwork',
+            icon: Globe,
+            id: 'nav-agent-network',
+            keywords: ['agent network', 'federation', 'remote agents', 'a2a', 'trust', 'discover', 'delegate'],
+            label: 'Agent Network',
+            run: go(AGENT_NETWORK_ROUTE)
+          },
+          {
+            action: 'agent.discover',
+            icon: Globe,
+            id: 'agent-discover',
+            keywords: ['discover', 'agent card', 'a2a', 'federation'],
+            label: 'Agent: Discover',
+            run: go(`${AGENT_NETWORK_ROUTE}?section=discover`)
+          },
+          {
+            action: 'agent.trusted',
+            icon: Users,
+            id: 'agent-trusted',
+            keywords: ['trusted', 'trust center', 'agents'],
+            label: 'Agent: Trusted',
+            run: go(`${AGENT_NETWORK_ROUTE}?section=trusted`)
+          },
+          {
+            action: 'agent.tasks',
+            icon: Cpu,
+            id: 'agent-tasks',
+            keywords: ['remote tasks', 'delegation', 'tasks'],
+            label: 'Agent: Tasks',
+            run: go(`${AGENT_NETWORK_ROUTE}?section=tasks`)
+          },
+          {
+            action: 'agent.security',
+            icon: Info,
+            id: 'agent-security',
+            keywords: ['agent security', 'trust center', 'revocation', 'blocked'],
+            label: 'Agent: Security',
+            run: go(`${AGENT_NETWORK_ROUTE}?section=security`)
+          },
+          {
+            action: 'nav.agentMarketplace',
+            icon: Globe,
+            id: 'nav-agent-marketplace',
+            keywords: ['marketplace', 'agent economy', 'services', 'contracts', 'payments', 'reputation'],
+            label: 'Agent Marketplace',
+            run: go(AGENT_MARKETPLACE_ROUTE)
+          },
+          {
+            action: 'market.search',
+            icon: Globe,
+            id: 'market-search',
+            keywords: ['find agent', 'marketplace search', 'services', 'delegate'],
+            label: 'Marketplace: Find Agent',
+            run: go(`${AGENT_MARKETPLACE_ROUTE}?section=discover`)
+          },
+          {
+            action: 'market.transactions',
+            icon: Cpu,
+            id: 'market-transactions',
+            keywords: ['transactions', 'ledger', 'spending', 'payments'],
+            label: 'Marketplace: Transactions',
+            run: go(`${AGENT_MARKETPLACE_ROUTE}?section=transactions`)
+          },
+          {
+            action: 'market.budgets',
+            icon: Users,
+            id: 'market-budgets',
+            keywords: ['budget', 'spending limits', 'payments'],
+            label: 'Marketplace: Budgets',
+            run: go(`${AGENT_MARKETPLACE_ROUTE}?section=budgets`)
+          }
         ]
       },
       {
@@ -357,6 +441,62 @@ export function CommandPalette() {
             keywords: ['command center', 'usage', 'tokens', 'cost'],
             label: cc.sections.usage,
             run: go(`${COMMAND_CENTER_ROUTE}?section=usage`)
+          }
+        ]
+      },
+      {
+        // Task/agent actions with real handlers: navigation targets that
+        // exist in APP_ROUTES, plus session interrupt on the live gateway.
+        // Every entry shows action + context; dangerous ones confirm at the
+        // destination or in their handler — never silent.
+        heading: 'Tasks & Agents',
+        items: [
+          {
+            icon: Plus,
+            id: 'task-center',
+            keywords: ['task', 'tasks', 'todo', 'jobs', 'queued', 'create'],
+            label: 'Open Task Center',
+            run: go(TASKS_ROUTE)
+          },
+          {
+            icon: Cpu,
+            id: 'model-switch',
+            keywords: ['model', 'provider', 'switch model', 'routing'],
+            label: 'Switch Model',
+            run: go(MODELS_ROUTE)
+          },
+          {
+            icon: AlertTriangle,
+            id: 'review-approvals',
+            keywords: ['approval', 'approvals', 'permission', 'permissions', 'review', 'allow', 'deny'],
+            label: 'Review Approvals',
+            run: go(SECURITY_CENTER_ROUTE)
+          },
+          {
+            icon: Zap,
+            id: 'stop-active-session',
+            keywords: ['stop', 'interrupt', 'halt', 'cancel', 'agent', 'session'],
+            label: 'Stop Active Session',
+            run: () => {
+              const sessionId = $activeSessionId.get()
+              const gateway = $gateway.get()
+              if (!sessionId) {
+                notifyError(new Error('No active session'), 'Nothing to stop — no session is active')
+                return
+              }
+              if (!gateway) {
+                notifyError(new Error('Gateway is not connected'), 'Stop unavailable while offline')
+                return
+              }
+              void stopActiveSession((method, params) => gateway.request(method, params ?? {}), sessionId).then(
+                outcome => {
+                  if (outcome.stopped) {
+                    notify({ kind: 'success', title: 'Session stopped', message: `Interrupted ${sessionId.slice(0, 8)}` })
+                  }
+                },
+                error => notifyError(error, 'Failed to stop the active session')
+              )
+            }
           }
         ]
       },
@@ -396,7 +536,7 @@ export function CommandPalette() {
             icon: entry.icon,
             id: `set-${entry.tab}`,
             keywords: ['settings', ...(entry.keywords ?? [])],
-            label: t.settings.nav[entry.labelKey],
+            label: t.settings.nav[entry.labelKey as keyof typeof t.settings.nav] ?? entry.labelKey,
             run: go(settingsTab(entry.tab))
           }))
         ]

@@ -42,9 +42,12 @@ export interface NavSection {
 }
 
 export const NAV_SECTIONS: NavSection[] = [
-  { id: 'home', label: 'Home', icon: 'home', route: '/' },
+  // Routes must resolve in APP_ROUTES (src/app/routes.ts). '/' is the chat
+  // root (new session); anything else unregistered is swallowed by
+  // routeSessionId() and opens a bogus session — never point nav there.
+  { id: 'home', label: 'Home', icon: 'home', route: '/home' },
   { id: 'jarvis-mode', label: 'Jarvis Mode', icon: 'hubot', route: '/jarvis' },
-  { id: 'chat', label: 'Chat', icon: 'comment-discussion', route: '/chat' },
+  { id: 'chat', label: 'Chat', icon: 'comment-discussion', route: '/' },
   { id: 'communications', label: 'Communications', icon: 'comment-discussion', route: '/messaging' },
   { id: 'projects', label: 'Projects', icon: 'project', route: '/projects' },
   { id: 'agents', label: 'Agents', icon: 'robot', route: '/agents' },
@@ -61,8 +64,8 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: 'extensions',
     route: '/extensions',
     children: [
-      { id: 'marketplace', label: 'Marketplace', icon: 'package', route: '/extensions/marketplace' },
-      { id: 'mcp', label: 'MCP Servers', icon: 'server', route: '/extensions/mcp' }
+      { id: 'marketplace', label: 'Marketplace', icon: 'package', route: '/marketplace' },
+      { id: 'mcp', label: 'MCP Servers', icon: 'server', route: '/mcp-manager' }
     ]
   },
   { id: 'security', label: 'Security Center', icon: 'shield', route: '/security' },

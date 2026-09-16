@@ -12,6 +12,7 @@ const registry: Map<string, Skill> = new Map()
 function register(name: string, description: string, category: string, builtin = false, version = '1.0.0'): Skill {
   const skill: Skill = { name, version, description, category, enabled: true, builtin }
   registry.set(name, skill)
+
   return skill
 }
 
@@ -46,16 +47,19 @@ export function getSkillsByCategory(category: string): Skill[] {
 
 export function enableSkill(name: string): void {
   const skill = registry.get(name)
-  if (skill) skill.enabled = true
+
+  if (skill) {skill.enabled = true}
 }
 
 export function disableSkill(name: string): void {
   const skill = registry.get(name)
-  if (skill) skill.enabled = false
+
+  if (skill) {skill.enabled = false}
 }
 
 export function getSkillStats(): { total: number; enabled: number; categories: number } {
   const all = Array.from(registry.values())
+
   return {
     total: all.length,
     enabled: all.filter(s => s.enabled).length,

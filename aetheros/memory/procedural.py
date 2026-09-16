@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from memory.memory_store import MemoryStore, MemoryEntry, MemoryScope
+from memory.memory_constants import ConfidenceLevel, PrivacyLevel, ProvenanceSource, DEFAULT_CONFIDENCE_LEVEL, DEFAULT_PRIVACY_LEVEL
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ class ProceduralMemory:
     # ------------------------------------------------------------------
 
     def record(self, procedure: Procedure) -> MemoryEntry:
+    def record(self, procedure: Procedure) -> MemoryEntry:
         """Record a procedure in memory."""
         procedure.updated_at = time.time()
         return self._store.save(
@@ -98,9 +100,12 @@ class ProceduralMemory:
                 "step_count": len(procedure.steps),
             },
             importance=procedure.success_rate,
-            source="procedural",
+            confidence_level=ConfidenceLevel.from_float(procedure.success_rate),
+            privacy_level=DEFAULT_PRIVACY_LEVEL,
+            provenance_source=ProvenanceSource.PROCEDURAL,
+            provenance_agent="procedural",
+            importance_override=None,
         )
-
     def record_from_reflection(self, name: str, description: str,
                                steps: List[str], context: str,
                                success: bool = True) -> Procedure:

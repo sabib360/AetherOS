@@ -101,7 +101,7 @@ class TestHandleUpdateCommand:
 
     @pytest.mark.asyncio
     async def test_no_aetheros_binary(self, tmp_path):
-        """Returns error when hermes is not on PATH and aetheros_cli is not importable."""
+        """Returns error when aetheros is not on PATH and aetheros_cli is not importable."""
         runner = _make_runner()
         event = _make_event()
 
@@ -124,7 +124,7 @@ class TestHandleUpdateCommand:
 
     @pytest.mark.asyncio
     async def test_fallback_to_sys_executable(self, tmp_path):
-        """Falls back to sys.executable -m aetheros_cli.main when hermes not on PATH."""
+        """Falls back to sys.executable -m aetheros_cli.main when aetheros not on PATH."""
         runner = _make_runner()
         event = _make_event()
 

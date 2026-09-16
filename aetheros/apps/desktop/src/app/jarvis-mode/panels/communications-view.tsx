@@ -1,5 +1,6 @@
-import { memo } from 'react'
 import { motion } from 'motion/react'
+import { memo } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 
 const PLATFORMS = [
@@ -21,16 +22,17 @@ function CommunicationsViewComponent() {
       <div className="space-y-2 flex-1 overflow-y-auto scrollbar-dt">
         {PLATFORMS.map((platform, i) => {
           const statusColor = platform.status === 'connected' ? '#22c55e' : platform.status === 'connecting' ? '#f59e0b' : '#ef4444'
+
           return (
             <motion.div
-              key={platform.name}
-              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
               className="flex items-center gap-3 p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.05] transition-all cursor-pointer"
+              initial={{ opacity: 0, y: 8 }}
+              key={platform.name}
+              transition={{ delay: i * 0.05 }}
             >
               <div className="flex items-center justify-center size-10 rounded-lg bg-white/[0.05] shrink-0">
-                <Codicon name={platform.icon} className="size-5 text-[#00d4ff]" />
+                <Codicon className="size-5 text-[#00d4ff]" name={platform.icon} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -46,7 +48,7 @@ function CommunicationsViewComponent() {
                   <span className="text-[11px] text-white/30 capitalize">{platform.status}</span>
                 </div>
               </div>
-              <Codicon name="chevron-right" className="size-4 text-white/20" />
+              <Codicon className="size-4 text-white/20" name="chevron-right" />
             </motion.div>
           )
         })}
@@ -54,7 +56,7 @@ function CommunicationsViewComponent() {
 
       <div className="mt-4 p-3 rounded-xl bg-white/[0.02] border border-dashed border-white/[0.06]">
         <div className="flex items-center gap-2 text-[12px] text-white/25">
-          <Codicon name="plug" className="size-4" />
+          <Codicon className="size-4" name="plug" />
           Connect additional platforms via the gateway
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { $jarvisSystemStatus, addJarvisNotification } from '@/store/jarvis-mode'
+import { addJarvisNotification } from '@/store/jarvis-mode'
 import type { JarvisSystemStatus } from '@/store/jarvis-mode'
 
 // ─── Health Monitor ───────────────────────────────────────────────────────────
@@ -21,6 +21,7 @@ export interface SystemHealth {
 }
 
 const healthChecks = new Map<string, HealthCheck>()
+
 let systemHealth: SystemHealth = {
   overall: 'healthy',
   checks: [],
@@ -43,12 +44,15 @@ export function registerHealthCheck(id: string, name: string) {
 
 export function updateHealthCheck(id: string, status: HealthCheck['status'], latency?: number, error?: string) {
   const check = healthChecks.get(id)
-  if (!check) return
+
+  if (!check) {return}
 
   check.status = status
   check.lastCheck = Date.now()
-  if (latency !== undefined) check.latency = latency
-  if (error) check.error = error
+
+  if (latency !== undefined) {check.latency = latency}
+
+  if (error) {check.error = error}
 
   // Auto-recovery
   if (status === 'down') {
@@ -66,7 +70,8 @@ export function registerRecoveryHandler(id: string, handler: () => Promise<boole
 
 async function attemptRecovery(id: string) {
   const handler = recoveryHandlers.get(id)
-  if (!handler) return
+
+  if (!handler) {return}
 
   systemHealth.recoveryAttempts++
   addJarvisNotification({
@@ -77,6 +82,7 @@ async function attemptRecovery(id: string) {
 
   try {
     const success = await handler()
+
     if (success) {
       updateHealthCheck(id, 'healthy')
       addJarvisNotification({
@@ -108,8 +114,9 @@ export function assessSystemHealth(): SystemHealth {
   const degradedCount = checks.filter(c => c.status === 'degraded').length
 
   let overall: SystemHealth['overall'] = 'healthy'
-  if (downCount > 0) overall = 'critical'
-  else if (degradedCount > 1) overall = 'degraded'
+
+  if (downCount > 0) {overall = 'critical'}
+  else if (degradedCount > 1) {overall = 'degraded'}
 
   systemHealth = {
     overall,
@@ -141,6 +148,7 @@ export async function fetchSystemStatus(): Promise<Partial<JarvisSystemStatus>> 
 
   try {
     const stats = await window.aetherosDesktop?.getSystemStats?.()
+
     if (stats) {
       status.cpu = stats.cpu
       status.memory = stats.memory
@@ -151,6 +159,7 @@ export async function fetchSystemStatus(): Promise<Partial<JarvisSystemStatus>> 
 
   try {
     const health = await window.aetherosDesktop?.getHealthStatus?.()
+
     if (health) {
       status.backend = health.overall === 'healthy' ? 'running' : 'stopped'
     }

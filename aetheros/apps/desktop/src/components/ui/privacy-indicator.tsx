@@ -1,7 +1,7 @@
 import { useStore } from '@nanostores/react'
 
-import { $multimodal } from '@/store/multimodal'
 import { cn } from '@/lib/utils'
+import { $multimodal } from '@/store/multimodal'
 
 export function PrivacyIndicators() {
   const state = useStore($multimodal)
@@ -14,15 +14,15 @@ export function PrivacyIndicators() {
     { active: privacy.dataSentToCloud, label: 'Cloud', icon: 'M3.5 7a4 4 0 01.674-7.96A5 5 0 0113 3.5 3 3 0 0113 9.5H4.5A1.5 1.5 0 013.5 7z', color: 'text-blue-400' }
   ].filter(i => i.active)
 
-  if (activeIndicators.length === 0) return null
+  if (activeIndicators.length === 0) {return null}
 
   return (
     <div className="flex items-center gap-1.5 rounded-full bg-(--ui-background-tertiary) px-2 py-1">
       <div className="flex items-center gap-1">
         {activeIndicators.map(indicator => (
           <div
-            key={indicator.label}
             className="flex items-center gap-1 rounded-full px-1.5 py-0.5"
+            key={indicator.label}
             title={`${indicator.label} active`}
           >
             <span className="relative flex h-2 w-2">
@@ -41,11 +41,11 @@ export function PrivacyBanner() {
   const state = useStore($multimodal)
   const { privacy } = state
 
-  if (!privacy.micActive && !privacy.cameraActive && !privacy.screenActive) return null
+  if (!privacy.micActive && !privacy.cameraActive && !privacy.screenActive) {return null}
 
   return (
     <div className="flex items-center justify-center gap-2 bg-(--ui-warning-background, #fef3c7) px-3 py-1 text-xs text-(--ui-warning, #d97706)">
-      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+      <svg fill="currentColor" height="12" viewBox="0 0 16 16" width="12">
         <path d="M8 1.5a6 6 0 100 12 6 6 0 000-12zM7.5 5v3.5h1V5h-1zm0 4.5v1h1v-1h-1z" />
       </svg>
       <span>

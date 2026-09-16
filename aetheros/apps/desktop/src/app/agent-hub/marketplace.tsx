@@ -1,6 +1,5 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 const AGENT_TEMPLATES = [
@@ -46,7 +45,7 @@ export function Marketplace() {
               <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Featured Agent Templates</h3>
               <div className="flex gap-1">
                 {CATEGORIES.map(cat => (
-                  <button key={cat.id} type="button" className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors', cat.id === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent')}>
+                  <button className={cn('rounded-full px-3 py-1 text-xs font-medium transition-colors', cat.id === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent')} key={cat.id} type="button">
                     {cat.label}
                   </button>
                 ))}
@@ -55,9 +54,9 @@ export function Marketplace() {
 
             <div className="grid grid-cols-4 gap-4">
               {AGENT_TEMPLATES.map(tmpl => (
-                <div key={tmpl.name} className="group relative rounded-xl border p-4 transition-all hover:border-primary/30 hover:shadow-sm">
+                <div className="group relative rounded-xl border p-4 transition-all hover:border-primary/30 hover:shadow-sm" key={tmpl.name}>
                   <div className="mb-3 flex items-start justify-between">
-                    <Badge variant="outline" className="text-[10px] capitalize">{tmpl.category}</Badge>
+                    <Badge className="text-[10px] capitalize" variant="outline">{tmpl.category}</Badge>
                     <div className="flex items-center gap-1 text-xs text-yellow-500">
                       <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
                       {tmpl.rating}
@@ -67,7 +66,7 @@ export function Marketplace() {
                   <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{tmpl.description}</p>
                   <div className="mt-3 flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">{tmpl.downloads} downloads</span>
-                    <Button variant="outline" size="sm">Install</Button>
+                    <Button size="sm" variant="outline">Install</Button>
                   </div>
                   <div className="mt-1 text-[10px] text-muted-foreground">by {tmpl.author}</div>
                 </div>
@@ -79,15 +78,15 @@ export function Marketplace() {
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Workflow Templates</h3>
             <div className="grid grid-cols-4 gap-4">
               {WORKFLOW_TEMPLATES.map(wf => (
-                <div key={wf.name} className="rounded-xl border p-4 transition-all hover:border-primary/30">
+                <div className="rounded-xl border p-4 transition-all hover:border-primary/30" key={wf.name}>
                   <div className="mb-3">
-                    <Badge variant="secondary" className="text-[10px] capitalize">{wf.type}</Badge>
+                    <Badge className="text-[10px] capitalize" variant="secondary">{wf.type}</Badge>
                   </div>
                   <h4 className="font-medium text-sm">{wf.name}</h4>
                   <p className="mt-1 text-xs text-muted-foreground">{wf.description}</p>
                   <div className="mt-3 flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">{wf.downloads} downloads</span>
-                    <Button variant="outline" size="sm">Install</Button>
+                    <Button size="sm" variant="outline">Install</Button>
                   </div>
                 </div>
               ))}

@@ -13,7 +13,7 @@ description: "Aetheros 终端命令及命令族的权威参考"
 ## 全局入口
 
 ```bash
-hermes [global-options] <command> [subcommand/options]
+aetheros [global-options] <command> [subcommand/options]
 ```
 
 ### 全局选项
@@ -21,7 +21,7 @@ hermes [global-options] <command> [subcommand/options]
 | 选项 | 说明 |
 |--------|-------------|
 | `--version`, `-V` | 显示版本并退出。 |
-| `--profile <name>`, `-p <name>` | 选择本次调用使用的 Aetheros profile（配置文件）。覆盖 `hermes profile use` 设置的粘性默认值。 |
+| `--profile <name>`, `-p <name>` | 选择本次调用使用的 Aetheros profile（配置文件）。覆盖 `aetheros profile use` 设置的粘性默认值。 |
 | `--resume <session>`, `-r <session>` | 通过 ID 或标题恢复之前的会话。 |
 | `--continue [name]`, `-c [name]` | 恢复最近的会话，或恢复最近一个匹配标题的会话。 |
 | `--worktree`, `-w` | 在隔离的 git worktree 中启动，用于并行 agent 工作流。 |
@@ -36,56 +36,56 @@ hermes [global-options] <command> [subcommand/options]
 
 | 命令 | 用途 |
 |---------|---------|
-| `hermes chat` | 与 agent 进行交互式或单次聊天。 |
-| `hermes model` | 交互式选择默认 provider 和模型。 |
-| `hermes fallback` | 管理主模型出错时依次尝试的 fallback provider。 |
-| `hermes gateway` | 运行或管理消息 gateway 服务。 |
-| `hermes proxy` | 本地 OpenAI 兼容代理，附加 OAuth provider 凭据。参见 [订阅代理](../user-guide/features/subscription-proxy.md)。 |
-| `hermes lsp` | 管理 Language Server Protocol 集成（为 write_file/patch 提供语义诊断）。 |
-| `hermes setup` | 全部或部分配置的交互式设置向导。 |
-| `hermes whatsapp` | 配置并配对 WhatsApp 桥接。 |
-| `hermes slack` | Slack 辅助工具（当前功能：生成将每条命令注册为原生斜杠命令的 app manifest）。 |
-| `hermes auth` | 管理凭据——添加、列出、删除、重置、设置策略。处理 Codex/Nous/Anthropic 的 OAuth 流程。 |
-| `hermes login` / `logout` | **已弃用** — 请改用 `hermes auth`。 |
-| `hermes status` | 显示 agent、auth 和平台状态。 |
-| `hermes cron` | 检查并触发 cron 调度器。 |
-| `hermes kanban` | 多 profile 协作看板（任务、链接、调度器）。 |
-| `hermes webhook` | 管理用于事件驱动激活的动态 webhook 订阅。 |
-| `hermes hooks` | 检查、审批或删除 `config.yaml` 中声明的 shell 脚本 hook。 |
-| `hermes doctor` | 诊断配置和依赖问题。 |
-| `hermes security audit` | 对 venv、plugin 依赖和固定 MCP 服务器进行按需供应链审计（OSV.dev）。 |
-| `hermes dump` | 可直接复制粘贴的设置摘要，用于支持/调试。 |
-| `hermes debug` | 调试工具——上传日志和系统信息以获取支持。 |
-| `hermes backup` | 将 Aetheros 主目录备份为 zip 文件。 |
-| `hermes checkpoints` | 检查/修剪/清除 `~/.aetheros/checkpoints/`（`/rollback` 使用的影子存储）。不带参数运行可查看状态概览。 |
-| `hermes import` | 从 zip 文件恢复 Aetheros 备份。 |
-| `hermes logs` | 查看、跟踪和过滤 agent/gateway/错误日志文件。 |
-| `hermes config` | 显示、编辑、迁移和查询配置文件。 |
-| `hermes pairing` | 审批或撤销消息配对码。 |
-| `hermes skills` | 浏览、安装、发布、审计和配置 skill。 |
-| `hermes bundles` | 将多个 skill 归组到单个 `/<name>` 斜杠命令下。参见 [Skill Bundles](../user-guide/features/skills.md#skill-bundles)。 |
-| `hermes curator` | 后台 skill 维护——状态、运行、暂停、固定。参见 [Curator](../user-guide/features/curator.md)。 |
-| `hermes memory` | 配置外部 memory provider。当对应 provider 激活时，特定于 plugin 的子命令（如 `hermes honcho`）会自动注册。 |
-| `hermes acp` | 将 Aetheros 作为 ACP 服务器运行，用于编辑器集成。 |
-| `hermes mcp` | 管理 MCP 服务器配置，并将 Aetheros 作为 MCP 服务器运行。 |
-| `hermes plugins` | 管理 Aetheros plugin（安装、启用、禁用、删除）。 |
-| `hermes portal` | Nous Portal 状态、订阅链接和 Tool Gateway 路由。参见 [Tool Gateway](../user-guide/features/tool-gateway.md)。 |
-| `hermes tools` | 按平台配置已启用的工具。 |
-| `hermes computer-use` | 安装或检查 cua-driver 后端（macOS Computer Use）。 |
-| `hermes sessions` | 浏览、导出、修剪、重命名和删除会话。 |
-| `hermes insights` | 显示 token/费用/活动分析。 |
-| `hermes claw` | OpenClaw 迁移辅助工具。 |
-| `hermes dashboard` | 启动用于管理配置、API 密钥和会话的 Web 控制台。 |
-| `hermes profile` | 管理 profile——多个隔离的 Aetheros 实例。 |
-| `hermes completion` | 打印 shell 补全脚本（bash/zsh/fish）。 |
-| `hermes version` | 显示版本信息。 |
-| `hermes update` | 拉取最新代码并重新安装依赖（git 安装），或检查 PyPI 并执行 `pip install --upgrade`（pip 安装）。`--check` 预览而不安装；`--backup` 在拉取前对 `AETHEROS_HOME` 进行快照。 |
-| `hermes uninstall` | 从系统中删除 Aetheros。 |
+| `aetheros chat` | 与 agent 进行交互式或单次聊天。 |
+| `aetheros model` | 交互式选择默认 provider 和模型。 |
+| `aetheros fallback` | 管理主模型出错时依次尝试的 fallback provider。 |
+| `aetheros gateway` | 运行或管理消息 gateway 服务。 |
+| `aetheros proxy` | 本地 OpenAI 兼容代理，附加 OAuth provider 凭据。参见 [订阅代理](../user-guide/features/subscription-proxy.md)。 |
+| `aetheros lsp` | 管理 Language Server Protocol 集成（为 write_file/patch 提供语义诊断）。 |
+| `aetheros setup` | 全部或部分配置的交互式设置向导。 |
+| `aetheros whatsapp` | 配置并配对 WhatsApp 桥接。 |
+| `aetheros slack` | Slack 辅助工具（当前功能：生成将每条命令注册为原生斜杠命令的 app manifest）。 |
+| `aetheros auth` | 管理凭据——添加、列出、删除、重置、设置策略。处理 Codex/AetherOS/Anthropic 的 OAuth 流程。 |
+| `aetheros login` / `logout` | **已弃用** — 请改用 `aetheros auth`。 |
+| `aetheros status` | 显示 agent、auth 和平台状态。 |
+| `aetheros cron` | 检查并触发 cron 调度器。 |
+| `aetheros kanban` | 多 profile 协作看板（任务、链接、调度器）。 |
+| `aetheros webhook` | 管理用于事件驱动激活的动态 webhook 订阅。 |
+| `aetheros hooks` | 检查、审批或删除 `config.yaml` 中声明的 shell 脚本 hook。 |
+| `aetheros doctor` | 诊断配置和依赖问题。 |
+| `aetheros security audit` | 对 venv、plugin 依赖和固定 MCP 服务器进行按需供应链审计（OSV.dev）。 |
+| `aetheros dump` | 可直接复制粘贴的设置摘要，用于支持/调试。 |
+| `aetheros debug` | 调试工具——上传日志和系统信息以获取支持。 |
+| `aetheros backup` | 将 Aetheros 主目录备份为 zip 文件。 |
+| `aetheros checkpoints` | 检查/修剪/清除 `~/.aetheros/checkpoints/`（`/rollback` 使用的影子存储）。不带参数运行可查看状态概览。 |
+| `aetheros import` | 从 zip 文件恢复 Aetheros 备份。 |
+| `aetheros logs` | 查看、跟踪和过滤 agent/gateway/错误日志文件。 |
+| `aetheros config` | 显示、编辑、迁移和查询配置文件。 |
+| `aetheros pairing` | 审批或撤销消息配对码。 |
+| `aetheros skills` | 浏览、安装、发布、审计和配置 skill。 |
+| `aetheros bundles` | 将多个 skill 归组到单个 `/<name>` 斜杠命令下。参见 [Skill Bundles](../user-guide/features/skills.md#skill-bundles)。 |
+| `aetheros curator` | 后台 skill 维护——状态、运行、暂停、固定。参见 [Curator](../user-guide/features/curator.md)。 |
+| `aetheros memory` | 配置外部 memory provider。当对应 provider 激活时，特定于 plugin 的子命令（如 `aetheros honcho`）会自动注册。 |
+| `aetheros acp` | 将 Aetheros 作为 ACP 服务器运行，用于编辑器集成。 |
+| `aetheros mcp` | 管理 MCP 服务器配置，并将 Aetheros 作为 MCP 服务器运行。 |
+| `aetheros plugins` | 管理 Aetheros plugin（安装、启用、禁用、删除）。 |
+| `aetheros portal` | AetherOS 状态、订阅链接和 Tool Gateway 路由。参见 [Tool Gateway](../user-guide/features/tool-gateway.md)。 |
+| `aetheros tools` | 按平台配置已启用的工具。 |
+| `aetheros computer-use` | 安装或检查 cua-driver 后端（macOS Computer Use）。 |
+| `aetheros sessions` | 浏览、导出、修剪、重命名和删除会话。 |
+| `aetheros insights` | 显示 token/费用/活动分析。 |
+| `aetheros claw` | OpenClaw 迁移辅助工具。 |
+| `aetheros dashboard` | 启动用于管理配置、API 密钥和会话的 Web 控制台。 |
+| `aetheros profile` | 管理 profile——多个隔离的 Aetheros 实例。 |
+| `aetheros completion` | 打印 shell 补全脚本（bash/zsh/fish）。 |
+| `aetheros version` | 显示版本信息。 |
+| `aetheros update` | 拉取最新代码并重新安装依赖（git 安装），或检查 PyPI 并执行 `pip install --upgrade`（pip 安装）。`--check` 预览而不安装；`--backup` 在拉取前对 `AETHEROS_HOME` 进行快照。 |
+| `aetheros uninstall` | 从系统中删除 Aetheros。 |
 
-## `hermes chat`
+## `aetheros chat`
 
 ```bash
-hermes chat [options]
+aetheros chat [options]
 ```
 
 常用选项：
@@ -113,25 +113,25 @@ hermes chat [options]
 示例：
 
 ```bash
-hermes
-hermes chat -q "Summarize the latest PRs"
-hermes chat --provider openrouter --model anthropic/claude-sonnet-4.6
-hermes chat --toolsets web,terminal,skills
-hermes chat --quiet -q "Return only JSON"
-hermes chat --worktree -q "Review this repo and open a PR"
-hermes chat --ignore-user-config --ignore-rules -q "Repro without my personal setup"
+aetheros
+aetheros chat -q "Summarize the latest PRs"
+aetheros chat --provider openrouter --model anthropic/claude-sonnet-4.6
+aetheros chat --toolsets web,terminal,skills
+aetheros chat --quiet -q "Return only JSON"
+aetheros chat --worktree -q "Review this repo and open a PR"
+aetheros chat --ignore-user-config --ignore-rules -q "Repro without my personal setup"
 ```
 
-### `hermes -z <prompt>` — 脚本化单次调用
+### `aetheros -z <prompt>` — 脚本化单次调用
 
-对于程序化调用方（shell 脚本、CI、cron、通过管道传入 prompt 的父进程），`hermes -z` 是最纯粹的单次入口：**单个 prompt 输入，最终响应文本输出，stdout 和 stderr 上不输出任何其他内容。** 无横幅、无 spinner、无工具预览、无 `Session:` 行——只有 agent 的最终回复纯文本。
+对于程序化调用方（shell 脚本、CI、cron、通过管道传入 prompt 的父进程），`aetheros -z` 是最纯粹的单次入口：**单个 prompt 输入，最终响应文本输出，stdout 和 stderr 上不输出任何其他内容。** 无横幅、无 spinner、无工具预览、无 `Session:` 行——只有 agent 的最终回复纯文本。
 
 ```bash
-hermes -z "What's the capital of France?"
+aetheros -z "What's the capital of France?"
 # → Paris.
 
 # 父脚本可以干净地捕获响应：
-answer=$(hermes -z "summarize this" < /path/to/file.txt)
+answer=$(aetheros -z "summarize this" < /path/to/file.txt)
 ```
 
 单次运行覆盖（不修改 `~/.aetheros/config.yaml`）：
@@ -142,35 +142,35 @@ answer=$(hermes -z "summarize this" < /path/to/file.txt)
 | `--provider <provider>` | _(无)_ | 覆盖本次运行的 provider |
 
 ```bash
-hermes -z "…" --provider openrouter --model openai/gpt-5.5
+aetheros -z "…" --provider openrouter --model openai/gpt-5.5
 # 或：
-HERMES_INFERENCE_MODEL=anthropic/claude-sonnet-4.6 hermes -z "…"
+HERMES_INFERENCE_MODEL=anthropic/claude-sonnet-4.6 aetheros -z "…"
 ```
 
-相同的 agent、相同的工具、相同的 skill——只是剥离了所有交互式/装饰性层。如果你还需要在记录中包含工具输出，请改用 `hermes chat -q`；`-z` 专门用于"我只需要最终答案"的场景。
+相同的 agent、相同的工具、相同的 skill——只是剥离了所有交互式/装饰性层。如果你还需要在记录中包含工具输出，请改用 `aetheros chat -q`；`-z` 专门用于"我只需要最终答案"的场景。
 
-## `hermes model`
+## `aetheros model`
 
 交互式 provider + 模型选择器。**这是添加新 provider、设置 API 密钥和运行 OAuth 流程的命令。** 从终端运行——不要在活跃的 Aetheros 聊天会话内部运行。
 
 ```bash
-hermes model
+aetheros model
 ```
 
 在以下情况使用此命令：
 - **添加新 provider**（OpenRouter、Anthropic、Copilot、DeepSeek、自定义等）
-- 登录基于 OAuth 的 provider（Anthropic、Copilot、Codex、Nous Portal）
+- 登录基于 OAuth 的 provider（Anthropic、Copilot、Codex、AetherOS）
 - 输入或更新 API 密钥
 - 从 provider 特定的模型列表中选择
 - 配置自定义/自托管端点
 - 将新默认值保存到 config
 
-:::warning hermes model 与 /model——了解区别
-**`hermes model`**（从终端运行，在任何 Aetheros 会话外部）是**完整的 provider 设置向导**。它可以添加新 provider、运行 OAuth 流程、提示输入 API 密钥并配置端点。
+:::warning aetheros model 与 /model——了解区别
+**`aetheros model`**（从终端运行，在任何 Aetheros 会话外部）是**完整的 provider 设置向导**。它可以添加新 provider、运行 OAuth 流程、提示输入 API 密钥并配置端点。
 
 **`/model`**（在活跃的 Aetheros 聊天会话中输入）只能**在已设置好的 provider 和模型之间切换**。它无法添加新 provider、运行 OAuth 或提示输入 API 密钥。
 
-**如果需要添加新 provider：** 先退出 Aetheros 会话（`Ctrl+C` 或 `/quit`），然后从终端提示符运行 `hermes model`。
+**如果需要添加新 provider：** 先退出 Aetheros 会话（`Ctrl+C` 或 `/quit`），然后从终端提示符运行 `aetheros model`。
 :::
 
 ### `/model` 斜杠命令（会话中途）
@@ -194,15 +194,15 @@ hermes model
 ```
 
 :::info 如果我只看到 OpenRouter 模型怎么办？
-如果你只配置了 OpenRouter，`/model` 将只显示 OpenRouter 模型。要添加其他 provider（Anthropic、DeepSeek、Copilot 等），请退出会话并从终端运行 `hermes model`。
+如果你只配置了 OpenRouter，`/model` 将只显示 OpenRouter 模型。要添加其他 provider（Anthropic、DeepSeek、Copilot 等），请退出会话并从终端运行 `aetheros model`。
 :::
 
 Provider 和 base URL 的更改会自动持久化到 `config.yaml`。从自定义端点切换走时，过时的 base URL 会被清除，以防止其泄漏到其他 provider。
 
-## `hermes gateway`
+## `aetheros gateway`
 
 ```bash
-hermes gateway <subcommand>
+aetheros gateway <subcommand>
 ```
 
 子命令：
@@ -223,17 +223,17 @@ hermes gateway <subcommand>
 
 | 选项 | 说明 |
 |--------|-------------|
-| `--all` | 在 `start` / `restart` / `stop` 时：对**每个 profile** 的 gateway 执行操作，而不仅限于活跃的 `AETHEROS_HOME`。当你并行运行多个 profile 并希望在 `hermes update` 后全部重启时很有用。 |
+| `--all` | 在 `start` / `restart` / `stop` 时：对**每个 profile** 的 gateway 执行操作，而不仅限于活跃的 `AETHEROS_HOME`。当你并行运行多个 profile 并希望在 `aetheros update` 后全部重启时很有用。 |
 | `--no-supervise` | 在 `run` 时：在 s6-overlay Docker 镜像内部，跳过 s6 自动监管，退回到 pre-s6 前台语义——gateway 作为容器主进程运行，无自动重启。在 s6 镜像之外为空操作。等同于设置 `HERMES_GATEWAY_NO_SUPERVISE=1`。 |
 
 :::tip WSL 用户
-使用 `hermes gateway run` 而非 `hermes gateway start`——WSL 的 systemd 支持不稳定。用 tmux 包裹以保持持久运行：`tmux new -s hermes 'hermes gateway run'`。详见 [WSL FAQ](/reference/faq#wsl-gateway-keeps-disconnecting-or-hermes-gateway-start-fails)。
+使用 `aetheros gateway run` 而非 `aetheros gateway start`——WSL 的 systemd 支持不稳定。用 tmux 包裹以保持持久运行：`tmux new -s aetheros 'aetheros gateway run'`。详见 [WSL FAQ](/reference/faq#wsl-gateway-keeps-disconnecting-or-hermes-gateway-start-fails)。
 :::
 
-## `hermes lsp`
+## `aetheros lsp`
 
 ```bash
-hermes lsp <subcommand>
+aetheros lsp <subcommand>
 ```
 
 管理 Language Server Protocol 集成。LSP 在后台运行真实的语言服务器（pyright、gopls、rust-analyzer 等），并将其诊断信息输入 `write_file` 和 `patch` 使用的写后检查。受 git 工作区检测限制——仅当 cwd 或编辑的文件位于 git worktree 内时，LSP 才会运行。
@@ -251,10 +251,10 @@ hermes lsp <subcommand>
 
 完整指南、支持的语言和配置项，请参阅 [LSP — 语义诊断](/user-guide/features/lsp)。
 
-## `hermes setup`
+## `aetheros setup`
 
 ```bash
-hermes setup [model|tts|terminal|gateway|tools|agent] [--non-interactive] [--reset] [--quick] [--reconfigure] [--portal]
+aetheros setup [model|tts|terminal|gateway|tools|agent] [--non-interactive] [--reset] [--quick] [--reconfigure] [--portal]
 ```
 
 **首次运行：** 启动首次使用向导。
@@ -278,39 +278,39 @@ hermes setup [model|tts|terminal|gateway|tools|agent] [--non-interactive] [--res
 | `--quick` | 在已配置用户运行时：仅提示缺失或未设置的项目，跳过已配置的项目。 |
 | `--non-interactive` | 使用默认值/环境变量，不显示提示。 |
 | `--reset` | 在设置前将配置重置为默认值。 |
-| `--reconfigure` | 向后兼容别名——在已有安装上裸运行 `hermes setup` 现在默认执行此操作。 |
-| `--portal` | 一键 Nous Portal 设置：通过 OAuth 登录，将 Nous 设为推理 provider，并选择加入 [Tool Gateway](../user-guide/features/tool-gateway.md)。跳过向导其余部分。 |
+| `--reconfigure` | 向后兼容别名——在已有安装上裸运行 `aetheros setup` 现在默认执行此操作。 |
+| `--portal` | 一键 AetherOS 设置：通过 OAuth 登录，将 AetherOS 设为推理 provider，并选择加入 [Tool Gateway](../user-guide/features/tool-gateway.md)。跳过向导其余部分。 |
 
-## `hermes portal`
+## `aetheros portal`
 
 ```bash
-hermes portal [status|open|tools]
+aetheros portal [status|open|tools]
 ```
 
-检查 Nous Portal 认证、Tool Gateway 路由，并访问订阅页面。不带子命令时运行 `status`。
+检查 AetherOS 认证、Tool Gateway 路由，并访问订阅页面。不带子命令时运行 `status`。
 
 | 子命令 | 说明 |
 |------------|-------------|
 | `status`（默认） | Portal 认证状态 + 每个工具的 Tool Gateway 路由摘要。不带子命令时也会显示。 |
 | `open` | 在默认浏览器中打开 `portal.aetheros.com/manage-subscription`。 |
-| `tools` | 列出每个 Tool Gateway 合作伙伴（Firecrawl、FAL、OpenAI TTS、Browser Use、Modal）及哪些通过 Nous 路由。 |
+| `tools` | 列出每个 Tool Gateway 合作伙伴（Firecrawl、FAL、OpenAI TTS、Browser Use、Modal）及哪些通过 AetherOS 路由。 |
 
-关于 gateway 本身的配置，请参阅 [Tool Gateway](../user-guide/features/tool-gateway.md)。关于一键设置路径，请参阅上方的 `hermes setup --portal`。
+关于 gateway 本身的配置，请参阅 [Tool Gateway](../user-guide/features/tool-gateway.md)。关于一键设置路径，请参阅上方的 `aetheros setup --portal`。
 
-## `hermes whatsapp`
+## `aetheros whatsapp`
 
 ```bash
-hermes whatsapp
+aetheros whatsapp
 ```
 
 运行 WhatsApp 配对/设置流程，包括模式选择和二维码配对。
 
-## `hermes slack`
+## `aetheros slack`
 
 ```bash
-hermes slack manifest              # 将 manifest 打印到 stdout
-hermes slack manifest --write      # 写入 ~/.aetheros/slack-manifest.json
-hermes slack manifest --slashes-only  # 仅输出 features.slash_commands 数组
+aetheros slack manifest              # 将 manifest 打印到 stdout
+aetheros slack manifest --write      # 写入 ~/.aetheros/slack-manifest.json
+aetheros slack manifest --slashes-only  # 仅输出 features.slash_commands 数组
 ```
 
 生成一个 Slack app manifest，将 `COMMAND_REGISTRY` 中的每条 gateway 命令（`/btw`、`/stop`、`/model` 等）注册为一等公民 Slack 斜杠命令——与 Discord 和 Telegram 保持一致。将输出粘贴到你的 Slack app 配置中：[https://api.slack.com/apps](https://api.slack.com/apps) → 你的 app → **Features → App Manifest → Edit**，然后点击 **Save**。如果 scope 或斜杠命令有变化，Slack 会提示重新安装。
@@ -322,38 +322,38 @@ hermes slack manifest --slashes-only  # 仅输出 features.slash_commands 数组
 | `--description DESC` | 默认简介 | Slack app 目录中显示的机器人描述。 |
 | `--slashes-only` | 关闭 | 仅输出 `features.slash_commands`，用于合并到手动维护的 manifest 中。 |
 
-`hermes update` 后重新运行 `hermes slack manifest --write` 以获取新增命令。
+`aetheros update` 后重新运行 `aetheros slack manifest --write` 以获取新增命令。
 
 
-## `hermes login` / `hermes logout` *（已弃用）*
+## `aetheros login` / `aetheros logout` *（已弃用）*
 
 :::caution
-`hermes login` 已被移除。请使用 `hermes auth` 管理 OAuth 凭据，使用 `hermes model` 选择 provider，或使用 `hermes setup` 进行完整的交互式设置。
+`aetheros login` 已被移除。请使用 `aetheros auth` 管理 OAuth 凭据，使用 `aetheros model` 选择 provider，或使用 `aetheros setup` 进行完整的交互式设置。
 :::
 
-## `hermes auth`
+## `aetheros auth`
 
 管理同一 provider 的密钥轮换凭据池。完整文档请参阅 [凭据池](/user-guide/features/credential-pools)。
 
 ```bash
-hermes auth                                              # 交互式向导
-hermes auth list                                         # 显示所有池
-hermes auth list openrouter                              # 显示特定 provider
-hermes auth add openrouter --api-key sk-or-v1-xxx        # 添加 API 密钥
-hermes auth add anthropic --type oauth                   # 添加 OAuth 凭据
-hermes auth remove openrouter 2                          # 按索引删除
-hermes auth reset openrouter                             # 清除冷却时间
-hermes auth status anthropic                             # 显示某 provider 的认证状态
-hermes auth logout anthropic                             # 登出并清除已存储的认证状态
-hermes auth spotify                                      # 通过 PKCE 将 Aetheros 与 Spotify 认证
+aetheros auth                                              # 交互式向导
+aetheros auth list                                         # 显示所有池
+aetheros auth list openrouter                              # 显示特定 provider
+aetheros auth add openrouter --api-key sk-or-v1-xxx        # 添加 API 密钥
+aetheros auth add anthropic --type oauth                   # 添加 OAuth 凭据
+aetheros auth remove openrouter 2                          # 按索引删除
+aetheros auth reset openrouter                             # 清除冷却时间
+aetheros auth status anthropic                             # 显示某 provider 的认证状态
+aetheros auth logout anthropic                             # 登出并清除已存储的认证状态
+aetheros auth spotify                                      # 通过 PKCE 将 Aetheros 与 Spotify 认证
 ```
 
 子命令：`add`、`list`、`remove`、`reset`、`status`、`logout`、`spotify`。不带子命令调用时，启动交互式管理向导。
 
-## `hermes status`
+## `aetheros status`
 
 ```bash
-hermes status [--all] [--deep]
+aetheros status [--all] [--deep]
 ```
 
 | 选项 | 说明 |
@@ -361,10 +361,10 @@ hermes status [--all] [--deep]
 | `--all` | 以可分享的脱敏格式显示所有详情。 |
 | `--deep` | 运行可能耗时更长的深度检查。 |
 
-## `hermes cron`
+## `aetheros cron`
 
 ```bash
-hermes cron <list|create|edit|pause|resume|run|remove|status|tick>
+aetheros cron <list|create|edit|pause|resume|run|remove|status|tick>
 ```
 
 | 子命令 | 说明 |
@@ -379,10 +379,10 @@ hermes cron <list|create|edit|pause|resume|run|remove|status|tick>
 | `status` | 检查 cron 调度器是否正在运行。 |
 | `tick` | 运行到期任务一次后退出。 |
 
-## `hermes kanban`
+## `aetheros kanban`
 
 ```bash
-hermes kanban [--board <slug>] <action> [options]
+aetheros kanban [--board <slug>] <action> [options]
 ```
 
 多 profile、多项目协作看板。每个安装可托管多个看板（每个项目、仓库或领域一个）；每个看板是独立的队列，拥有自己的 SQLite 数据库和调度器作用域。新安装从名为 `default` 的单个看板开始，其数据库为 `~/.aetheros/kanban.db`（向后兼容）；其他看板位于 `~/.aetheros/kanban/boards/<slug>/kanban.db`。嵌入在 gateway 中的调度器每次 tick 扫描所有看板。
@@ -391,9 +391,9 @@ hermes kanban [--board <slug>] <action> [options]
 
 | 标志 | 用途 |
 |------|---------|
-| `--board <slug>` | 操作特定看板。默认为当前看板（通过 `hermes kanban boards switch`、`AETHEROS_KANBAN_BOARD` 环境变量或 `default` 设置）。 |
+| `--board <slug>` | 操作特定看板。默认为当前看板（通过 `aetheros kanban boards switch`、`AETHEROS_KANBAN_BOARD` 环境变量或 `default` 设置）。 |
 
-**这是人工/脚本操作界面。** 调度器生成的 agent worker 通过专用的 `kanban_*` [toolset](/user-guide/features/kanban#how-workers-interact-with-the-board)（`kanban_show`、`kanban_complete`、`kanban_block`、`kanban_create`、`kanban_link`、`kanban_comment`、`kanban_heartbeat`；编排器 profile 还可使用 `kanban_list` 和 `kanban_unblock`）驱动看板，而非调用 `hermes kanban`。Worker 的环境中固定了 `AETHEROS_KANBAN_BOARD`，因此物理上无法看到其他看板。
+**这是人工/脚本操作界面。** 调度器生成的 agent worker 通过专用的 `kanban_*` [toolset](/user-guide/features/kanban#how-workers-interact-with-the-board)（`kanban_show`、`kanban_complete`、`kanban_block`、`kanban_create`、`kanban_link`、`kanban_comment`、`kanban_heartbeat`；编排器 profile 还可使用 `kanban_list` 和 `kanban_unblock`）驱动看板，而非调用 `aetheros kanban`。Worker 的环境中固定了 `AETHEROS_KANBAN_BOARD`，因此物理上无法看到其他看板。
 
 | 操作 | 用途 |
 |--------|---------|
@@ -428,16 +428,16 @@ hermes kanban [--board <slug>] <action> [options]
 
 ```bash
 # 创建第二个看板并在不切换的情况下向其添加任务。
-hermes kanban boards create atm10-server --name "ATM10 Server" --icon 🎮
-hermes kanban --board atm10-server create "Restart server" --assignee ops
+aetheros kanban boards create atm10-server --name "ATM10 Server" --icon 🎮
+aetheros kanban --board atm10-server create "Restart server" --assignee ops
 
 # 切换活跃看板以供后续调用使用。
-hermes kanban boards switch atm10-server
-hermes kanban list                  # 显示 atm10-server 的任务
+aetheros kanban boards switch atm10-server
+aetheros kanban list                  # 显示 atm10-server 的任务
 
 # 归档看板（可恢复）或硬删除。
-hermes kanban boards rm atm10-server
-hermes kanban boards rm atm10-server --delete
+aetheros kanban boards rm atm10-server
+aetheros kanban boards rm atm10-server --delete
 ```
 
 看板解析顺序（优先级从高到低）：`--board <slug>` 标志 → `AETHEROS_KANBAN_BOARD` 环境变量 → `~/.aetheros/kanban/current` 文件 → `default`。
@@ -446,10 +446,10 @@ hermes kanban boards rm atm10-server --delete
 
 完整设计——与 Cline Kanban / Paperclip / NanoClaw / Gemini Enterprise 的对比、八种协作模式、四个用户故事、并发正确性证明——请参阅仓库中的 `docs/aetheros-kanban-v1-spec.pdf` 或 [Kanban 用户指南](/user-guide/features/kanban)。
 
-## `hermes webhook`
+## `aetheros webhook`
 
 ```bash
-hermes webhook <subscribe|list|remove|test>
+aetheros webhook <subscribe|list|remove|test>
 ```
 
 管理用于事件驱动 agent 激活的动态 webhook 订阅。需要在 config 中启用 webhook 平台——如未配置，将打印设置说明。
@@ -461,10 +461,10 @@ hermes webhook <subscribe|list|remove|test>
 | `remove` / `rm` | 删除动态订阅。不影响 config.yaml 中的静态路由。 |
 | `test` | 发送测试 POST 以验证订阅是否正常工作。 |
 
-### `hermes webhook subscribe`
+### `aetheros webhook subscribe`
 
 ```bash
-hermes webhook subscribe <name> [options]
+aetheros webhook subscribe <name> [options]
 ```
 
 | 选项 | 说明 |
@@ -480,20 +480,20 @@ hermes webhook subscribe <name> [options]
 
 订阅持久化到 `~/.aetheros/webhook_subscriptions.json`，webhook 适配器无需重启 gateway 即可热重载。
 
-## `hermes doctor`
+## `aetheros doctor`
 
 ```bash
-hermes doctor [--fix]
+aetheros doctor [--fix]
 ```
 
 | 选项 | 说明 |
 |--------|-------------|
 | `--fix` | 尽可能尝试自动修复。 |
 
-## `hermes dump`
+## `aetheros dump`
 
 ```bash
-hermes dump [--show-keys]
+aetheros dump [--show-keys]
 ```
 
 输出整个 Aetheros 设置的紧凑纯文本摘要。专为复制粘贴到 Discord、GitHub issue 或 Telegram 寻求支持而设计——无 ANSI 颜色、无特殊格式，只有数据。
@@ -520,7 +520,7 @@ hermes dump [--show-keys]
 ### 示例输出
 
 ```
---- hermes dump ---
+--- aetheros dump ---
 version:          0.8.0 (2026.4.8) [af4abd2f]
 os:               Linux 6.14.0-37-generic x86_64
 python:           3.11.14
@@ -563,13 +563,13 @@ config_overrides:
 - 出现问题时快速进行健全性检查
 
 :::tip
-`hermes dump` 专为分享而设计。交互式诊断请使用 `hermes doctor`。可视化概览请使用 `hermes status`。
+`aetheros dump` 专为分享而设计。交互式诊断请使用 `aetheros doctor`。可视化概览请使用 `aetheros status`。
 :::
 
-## `hermes debug`
+## `aetheros debug`
 
 ```bash
-hermes debug share [options]
+aetheros debug share [options]
 ```
 
 将调试报告（系统信息 + 近期日志）上传到粘贴服务并获取可分享的 URL。适用于快速支持请求——包含帮助者诊断问题所需的一切信息。
@@ -587,16 +587,16 @@ hermes debug share [options]
 ### 示例
 
 ```bash
-hermes debug share              # 上传调试报告，打印 URL
-hermes debug share --lines 500  # 包含更多日志行
-hermes debug share --expire 30  # 粘贴保留 30 天
-hermes debug share --local      # 在终端打印报告（不上传）
+aetheros debug share              # 上传调试报告，打印 URL
+aetheros debug share --lines 500  # 包含更多日志行
+aetheros debug share --expire 30  # 粘贴保留 30 天
+aetheros debug share --local      # 在终端打印报告（不上传）
 ```
 
-## `hermes backup`
+## `aetheros backup`
 
 ```bash
-hermes backup [options]
+aetheros backup [options]
 ```
 
 创建 Aetheros 配置、skill、会话和数据的 zip 归档。备份不包含 aetheros 代码库本身。
@@ -618,23 +618,23 @@ hermes backup [options]
 ### 示例
 
 ```bash
-hermes backup                           # 完整备份到 ~/aetheros-backup-*.zip
-hermes backup -o /tmp/aetheros.zip        # 完整备份到指定路径
-hermes backup --quick                   # 仅状态快速快照
-hermes backup --quick --label "pre-upgrade"  # 带标签的快速快照
+aetheros backup                           # 完整备份到 ~/aetheros-backup-*.zip
+aetheros backup -o /tmp/aetheros.zip        # 完整备份到指定路径
+aetheros backup --quick                   # 仅状态快速快照
+aetheros backup --quick --label "pre-upgrade"  # 带标签的快速快照
 ```
 
-## `hermes checkpoints`
+## `aetheros checkpoints`
 
 ```bash
-hermes checkpoints [COMMAND]
+aetheros checkpoints [COMMAND]
 ```
 
 检查和管理 `~/.aetheros/checkpoints/` 处的影子 git 存储——会话内 `/rollback` 命令的存储层。可随时安全运行；不需要 agent 正在运行。
 
 | 子命令 | 说明 |
 |------------|-------------|
-| `status`（默认） | 显示总大小、项目数量和每个项目的详情。裸 `hermes checkpoints` 等同于此。 |
+| `status`（默认） | 显示总大小、项目数量和每个项目的详情。裸 `aetheros checkpoints` 等同于此。 |
 | `list` | `status` 的别名。 |
 | `prune` | 强制执行清理——删除孤立和过期项目，GC 存储，强制执行大小上限。忽略 24 小时幂等性标记。 |
 | `clear` | 删除整个 checkpoint 基础存储。不可逆；除非使用 `-f` 否则要求确认。 |
@@ -653,19 +653,19 @@ hermes checkpoints [COMMAND]
 ### 示例
 
 ```bash
-hermes checkpoints                                  # 状态概览
-hermes checkpoints prune --retention-days 3         # 激进清理
-hermes checkpoints prune --max-size-mb 200          # 一次性收紧大小上限
-hermes checkpoints clear-legacy -f                  # 删除 v1 归档目录
-hermes checkpoints clear -f                         # 清除所有内容
+aetheros checkpoints                                  # 状态概览
+aetheros checkpoints prune --retention-days 3         # 激进清理
+aetheros checkpoints prune --max-size-mb 200          # 一次性收紧大小上限
+aetheros checkpoints clear-legacy -f                  # 删除 v1 归档目录
+aetheros checkpoints clear -f                         # 清除所有内容
 ```
 
 完整架构和会话内命令，请参阅 [Checkpoints 与 `/rollback`](../user-guide/checkpoints-and-rollback.md)。
 
-## `hermes import`
+## `aetheros import`
 
 ```bash
-hermes import <zipfile> [options]
+aetheros import <zipfile> [options]
 ```
 
 将之前创建的 Aetheros 备份恢复到 Aetheros 主目录。归档中的所有文件会覆盖 Aetheros 主目录中的现有文件；`--force` 仅跳过当目标已有 Aetheros 安装时触发的确认提示。
@@ -680,14 +680,14 @@ hermes import <zipfile> [options]
 
 ### 示例
 ```bash
-hermes import ~/aetheros-backup-20260423.zip           # 覆盖现有配置前提示确认
-hermes import ~/aetheros-backup-20260423.zip --force   # 不提示直接覆盖
+aetheros import ~/aetheros-backup-20260423.zip           # 覆盖现有配置前提示确认
+aetheros import ~/aetheros-backup-20260423.zip --force   # 不提示直接覆盖
 ```
 
-## `hermes logs`
+## `aetheros logs`
 
 ```bash
-hermes logs [log_name] [options]
+aetheros logs [log_name] [options]
 ```
 
 查看、跟踪和过滤 Aetheros 日志文件。所有日志存储在 `~/.aetheros/logs/`（非默认 profile 存储在 `<profile>/logs/`）。
@@ -716,25 +716,25 @@ hermes logs [log_name] [options]
 
 ```bash
 # 查看 agent.log 的最后 50 行（默认）
-hermes logs
+aetheros logs
 
 # 实时跟踪 agent.log
-hermes logs -f
+aetheros logs -f
 
 # 查看 gateway.log 的最后 100 行
-hermes logs gateway -n 100
+aetheros logs gateway -n 100
 
 # 仅显示最近一小时的警告和错误
-hermes logs --level WARNING --since 1h
+aetheros logs --level WARNING --since 1h
 
 # 按特定会话过滤
-hermes logs --session abc123
+aetheros logs --session abc123
 
 # 从 30 分钟前开始跟踪 errors.log
-hermes logs errors --since 30m -f
+aetheros logs errors --since 30m -f
 
 # 列出所有日志文件及其大小
-hermes logs list
+aetheros logs list
 ```
 
 ### 过滤
@@ -743,19 +743,19 @@ hermes logs list
 
 ```bash
 # 最近 2 小时内包含会话 "tg-12345" 的 WARNING+ 行
-hermes logs --level WARNING --since 2h --session tg-12345
+aetheros logs --level WARNING --since 2h --session tg-12345
 ```
 
 当 `--since` 激活时，没有可解析时间戳的行会被包含（它们可能是多行日志条目的续行）。当 `--level` 激活时，没有可检测级别的行会被包含。
 
 ### 日志轮转
 
-Aetheros 使用 Python 的 `RotatingFileHandler`。旧日志会自动轮转——查找 `agent.log.1`、`agent.log.2` 等。`hermes logs list` 子命令显示所有日志文件，包括已轮转的。
+Aetheros 使用 Python 的 `RotatingFileHandler`。旧日志会自动轮转——查找 `agent.log.1`、`agent.log.2` 等。`aetheros logs list` 子命令显示所有日志文件，包括已轮转的。
 
-## `hermes config`
+## `aetheros config`
 
 ```bash
-hermes config <subcommand>
+aetheros config <subcommand>
 ```
 
 子命令：
@@ -770,10 +770,10 @@ hermes config <subcommand>
 | `check` | 检查缺失或过期的 config。 |
 | `migrate` | 交互式添加新引入的选项。 |
 
-## `hermes pairing`
+## `aetheros pairing`
 
 ```bash
-hermes pairing <list|approve|revoke|clear-pending>
+aetheros pairing <list|approve|revoke|clear-pending>
 ```
 
 | 子命令 | 说明 |
@@ -783,10 +783,10 @@ hermes pairing <list|approve|revoke|clear-pending>
 | `revoke <platform> <user-id>` | 撤销用户的访问权限。 |
 | `clear-pending` | 清除待处理的配对码。 |
 
-## `hermes skills`
+## `aetheros skills`
 
 ```bash
-hermes skills <subcommand>
+aetheros skills <subcommand>
 ```
 
 子命令：
@@ -811,21 +811,21 @@ hermes skills <subcommand>
 常用示例：
 
 ```bash
-hermes skills browse
-hermes skills browse --source official
-hermes skills search react --source skills-sh
-hermes skills search https://mintlify.com/docs --source well-known
-hermes skills inspect official/security/1password
-hermes skills inspect skills-sh/vercel-labs/json-render/json-render-react
-hermes skills install official/migration/openclaw-migration
-hermes skills install skills-sh/anthropics/skills/pdf --force
-hermes skills install https://sharethis.chat/SKILL.md                     # 直接 URL（单文件 SKILL.md）
-hermes skills install https://example.com/SKILL.md --name my-skill        # frontmatter 无名称时覆盖名称
-hermes skills check
-hermes skills update
-hermes skills config
-hermes skills reset google-workspace
-hermes skills reset google-workspace --restore --yes
+aetheros skills browse
+aetheros skills browse --source official
+aetheros skills search react --source skills-sh
+aetheros skills search https://mintlify.com/docs --source well-known
+aetheros skills inspect official/security/1password
+aetheros skills inspect skills-sh/vercel-labs/json-render/json-render-react
+aetheros skills install official/migration/openclaw-migration
+aetheros skills install skills-sh/anthropics/skills/pdf --force
+aetheros skills install https://sharethis.chat/SKILL.md                     # 直接 URL（单文件 SKILL.md）
+aetheros skills install https://example.com/SKILL.md --name my-skill        # frontmatter 无名称时覆盖名称
+aetheros skills check
+aetheros skills update
+aetheros skills config
+aetheros skills reset google-workspace
+aetheros skills reset google-workspace --restore --yes
 ```
 
 注意：
@@ -836,10 +836,10 @@ hermes skills reset google-workspace --restore --yes
 - `--source browse-sh` 搜索 [browse.sh](https://browse.sh) 包含 200+ 站点特定浏览器自动化 skill 的目录。标识符形如 `browse-sh/airbnb.com/search-listings-ddgioa`。
 - 传入 `http(s)://…/*.md` URL 可直接安装单文件 SKILL.md。当 frontmatter 没有 `name:` 且 URL slug 不是有效标识符时，交互式终端会提示输入名称；非交互式界面（TUI 内的 `/skills install`、gateway 平台）需要改用 `--name <x>`。
 
-## `hermes bundles`
+## `aetheros bundles`
 
 ```bash
-hermes bundles <subcommand>
+aetheros bundles <subcommand>
 ```
 
 Skill bundle 将多个 skill 归组到一个 `/<bundle-name>` 斜杠命令下。调用 bundle 会将每个引用的 skill 加载到单个合并的用户消息中。存储位置：`~/.aetheros/skill-bundles/<slug>.yaml`。YAML schema 和行为请参阅 [Skill Bundles](../user-guide/features/skills.md#skill-bundles)。
@@ -857,23 +857,23 @@ Skill bundle 将多个 skill 归组到一个 `/<bundle-name>` 斜杠命令下。
 示例：
 
 ```bash
-hermes bundles create backend-dev \
+aetheros bundles create backend-dev \
   --skill github-code-review \
   --skill test-driven-development \
   --skill github-pr-workflow \
   -d "Backend feature work"
 
-hermes bundles list
-hermes bundles show backend-dev
-hermes bundles delete backend-dev
+aetheros bundles list
+aetheros bundles show backend-dev
+aetheros bundles delete backend-dev
 ```
 
 在聊天会话中，`/bundles` 列出已安装的 bundle，`/<bundle-name>` 加载某个 bundle。
 
-## `hermes curator`
+## `aetheros curator`
 
 ```bash
-hermes curator <subcommand>
+aetheros curator <subcommand>
 ```
 
 Curator 是一个辅助模型后台任务，定期审查 agent 创建的 skill，修剪过期的，合并重叠的，并归档过时的。捆绑和通过 hub 安装的 skill 不会被触及。归档可恢复；不会发生自动删除。
@@ -898,14 +898,14 @@ Curator 是一个辅助模型后台任务，定期审查 agent 创建的 skill�
 | `prune` | 手动修剪 curator 通常会清理的 skill |
 | `list-archived` | 列出已归档的 skill（可通过 `restore` 恢复） |
 
-在全新安装时，第一次计划运行会延迟一个完整的 `interval_hours`（默认 7 天）——gateway 不会在 `hermes update` 后的第一次 tick 时立即执行 curator。使用 `hermes curator run --dry-run` 在此之前预览。
+在全新安装时，第一次计划运行会延迟一个完整的 `interval_hours`（默认 7 天）——gateway 不会在 `aetheros update` 后的第一次 tick 时立即执行 curator。使用 `aetheros curator run --dry-run` 在此之前预览。
 
 行为和配置请参阅 [Curator](../user-guide/features/curator.md)。
 
-## `hermes fallback`
+## `aetheros fallback`
 
 ```bash
-hermes fallback <subcommand>
+aetheros fallback <subcommand>
 ```
 
 管理 fallback provider 链。当主模型因速率限制、过载或连接错误而失败时，按顺序尝试 fallback provider。
@@ -913,16 +913,16 @@ hermes fallback <subcommand>
 | 子命令 | 说明 |
 |------------|-------------|
 | `list`（别名：`ls`） | 显示当前 fallback 链（不带子命令时的默认行为） |
-| `add` | 选择 provider + 模型（与 `hermes model` 相同的选择器）并追加到链末尾 |
+| `add` | 选择 provider + 模型（与 `aetheros model` 相同的选择器）并追加到链末尾 |
 | `remove`（别名：`rm`） | 选择要从链中删除的条目 |
 | `clear` | 删除所有 fallback 条目 |
 
 参见 [Fallback Providers](../user-guide/features/fallback-providers.md)。
 
-## `hermes hooks`
+## `aetheros hooks`
 
 ```bash
-hermes hooks <subcommand>
+aetheros hooks <subcommand>
 ```
 
 检查 `~/.aetheros/config.yaml` 中声明的 shell 脚本 hook，针对合成 payload 测试它们，并管理 `~/.aetheros/shell-hooks-allowlist.json` 处的首次使用同意许可名单。
@@ -936,10 +936,10 @@ hermes hooks <subcommand>
 
 事件签名和 payload 格式请参阅 [Hooks](../user-guide/features/hooks.md)。
 
-## `hermes memory`
+## `aetheros memory`
 
 ```bash
-hermes memory <subcommand>
+aetheros memory <subcommand>
 ```
 
 设置和管理外部 memory provider plugin。可用 provider：honcho、openviking、mem0、hindsight、holographic、retaindb、byterover、supermemory。同一时间只能有一个外部 provider 处于活跃状态。内置 memory（MEMORY.md/USER.md）始终处于活跃状态。
@@ -953,13 +953,13 @@ hermes memory <subcommand>
 | `off` | 禁用外部 provider（仅使用内置）。 |
 
 :::info Provider 特定子命令
-当外部 memory provider 处于活跃状态时，它可能会注册自己的顶级 `hermes <provider>` 命令用于 provider 特定管理（例如 Honcho 激活时的 `hermes honcho`）。未激活的 provider 不暴露其子命令。运行 `hermes --help` 查看当前已连接的命令。
+当外部 memory provider 处于活跃状态时，它可能会注册自己的顶级 `aetheros <provider>` 命令用于 provider 特定管理（例如 Honcho 激活时的 `aetheros honcho`）。未激活的 provider 不暴露其子命令。运行 `aetheros --help` 查看当前已连接的命令。
 :::
 
-## `hermes acp`
+## `aetheros acp`
 
 ```bash
-hermes acp
+aetheros acp
 ```
 
 将 Aetheros 作为 ACP（Agent Client Protocol）stdio 服务器启动，用于编辑器集成。
@@ -979,10 +979,10 @@ pip install -e '.[acp]'
 
 参见 [ACP 编辑器集成](../user-guide/features/acp.md) 和 [ACP 内部原理](../developer-guide/acp-internals.md)。
 
-## `hermes mcp`
+## `aetheros mcp`
 
 ```bash
-hermes mcp <subcommand>
+aetheros mcp <subcommand>
 ```
 
 管理 MCP（Model Context Protocol）服务器配置，并将 Aetheros 作为 MCP 服务器运行。
@@ -999,13 +999,13 @@ hermes mcp <subcommand>
 
 参见 [MCP 配置参考](./mcp-config-reference.md)、[在 Aetheros 中使用 MCP](../guides/use-mcp-with-hermes.md) 和 [MCP 服务器模式](../user-guide/features/mcp.md#running-hermes-as-an-mcp-server)。
 
-## `hermes plugins`
+## `aetheros plugins`
 
 ```bash
-hermes plugins [subcommand]
+aetheros plugins [subcommand]
 ```
 
-统一的 plugin 管理——通用 plugin、memory provider 和 context engine 集于一处。不带子命令运行 `hermes plugins` 会打开包含两个部分的复合交互界面：
+统一的 plugin 管理——通用 plugin、memory provider 和 context engine 集于一处。不带子命令运行 `aetheros plugins` 会打开包含两个部分的复合交互界面：
 
 - **General Plugins** — 多选复选框，用于启用/禁用已安装的 plugin
 - **Provider Plugins** — 单选配置，用于 Memory Provider 和 Context Engine。在某个类别上按 ENTER 打开单选选择器。
@@ -1028,10 +1028,10 @@ Provider plugin 选择保存到 `config.yaml`：
 
 参见 [Plugins](../user-guide/features/plugins.md) 和 [构建 Aetheros Plugin](../guides/build-a-hermes-plugin.md)。
 
-## `hermes tools`
+## `aetheros tools`
 
 ```bash
-hermes tools [--summary]
+aetheros tools [--summary]
 ```
 
 | 选项 | 说明 |
@@ -1040,10 +1040,10 @@ hermes tools [--summary]
 
 不带 `--summary` 时，启动交互式按平台工具配置界面。
 
-## `hermes computer-use`
+## `aetheros computer-use`
 
 ```bash
-hermes computer-use <subcommand>
+aetheros computer-use <subcommand>
 ```
 
 子命令：
@@ -1054,14 +1054,14 @@ hermes computer-use <subcommand>
 | `install --upgrade` | 即使 cua-driver 已在 PATH 中也重新运行安装程序。上游脚本始终拉取最新版本，因此这会执行原地升级。 |
 | `status` | 打印 `cua-driver` 是否在 `$PATH` 中以及已安装的版本。 |
 
-`hermes computer-use install` 是安装 `computer_use` toolset 使用的 [cua-driver](https://github.com/trycua/cua) 二进制文件的稳定入口。它运行与首次启用 Computer Use 时 `hermes tools` 调用的相同上游安装程序，因此如果 toolset 切换未触发安装（例如在已配置用户的设置中），可以安全地用于重新运行安装。
+`aetheros computer-use install` 是安装 `computer_use` toolset 使用的 [cua-driver](https://github.com/trycua/cua) 二进制文件的稳定入口。它运行与首次启用 Computer Use 时 `aetheros tools` 调用的相同上游安装程序，因此如果 toolset 切换未触发安装（例如在已配置用户的设置中），可以安全地用于重新运行安装。
 
-`hermes update` 在更新结束时，如果 cua-driver 在 PATH 中，会自动重新运行上游安装程序，因此大多数用户不需要手动调用 `--upgrade`。当上游发布了你现在就想要的修复，而不想等待下次 Aetheros 更新时，使用此选项。
+`aetheros update` 在更新结束时，如果 cua-driver 在 PATH 中，会自动重新运行上游安装程序，因此大多数用户不需要手动调用 `--upgrade`。当上游发布了你现在就想要的修复，而不想等待下次 Aetheros 更新时，使用此选项。
 
-## `hermes sessions`
+## `aetheros sessions`
 
 ```bash
-hermes sessions <subcommand>
+aetheros sessions <subcommand>
 ```
 
 子命令：
@@ -1076,10 +1076,10 @@ hermes sessions <subcommand>
 | `stats` | 显示会话存储统计信息。 |
 | `rename <session-id> <title>` | 设置或更改会话标题。 |
 
-## `hermes insights`
+## `aetheros insights`
 
 ```bash
-hermes insights [--days N] [--source platform]
+aetheros insights [--days N] [--source platform]
 ```
 
 | 选项 | 说明 |
@@ -1087,10 +1087,10 @@ hermes insights [--days N] [--source platform]
 | `--days <n>` | 分析最近 `n` 天（默认：30）。 |
 | `--source <platform>` | 按来源过滤，如 `cli`、`telegram` 或 `discord`。 |
 
-## `hermes claw`
+## `aetheros claw`
 
 ```bash
-hermes claw migrate [options]
+aetheros claw migrate [options]
 ```
 
 将 OpenClaw 设置迁移到 Aetheros。从 `~/.openclaw`（或自定义路径）读取并写入 `~/.aetheros`。自动检测旧版目录名（`~/.clawdbot`、`~/.moltbot`）和配置文件名（`clawdbot.json`、`moltbot.json`）。
@@ -1101,7 +1101,7 @@ hermes claw migrate [options]
 | `--preset <name>` | 迁移预设：`full`（所有兼容设置）或 `user-data`（排除基础设施配置）。两种预设都不导入密钥——需要显式传入 `--migrate-secrets`。 |
 | `--overwrite` | 在冲突时覆盖现有 Aetheros 文件（默认：当计划有冲突时拒绝应用）。 |
 | `--migrate-secrets` | 在迁移中包含 API 密钥。即使在 `--preset full` 下也需要显式指定。 |
-| `--no-backup` | 跳过迁移前对 `~/.aetheros/` 的 zip 快照（默认情况下，在应用前会将单个还原点归档写入 `~/.aetheros/backups/pre-migration-*.zip`；可用 `hermes import` 恢复）。 |
+| `--no-backup` | 跳过迁移前对 `~/.aetheros/` 的 zip 快照（默认情况下，在应用前会将单个还原点归档写入 `~/.aetheros/backups/pre-migration-*.zip`；可用 `aetheros import` 恢复）。 |
 | `--source <path>` | 自定义 OpenClaw 目录（默认：`~/.openclaw`）。 |
 | `--workspace-target <path>` | 工作区说明（AGENTS.md）的目标目录。 |
 | `--skill-conflict <mode>` | 处理 skill 名称冲突：`skip`（默认）、`overwrite` 或 `rename`。 |
@@ -1123,25 +1123,25 @@ hermes claw migrate [options]
 
 ```bash
 # 预览将迁移的内容
-hermes claw migrate --dry-run
+aetheros claw migrate --dry-run
 
 # 完整迁移（所有兼容设置，不含密钥）
-hermes claw migrate --preset full
+aetheros claw migrate --preset full
 
 # 包含 API 密钥的完整迁移
-hermes claw migrate --preset full --migrate-secrets
+aetheros claw migrate --preset full --migrate-secrets
 
 # 仅迁移用户数据（不含密钥），覆盖冲突
-hermes claw migrate --preset user-data --overwrite
+aetheros claw migrate --preset user-data --overwrite
 
 # 从自定义 OpenClaw 路径迁移
-hermes claw migrate --source /home/user/old-openclaw
+aetheros claw migrate --source /home/user/old-openclaw
 ```
 
-## `hermes dashboard`
+## `aetheros dashboard`
 
 ```bash
-hermes dashboard [options]
+aetheros dashboard [options]
 ```
 
 启动 Web 控制台——基于浏览器的界面，用于管理配置、API 密钥和监控会话。需要 `pip install aetheros[web]`（FastAPI + Uvicorn）。内嵌浏览器 Chat 标签页始终可用，但额外需要 `pty` extra（`pip install 'aetheros[web,pty]'`）以及 POSIX PTY 环境（如 Linux、macOS 或 WSL2）。完整文档请参阅 [Web 控制台](/user-guide/features/web-dashboard)。
@@ -1152,21 +1152,21 @@ hermes dashboard [options]
 | `--host` | `127.0.0.1` | 绑定地址 |
 | `--no-open` | — | 不自动打开浏览器 |
 | `--insecure` | 关闭 | 允许绑定到非 localhost 主机。会在网络上暴露控制台凭据；仅在受信任的网络控制下使用。 |
-| `--stop` | — | 停止正在运行的 `hermes dashboard` 进程并退出。 |
-| `--status` | — | 列出正在运行的 `hermes dashboard` 进程并退出。 |
+| `--stop` | — | 停止正在运行的 `aetheros dashboard` 进程并退出。 |
+| `--status` | — | 列出正在运行的 `aetheros dashboard` 进程并退出。 |
 
 ```bash
 # 默认——在浏览器中打开 http://127.0.0.1:9119
-hermes dashboard
+aetheros dashboard
 
 # 自定义端口，不打开浏览器
-hermes dashboard --port 8080 --no-open
+aetheros dashboard --port 8080 --no-open
 ```
 
-## `hermes profile`
+## `aetheros profile`
 
 ```bash
-hermes profile <subcommand>
+aetheros profile <subcommand>
 ```
 
 管理 profile——多个隔离的 Aetheros 实例，每个实例拥有自己的 config、会话、skill 和主目录。
@@ -1189,21 +1189,21 @@ hermes profile <subcommand>
 示例：
 
 ```bash
-hermes profile list
-hermes profile create work --clone
-hermes profile use work
-hermes profile alias work --name h-work
-hermes profile export work -o work-backup.tar.gz
-hermes profile import work-backup.tar.gz --name restored
-hermes profile install github.com/user/my-distro --alias
-hermes profile update work
-hermes -p work chat -q "Hello from work profile"
+aetheros profile list
+aetheros profile create work --clone
+aetheros profile use work
+aetheros profile alias work --name h-work
+aetheros profile export work -o work-backup.tar.gz
+aetheros profile import work-backup.tar.gz --name restored
+aetheros profile install github.com/user/my-distro --alias
+aetheros profile update work
+aetheros -p work chat -q "Hello from work profile"
 ```
 
-## `hermes completion`
+## `aetheros completion`
 
 ```bash
-hermes completion [bash|zsh|fish]
+aetheros completion [bash|zsh|fish]
 ```
 
 将 shell 补全脚本打印到 stdout。在 shell profile 中 source 输出内容，即可对 Aetheros 命令、子命令和 profile 名称进行 Tab 补全。
@@ -1212,24 +1212,24 @@ hermes completion [bash|zsh|fish]
 
 ```bash
 # Bash
-hermes completion bash >> ~/.bashrc
+aetheros completion bash >> ~/.bashrc
 
 # Zsh
-hermes completion zsh >> ~/.zshrc
+aetheros completion zsh >> ~/.zshrc
 
 # Fish
-hermes completion fish > ~/.config/fish/completions/aetheros.fish
+aetheros completion fish > ~/.config/fish/completions/aetheros.fish
 ```
 
-## `hermes update`
+## `aetheros update`
 
 ```bash
-hermes update [--check] [--backup] [--restart-gateway]
+aetheros update [--check] [--backup] [--restart-gateway]
 ```
 
 拉取最新的 `aetheros` 代码并在 venv 中重新安装依赖，然后重新运行安装后 hook（MCP 服务器、skill 同步、补全安装）。可在运行中的安装上安全执行。
 
-**pip 安装：** `hermes update` 自动检测基于 pip 的安装——查询 PyPI 获取最新版本并运行 `pip install --upgrade aetheros`，而非 `git pull`。PyPI 发布跟踪标记版本（主要/次要版本），而非 `main` 上的每个 commit。使用 `--check` 查看是否有更新的 PyPI 版本可用，而不安装。
+**pip 安装：** `aetheros update` 自动检测基于 pip 的安装——查询 PyPI 获取最新版本并运行 `pip install --upgrade aetheros`，而非 `git pull`。PyPI 发布跟踪标记版本（主要/次要版本），而非 `main` 上的每个 commit。使用 `--check` 查看是否有更新的 PyPI 版本可用，而不安装。
 
 | 选项 | 说明 |
 |--------|-------------|
@@ -1239,7 +1239,7 @@ hermes update [--check] [--backup] [--restart-gateway]
 
 附加行为：
 
-- **配对数据快照。** 即使 `--backup` 关闭，`hermes update` 也会在 `git pull` 前对 `~/.aetheros/pairing/` 和 Feishu 评论规则进行轻量快照。如果拉取覆盖了你正在编辑的文件，可以用 `hermes backup restore --state pre-update` 回滚。
+- **配对数据快照。** 即使 `--backup` 关闭，`aetheros update` 也会在 `git pull` 前对 `~/.aetheros/pairing/` 和 Feishu 评论规则进行轻量快照。如果拉取覆盖了你正在编辑的文件，可以用 `aetheros backup restore --state pre-update` 回滚。
 - **旧版 `hermes.service` 警告。** 如果 Aetheros 检测到预重命名的 `hermes.service` systemd 单元（而非当前的 `hermes-gateway.service`），会打印一次性迁移提示，帮助你避免循环重启问题。
 - **退出码。** 成功时为 `0`，拉取/安装/安装后错误时为 `1`，阻止 `git pull` 的意外工作树变更时为 `2`。
 
@@ -1247,9 +1247,9 @@ hermes update [--check] [--backup] [--restart-gateway]
 
 | 命令 | 说明 |
 |---------|-------------|
-| `hermes version` | 打印版本信息。 |
-| `hermes update` | 拉取最新变更并重新安装依赖。 |
-| `hermes uninstall [--full] [--yes]` | 删除 Aetheros，可选择删除所有 config/数据。 |
+| `aetheros version` | 打印版本信息。 |
+| `aetheros update` | 拉取最新变更并重新安装依赖。 |
+| `aetheros uninstall [--full] [--yes]` | 删除 Aetheros，可选择删除所有 config/数据。 |
 
 ## 另请参阅
 

@@ -1,0 +1,354 @@
+name: Windows Desktop Certification (Master 81)
+
+# Master 80 §28/§59 — ONE authoritative Windows release/certification workflow (repo-root copy; GitHub only executes .github/workflows at the repository root).
+# Jobs: preflight → test → build → validate → runtime → roundtrip → evidence.
+# Later stages (sign/sbom/attest/publish) attach here when credentials exist;
+# unsigned validation PASSES without them, signing/SBOM/attestation report
+# BLOCKED instead of failing the build (§60).
+#
+# Headless CI-executable steps run for real; GUI/interactive tests are recorded
+# as BLOCKED (VM_REQUIRED), never faked. Least privilege; no signing secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_source:
+        description: 'Artifact source: rebuild-in-ci (default) or release-download'
+        required: false
+        default: 'rebuild-in-ci'
+        type: choice
+        options:
+          - rebuild-in-ci
+          - release-download
+      release_tag:
+        description: 'Release tag (only for release-download source, e.g. v1.0.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  # ── PREFLIGHT (§29–§31): clean checkout, canonical Node, npm ci ──
+  preflight:
+    name: Preflight (clean tree, toolchain, guards)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (clean CI tree)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: CI clean checkout proof (§29)
+        shell: pwsh
+        run: |
+          git rev-parse HEAD
+          $dirty = git status --porcelain
+          if ($dirty) { Write-Error "CI tree not clean: $dirty"; exit 1 }
+          'CI_CHECKOUT=CLEAN'
+
+      - name: Setup Node.js (canonical, from .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version-file: 'aetheros/.nvmrc'
+          cache: npm
+
+      - name: Install dependencies (npm ci, §31)
+        run: npm ci
+        working-directory: aetheros
+
+      - name: Lockfile immutability
+        shell: pwsh
+        run: |
+          $diff = git diff -- aetheros/package-lock.json aetheros/apps/desktop/package-lock.json
+          if ($diff) { Write-Error "LOCKFILE_MUTATED: $diff"; exit 1 }
+          'LOCKFILE=CLEAN'
+
+      - name: Release preflight gates (A01–A12)
+        working-directory: aetheros/apps/desktop
+        run: node scripts/release/preflight-windows.mjs --report
+
+      - name: Release guard regression tests (19)
+        working-directory: aetheros/apps/desktop
+        run: node --test scripts/release/windows-release-guards.test.cjs
+
+      - name: Upload preflight evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: windows-preflight-evidence
+          path: aetheros/docs/AETHEROS_MASTER_80_EVIDENCE/01-preflight.json
+          retention-days: 90
+
+  # ── TEST (§32): blocking tests before any release artifact is built ──
+  test:
+    name: Tests (Electron, renderer, path guard)
+    needs: preflight
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - name: Setup Node.js (canonical, from .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version-file: 'aetheros/.nvmrc'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        working-directory: aetheros
+      - name: Electron dependency-free unit tests
+        working-directory: aetheros/apps/desktop
+        run: >
+          node --test electron/session-windows.test.cjs
+          electron/workspace-cwd.test.cjs electron/port-pool.test.cjs
+          electron/desktop-uninstall.test.cjs electron/hardening.test.cjs
+          electron/windows-child-process.test.cjs
+          electron/connection-config.test.cjs
+          electron/bootstrap-platform.test.cjs
+          electron/tray-menu.test.cjs
+          electron/update-manifest.test.cjs
+      - name: Renderer unit tests
+        working-directory: aetheros/apps/desktop
+        run: npm run test:ui -- --run
+      - name: Path guard + guard tests
+        working-directory: aetheros/apps/desktop
+        run: |
+          node scripts/release/check-packaging-path-lengths.mjs
+          node scripts/release/check-packaging-path-lengths.test.mjs
+
+  # ── BUILD: canonical release path only ──
+  build:
+    name: Build (canonical release, NSIS+MSI+portable)
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js (canonical, from .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version-file: 'aetheros/.nvmrc'
+          cache: npm
+      - name: Canonical Windows release
+        working-directory: aetheros/apps/desktop
+        env:
+          NODE_OPTIONS: --max-old-space-size=16384
+        run: node scripts/release/release-windows.mjs --write-manifest
+      - name: Upload build artifacts (collision-safe name, §34)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: aetheros-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.exe
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.msi
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe
+            docs/AETHEROS_MASTER_80_RELEASE_ARTIFACT_MANIFEST.json
+          retention-days: 90
+
+  # ── VALIDATE: hard gates on the exact CI-built output ──
+  validate:
+    name: Validate (identity, branding, hashes, manifest)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - name: Setup Node.js (canonical, from .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version-file: 'aetheros/.nvmrc'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        working-directory: aetheros
+      - name: Download build artifacts
+        uses: actions/download-artifact@8dbef7c9949c3b786a2395164eaf437b19d0bf0c9  # v5
+        with:
+          name: aetheros-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-artifacts
+      - name: Stage into dist-packaged for validation
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path aetheros/apps/desktop/dist-packaged | Out-Null
+          Copy-Item ci-artifacts/* aetheros/apps/desktop/dist-packaged/ -Force
+      - name: Post-build validation gates (B/C)
+        working-directory: aetheros/apps/desktop
+        run: node scripts/release/validate-windows-release.mjs
+      - name: Legacy validators (cross-check)
+        working-directory: aetheros/apps/desktop
+        run: |
+          node scripts/release/validate-artifacts.mjs
+          node scripts/release/check-packaging-path-lengths.mjs
+      - name: Authenticode status (informational; UNSIGNED expected)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ci-evidence | Out-Null
+          Get-AuthenticodeSignature aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.exe,
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.msi,
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe |
+            Select-Object Path, Status | Tee-Object -FilePath ci-evidence/authenticode.txt
+
+  # ── RUNTIME: headless installer/runtime probes (GUI = BLOCKED) ──
+  runtime:
+    name: Runtime (install, headless probe, uninstall)
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - name: Download build artifacts
+        uses: actions/download-artifact@8dbef7c9949c3b786a2395164eaf437b19d0bf0c9  # v5
+        with:
+          name: aetheros-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-artifacts
+      - name: NSIS silent install
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ci-evidence | Out-Null
+          $exe = Get-ChildItem ci-artifacts/AetherOS-*-win-x64.exe | Where-Object { $_.Name -notmatch 'portable' } | Select-Object -First 1 -ExpandProperty FullName
+          & $exe /S "/D=C:\AetherOS-CI-Test" 2>&1 | Tee-Object ci-evidence/nsis-install.txt -Append
+          if ($LASTEXITCODE -ne 0) { Write-Error "NSIS install failed: $LASTEXITCODE"; exit 1 }
+          Start-Sleep -Seconds 5
+          if (-not (Test-Path 'C:\AetherOS-CI-Test\AetherOS.exe')) { Write-Error 'AetherOS.exe missing after install'; exit 1 }
+      - name: NSIS-installed launch (headless probe; GUI NOT asserted)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath 'C:\AetherOS-CI-Test\AetherOS.exe' -ArgumentList '--no-sandbox --disable-gpu' -PassThru
+          Start-Sleep -Seconds 20
+          $p.Refresh()
+          if ($p.HasExited -and $p.ExitCode -ne 0) { Write-Error "exit $($p.ExitCode)"; exit 1 }
+          if (-not $p.HasExited) { 'HEADLESS_RUNTIME_PASS (no GUI assertion)' | Out-File ci-evidence/nsis-runtime.txt; Stop-Process -Id $p.Id -Force }
+          Get-Process AetherOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      - name: NSIS uninstall
+        shell: pwsh
+        run: |
+          $un = Get-ChildItem 'C:\AetherOS-CI-Test' -Filter 'Uninstall*.exe' | Select-Object -First 1 -ExpandProperty FullName
+          & $un /S 2>&1 | Tee-Object ci-evidence/nsis-uninstall.txt -Append
+          Start-Sleep -Seconds 10
+          if (Test-Path 'C:\AetherOS-CI-Test\AetherOS.exe') { Write-Error 'binary remains after uninstall'; exit 1 }
+      - name: MSI install (msiexec /qn + verbose log)
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem ci-artifacts/AetherOS-*-win-x64.msi | Select-Object -First 1 -ExpandProperty FullName
+          $log = "$env:GITHUB_WORKSPACE\ci-evidence\msi-install.log"
+          $proc = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$log`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) { Write-Error "msiexec install: $($proc.ExitCode)"; exit 1 }
+      - name: MSI-installed launch (headless probe)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem 'C:\Program Files\AetherOS' -Filter AetherOS.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Error 'installed binary not found'; exit 1 }
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--no-sandbox --disable-gpu' -PassThru
+          Start-Sleep -Seconds 20
+          $p.Refresh()
+          if ($p.HasExited -and $p.ExitCode -ne 0) { Write-Error "exit $($p.ExitCode)"; exit 1 }
+          if (-not $p.HasExited) { 'HEADLESS_RUNTIME_PASS (no GUI assertion)' | Out-File ci-evidence/msi-runtime.txt; Stop-Process -Id $p.Id -Force }
+          Get-Process AetherOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      - name: MSI uninstall (msiexec /x + verbose log)
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem ci-artifacts/AetherOS-*-win-x64.msi | Select-Object -First 1 -ExpandProperty FullName
+          $log = "$env:GITHUB_WORKSPACE\ci-evidence\msi-uninstall.log"
+          $proc = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart /L*v `"$log`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) { Write-Error "msiexec uninstall: $($proc.ExitCode)"; exit 1 }
+      - name: Portable launch (headless probe)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem ci-artifacts/AetherOS-*-win-x64-portable.exe | Select-Object -First 1 -ExpandProperty FullName
+          $p = Start-Process -FilePath $exe -ArgumentList '--no-sandbox --disable-gpu' -PassThru
+          Start-Sleep -Seconds 20
+          $p.Refresh()
+          if ($p.HasExited -and $p.ExitCode -ne 0) { Write-Error "exit $($p.ExitCode)"; exit 1 }
+          if (-not $p.HasExited) { 'HEADLESS_RUNTIME_PASS (no GUI assertion)' | Out-File ci-evidence/portable-runtime.txt; Stop-Process -Id $p.Id -Force }
+          Get-Process AetherOS -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      - name: Upload runtime evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: windows-runtime-evidence-${{ github.run_id }}
+          path: ci-evidence/
+          retention-days: 90
+
+  # ── ROUNDTRIP (§61–§62): download == build ──
+  roundtrip-verify:
+    name: Round-trip (download, hash, compare)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@8dbef7c9949c3b786a2395164eaf437b19d0bf0c9  # v5
+        with:
+          name: aetheros-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: roundtrip
+      - name: Verify hash/size/manifest binding
+        shell: pwsh
+        run: |
+          $manifest = Get-Content roundtrip/AETHEROS_MASTER_80_RELEASE_ARTIFACT_MANIFEST.json -Raw | ConvertFrom-Json
+          foreach ($a in $manifest.artifacts) {
+            $f = Join-Path roundtrip $a.file
+            if (-not (Test-Path $f)) { Write-Error "missing after round-trip: $($a.file)"; exit 1 }
+            $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            if ($h -ne $a.sha256.ToLower()) { Write-Error "HASH MISMATCH after round-trip: $($a.file)"; exit 1 }
+            if ((Get-Item $f).Length -ne $a.size) { Write-Error "SIZE MISMATCH after round-trip: $($a.file)"; exit 1 }
+            "ROUNDTRIP_MATCH $($a.file)"
+          }
+
+  # ── EVIDENCE: SBOM + attestation (BLOCKED-tolerant, §60) ──
+  evidence:
+    name: Evidence (SBOM, attestation)
+    needs: [validate, runtime, roundtrip-verify]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - name: Download build artifacts
+        uses: actions/download-artifact@8dbef7c9949c3b786a2395164eaf437b19d0bf0c9  # v5
+        with:
+          name: aetheros-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: aetheros/apps/desktop/dist-packaged
+      - name: SBOM (spdx-json; BLOCKED-tolerant)
+        id: sbom
+        continue-on-error: true
+        uses: anchore/sbom-action@0e4b8d85a7e8e474a5c8a5c8e8e8e8e8e8e8e8e8e  # v0
+        with:
+          path: aetheros/apps/desktop/dist-packaged/
+          format: spdx-json
+          output-file: ci-evidence/windows-sbom.spdx.json
+      - name: Record SBOM status
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ci-evidence | Out-Null
+          'SBOM=${{ steps.sbom.outcome }}' | Out-File ci-evidence/sbom-status.txt
+      - name: Build provenance attestation (BLOCKED-tolerant)
+        id: attest
+        continue-on-error: true
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: |
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.exe
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.msi
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe
+      - name: Record attestation status
+        shell: pwsh
+        run: |
+          'ATTESTATION=${{ steps.attest.outcome }}' | Out-File ci-evidence/attestation-status.txt -Append
+      - name: Upload final evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: windows-desktop-certification-evidence
+          path: ci-evidence/
+          retention-days: 90

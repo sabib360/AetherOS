@@ -6,6 +6,72 @@ import re
 from typing import Optional
 
 
+def chunk_by_tokens(text: str, tokens: list[str],
+                     chunk_size: int = 512,
+                     overlap: int = 64) -> list[tuple[str, int, int]]:
+    chunks = []
+    start = 0
+    while start < len(tokens):
+        end = min(start + chunk_size, len(tokens))
+        chunk_text = " ".join(tokens[start:end])
+        chunks.append((chunk_text, start, end))
+        start += chunk_size - overlap
+        if start >= len(tokens):
+            break
+    return chunks
+
+
+def _chunk_by_markdown_headings(text: str, chunk_size: int,
+                                 overlap: int) -> list[str]:
+    """
+    Structure-aware chunking for Markdown that preserves heading hierarchy.
+
+    Each chunk includes its heading path (e.g., "## Section / ### Subsection")
+    so retrieval context knows the document structure.
+    """
+    import re
+
+    # Split on headings (ATX style # ## ### etc.)
+    # Pattern: ^(#{1,6})\s+(.+)$ — captures level and title
+    heading_re = re.compile(r'^(#{1,6})\s+(.+)$', re.MULTILINE)
+
+    # Find all headings with positions
+    headings = list(heading_re.finditer(text))
+    if not headings:
+        # No headings — fall back to paragraph chunking
+        return _chunk_by_paragraph(text, chunk_size, overlap)
+
+    chunks = []
+    for i, h in enumerate(headings):
+        level = len(h.group(1))
+        title = h.group(2).strip()
+        start = h.end()
+        end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+        section_text = text[start:end].strip()
+
+        # Build heading path from this and ancestor headings
+        heading_path = []
+        for h2 in headings[:i+1]:
+            l = len(h2.group(1))
+            t = h2.group(2).strip()
+            if l >= level:
+                break
+            heading_path.append((l, t))
+        heading_path.append((level, title))
+        path_str = " / ".join(f"{'#'*l} {t}" for l, t in heading_path)
+
+        if not section_text:
+            continue
+
+        # Chunk the section text with paragraph strategy, then prepend heading path
+        section_chunks = _chunk_by_paragraph(section_text, chunk_size, overlap)
+        for sc in section_chunks:
+            if sc.strip():
+                chunks.append(f"{path_str}\n\n{sc}")
+
+    return chunks if chunks else _chunk_by_paragraph(text, chunk_size, overlap)
+
+
 def chunk_text(text: str, chunk_size: int = 512,
                chunk_overlap: int = 64,
                strategy: str = "paragraph") -> list[str]:
@@ -17,6 +83,8 @@ def chunk_text(text: str, chunk_size: int = 512,
         return _chunk_by_token(text, chunk_size, chunk_overlap)
     elif strategy == "fixed":
         return _chunk_fixed(text, chunk_size, chunk_overlap)
+    elif strategy == "markdown":
+        return _chunk_by_markdown_headings(text, chunk_size, chunk_overlap)
     else:
         return _chunk_by_paragraph(text, chunk_size, chunk_overlap)
 

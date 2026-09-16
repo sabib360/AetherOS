@@ -167,12 +167,14 @@ export const $orchestrator = atom<OrchestratorState>({
 })
 
 export const $currentPlan = computed($orchestrator, state => {
-  if (!state.currentPlanId) return null
+  if (!state.currentPlanId) {return null}
+
   return state.plans.find(p => p.id === state.currentPlanId) ?? null
 })
 
 export const $currentExecutionState = computed($orchestrator, state => {
-  if (!state.currentPlanId) return null
+  if (!state.currentPlanId) {return null}
+
   return state.executionStates[state.currentPlanId] ?? null
 })
 
@@ -229,6 +231,7 @@ export function createPlan(goal: string): OrchestrationPlan {
 
   plan.subtasks.forEach((t, i) => {
     plan.executionGraph.nodes.push({ id: t.id, name: t.name, status: t.status, role: t.agentRole })
+
     if (i > 0) {
       plan.executionGraph.edges.push({ from: plan.subtasks[i - 1].id, to: t.id })
     }
@@ -238,6 +241,7 @@ export function createPlan(goal: string): OrchestrationPlan {
 
   const state = $orchestrator.get()
   $orchestrator.set({ ...state, plans: [...state.plans, plan], currentPlanId: planId })
+
   return plan
 }
 
@@ -248,13 +252,16 @@ export function setCurrentPlan(planId: string | null) {
 
 export function updateTask(planId: string, taskId: string, updates: Partial<OrchestrationTask>) {
   const state = $orchestrator.get()
+
   const plans = state.plans.map(p => {
-    if (p.id !== planId) return p
+    if (p.id !== planId) {return p}
+
     return {
       ...p,
       subtasks: p.subtasks.map(t => t.id === taskId ? { ...t, ...updates } : t)
     }
   })
+
   $orchestrator.set({ ...state, plans })
 }
 
@@ -347,56 +354,89 @@ function createExecutionState(planId: string): ExecutionState {
 
 function inferRole(text: string): AgentRole {
   const lower = text.toLowerCase()
-  if (/research|search|investigate|find|gather/i.test(lower)) return 'research'
-  if (/code|develop|program|implement|build/i.test(lower)) return 'developer'
-  if (/write|draft|compose|author|document/i.test(lower)) return 'writer'
-  if (/browse|navigate|scrape|web/i.test(lower)) return 'browser'
-  if (/test|verify|validate|qa/i.test(lower)) return 'qa'
-  if (/deploy|release|publish/i.test(lower)) return 'deployment'
-  if (/security|audit|threat/i.test(lower)) return 'security'
-  if (/creative|design|art|generate|imagine/i.test(lower)) return 'creative'
-  if (/data|analyze|statistic|dashboard|report/i.test(lower)) return 'data'
-  if (/email|message|communicate|notify|send/i.test(lower)) return 'communication'
-  if (/review|check|proofread|examine|inspect/i.test(lower)) return 'review'
-  if (/file|save|open|read/i.test(lower)) return 'file'
-  if (/plan|organize|coordinate/i.test(lower)) return 'planner'
+
+  if (/research|search|investigate|find|gather/i.test(lower)) {return 'research'}
+
+  if (/code|develop|program|implement|build/i.test(lower)) {return 'developer'}
+
+  if (/write|draft|compose|author|document/i.test(lower)) {return 'writer'}
+
+  if (/browse|navigate|scrape|web/i.test(lower)) {return 'browser'}
+
+  if (/test|verify|validate|qa/i.test(lower)) {return 'qa'}
+
+  if (/deploy|release|publish/i.test(lower)) {return 'deployment'}
+
+  if (/security|audit|threat/i.test(lower)) {return 'security'}
+
+  if (/creative|design|art|generate|imagine/i.test(lower)) {return 'creative'}
+
+  if (/data|analyze|statistic|dashboard|report/i.test(lower)) {return 'data'}
+
+  if (/email|message|communicate|notify|send/i.test(lower)) {return 'communication'}
+
+  if (/review|check|proofread|examine|inspect/i.test(lower)) {return 'review'}
+
+  if (/file|save|open|read/i.test(lower)) {return 'file'}
+
+  if (/plan|organize|coordinate/i.test(lower)) {return 'planner'}
+
   return 'coordinator'
 }
 
 function inferTools(text: string): string[] {
   const tools: string[] = []
   const lower = text.toLowerCase()
-  if (/search|research|web|find/i.test(lower)) tools.push('web_search')
-  if (/browse|navigate|web page/i.test(lower)) tools.push('browser_navigate')
-  if (/file|save|read|write/i.test(lower)) tools.push('file_operations')
-  if (/terminal|command|run|shell/i.test(lower)) tools.push('terminal')
-  if (/code|develop|program/i.test(lower)) tools.push('code_execution')
-  if (/email|send/i.test(lower)) tools.push('send_message')
-  if (/image|picture|vision/i.test(lower)) tools.push('vision')
-  if (/data|analyze|chart/i.test(lower)) tools.push('data_analysis')
+
+  if (/search|research|web|find/i.test(lower)) {tools.push('web_search')}
+
+  if (/browse|navigate|web page/i.test(lower)) {tools.push('browser_navigate')}
+
+  if (/file|save|read|write/i.test(lower)) {tools.push('file_operations')}
+
+  if (/terminal|command|run|shell/i.test(lower)) {tools.push('terminal')}
+
+  if (/code|develop|program/i.test(lower)) {tools.push('code_execution')}
+
+  if (/email|send/i.test(lower)) {tools.push('send_message')}
+
+  if (/image|picture|vision/i.test(lower)) {tools.push('vision')}
+
+  if (/data|analyze|chart/i.test(lower)) {tools.push('data_analysis')}
+
   return tools
 }
 
 function checkApproval(text: string): boolean {
   const lower = text.toLowerCase()
+
   return /delete|remove|destroy|payment|spend|buy|install|modify system|access sensitive/i.test(lower)
 }
 
 function estimateDuration(text: string): number {
   const lower = text.toLowerCase()
-  if (/research|investigate/i.test(lower)) return 120
-  if (/code|develop|implement|build/i.test(lower)) return 300
-  if (/browse|scrape/i.test(lower)) return 60
-  if (/analyze|data|report/i.test(lower)) return 180
-  if (/write|draft|compose/i.test(lower)) return 120
+
+  if (/research|investigate/i.test(lower)) {return 120}
+
+  if (/code|develop|implement|build/i.test(lower)) {return 300}
+
+  if (/browse|scrape/i.test(lower)) {return 60}
+
+  if (/analyze|data|report/i.test(lower)) {return 180}
+
+  if (/write|draft|compose/i.test(lower)) {return 120}
+
   return 60
 }
 
 function assessRisk(text: string): RiskLevel {
   const lower = text.toLowerCase()
   const count = [/delete/, /destroy/, /payment/, /install/, /permission/].filter(r => r.test(lower)).length
-  if (count >= 2) return 'high'
-  if (count >= 1) return 'medium'
+
+  if (count >= 2) {return 'high'}
+
+  if (count >= 1) {return 'medium'}
+
   return 'low'
 }
 
@@ -407,21 +447,27 @@ function buildLevels(tasks: OrchestrationTask[]): string[][] {
 
   while (remaining.size > 0) {
     const level: string[] = []
+
     for (const tid of remaining) {
       const task = tasks.find(t => t.id === tid)
+
       if (task && task.dependencies.every(d => completed.has(d))) {
         level.push(tid)
       }
     }
+
     if (level.length === 0) {
       level.push(...remaining)
     }
+
     levels.push(level)
+
     for (const tid of level) {
       remaining.delete(tid)
       completed.add(tid)
     }
   }
+
   return levels
 }
 

@@ -125,9 +125,11 @@ export function setCameraStatus(status: CameraStatus) {
 
 export function setCameraStream(stream: MediaStream | null) {
   const current = $multimodal.get().cameraStream
+
   if (current && current !== stream) {
     current.getTracks().forEach(t => t.stop())
   }
+
   patch({ cameraStream: stream })
 }
 
@@ -210,13 +212,16 @@ export function resetPrivacyIndicators() {
 export async function enumerateCameras(): Promise<CameraInfo[]> {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices()
+
     const cameras = devices
       .filter(d => d.kind === 'videoinput')
       .map(d => ({
         deviceId: d.deviceId,
         label: d.label || `Camera ${d.deviceId.slice(0, 8)}`
       }))
+
     setCameras(cameras)
+
     return cameras
   } catch {
     return []
@@ -226,24 +231,30 @@ export async function enumerateCameras(): Promise<CameraInfo[]> {
 export async function openCamera(deviceId?: string): Promise<MediaStream | null> {
   try {
     setCameraStatus('opening')
+
     const constraints: MediaStreamConstraints = {
       video: deviceId ? { deviceId: { exact: deviceId } } : true
     }
+
     const stream = await navigator.mediaDevices.getUserMedia(constraints)
     setCameraStream(stream)
     setCameraStatus('active')
     setPrivacyIndicator({ cameraActive: true })
-    if (deviceId) setSelectedCameraId(deviceId)
+
+    if (deviceId) {setSelectedCameraId(deviceId)}
+
     return stream
   } catch {
     setCameraStatus('error')
+
     return null
   }
 }
 
 export function captureCameraFrame(): string | null {
   const stream = $multimodal.get().cameraStream
-  if (!stream) return null
+
+  if (!stream) {return null}
 
   const video = document.createElement('video')
   video.srcObject = stream
@@ -253,7 +264,8 @@ export function captureCameraFrame(): string | null {
   canvas.width = video.videoWidth || 640
   canvas.height = video.videoHeight || 480
   const ctx = canvas.getContext('2d')
-  if (!ctx) return null
+
+  if (!ctx) {return null}
 
   ctx.drawImage(video, 0, 0)
   const dataUrl = canvas.toDataURL('image/jpeg', 0.9)

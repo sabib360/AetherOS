@@ -69,7 +69,7 @@ _SECRET_FILE_NAMES = {".env", "auth.json", "state.db"}
 
 
 def _should_exclude(rel_path: Path) -> bool:
-    """Return True if *rel_path* (relative to hermes root) should be skipped."""
+    """Return True if *rel_path* (relative to aetheros root) should be skipped."""
     parts = rel_path.parts
 
     for part in parts:
@@ -272,7 +272,7 @@ def run_backup(args) -> None:
         if len(errors) > 10:
             print(f"  ... and {len(errors) - 10} more")
 
-    print(f"\nRestore with: hermes import {out_path.name}")
+    print(f"\nRestore with: aetheros import {out_path.name}")
 
 
 # ---------------------------------------------------------------------------
@@ -472,7 +472,7 @@ def run_import(args) -> None:
                 # aetheros_cli.profiles might not be available (fresh install)
                 if any(profiles_dir.iterdir()):
                     print(f"\n  Profiles detected but aliases could not be created.")
-                    print(f"  Run: aetheros profile list  (after installing hermes)")
+                    print(f"  Run: aetheros profile list  (after installing aetheros)")
 
         # Guidance
         print()
@@ -484,7 +484,7 @@ def run_import(args) -> None:
             gw_profiles = [n for n, _ in restored_profiles]
             print("\nTo re-enable gateway services for profiles:")
             for pname in gw_profiles:
-                print(f"  hermes -p {pname} gateway install")
+                print(f"  aetheros -p {pname} gateway install")
 
         print("Done. Your Aetheros configuration has been restored.")
 
@@ -817,7 +817,7 @@ def prune_quick_snapshots(
 
 
 def run_quick_backup(args) -> None:
-    """CLI entry point for hermes backup --quick."""
+    """CLI entry point for aetheros backup --quick."""
     label = getattr(args, "label", None)
     snap_id = create_quick_snapshot(label=label)
     if snap_id:
@@ -1032,7 +1032,7 @@ def create_pre_migration_backup(
 
     Shares implementation with :func:`create_pre_update_backup` via
     ``_write_full_zip_backup`` — same exclusions, same SQLite safe-copy,
-    restorable with ``hermes import <archive>``.  Writes to
+    restorable with ``aetheros import <archive>``.  Writes to
     ``<AETHEROS_HOME>/backups/pre-migration-<timestamp>.zip`` and auto-prunes
     old pre-migration backups.
 

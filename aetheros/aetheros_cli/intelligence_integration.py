@@ -56,7 +56,7 @@ def register_intelligence_api_routes(app) -> None:
 if __name__ == "__main__":
     print("Phase 14 Aether Intelligence Engine — registered subparsers:")
     for name in ("plan", "think", "analyze", "agents", "knowledge", "learn"):
-        print(f"  hermes {name}")
+        print(f"  aetheros {name}")
     print()
     print("Web API routes prefix: /api/intelligence/*")
     print()

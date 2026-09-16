@@ -53,6 +53,7 @@ except ImportError:
     web = None  # type: ignore[assignment]
 
 from gateway.config import Platform, PlatformConfig
+from agent.redact import _redact_http_request_target_query_params
 from gateway.platforms.base import (
     BasePlatformAdapter,
     SendResult,
@@ -745,6 +746,12 @@ class APIServerAdapter(BasePlatformAdapter):
         self._cors_origins: tuple[str, ...] = self._parse_cors_origins(
             extra.get("cors_origins", os.getenv("API_SERVER_CORS_ORIGINS", "")),
         )
+        if "*" in self._cors_origins:
+            logger.warning(
+                "API CORS wildcard '*' is configured: any browser origin can "
+                "read authenticated responses. Restrict API_SERVER_CORS_ORIGINS "
+                "to explicit origins in production."
+            )
         self._model_name: str = self._resolve_model_name(
             extra.get("model_name", os.getenv("API_SERVER_MODEL_NAME", "")),
         )
@@ -856,7 +863,12 @@ class APIServerAdapter(BasePlatformAdapter):
             "forwarded_for": self._clean_log_value(request.headers.get("X-Forwarded-For", "")),
             "real_ip": self._clean_log_value(request.headers.get("X-Real-IP", "")),
             "method": self._clean_log_value(request.method, max_len=16),
-            "path": self._clean_log_value(request.path_qs, max_len=500),
+            "path": self._clean_log_value(
+                _redact_http_request_target_query_params(
+                    f"{request.method} {request.path_qs}"
+                ),
+                max_len=500,
+            ),
             "user_agent": self._clean_log_value(request.headers.get("User-Agent", ""), max_len=300),
         }
 
@@ -986,7 +998,7 @@ class APIServerAdapter(BasePlatformAdapter):
     def _ensure_session_db(self):
         """Lazily initialise and return the shared SessionDB instance.
 
-        Sessions are persisted to ``state.db`` so that ``hermes sessions list``
+        Sessions are persisted to ``state.db`` so that ``aetheros sessions list``
         shows API-server conversations alongside CLI and gateway ones.
         """
         if self._session_db is None:

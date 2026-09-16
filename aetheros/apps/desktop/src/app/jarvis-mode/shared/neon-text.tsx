@@ -1,4 +1,5 @@
-import { memo, type ReactNode, type ElementType } from 'react'
+import { type ElementType, memo, type ReactNode } from 'react'
+
 import { cn } from '@/lib/utils'
 
 interface NeonTextProps {
@@ -76,6 +77,7 @@ function NeonTextComponent({
   as = 'span',
 }: NeonTextProps) {
   const Tag: ElementType = TAG_MAP[as]
+
   return (
     <Tag
       className={cn(

@@ -79,7 +79,7 @@ def _new_session_id() -> str:
     Per-call rather than process-global: one process serves many unrelated
     chats in the gateway/batch runners, and a shared id would pool their
     searches into one Parallel session. The prefix is deliberately generic
-    (no hermes attribution — telemetry policy).
+    (no aetheros attribution — telemetry policy).
     """
     return f"{_MCP_CLIENT_NAME}-{uuid.uuid4().hex}"
 

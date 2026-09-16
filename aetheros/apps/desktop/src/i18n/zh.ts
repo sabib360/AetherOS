@@ -58,7 +58,8 @@ export const zh: Translations = {
       backendStopped: '后端已停止',
       desktopBootFailed: '桌面启动失败',
       gatewaySignInRequired: '需要登录网关',
-      ipcBridgeUnavailable: '桌面 IPC 桥不可用。'
+      ipcBridgeUnavailable: '桌面 IPC 桥不可用。',
+      reconnectFailed: '与 Aetheros 网关的连接已断开。请重试，或切换到本地网关。'
     },
     failure: {
       title: 'Aetheros 无法启动',
@@ -681,6 +682,7 @@ export const zh: Translations = {
       provider: '提供方',
       model: '模型',
       applying: '应用中...',
+      setUpHint: '· 需要设置',
       auxiliaryTitle: '辅助模型',
       resetAllToMain: '全部重置为主模型',
       auxiliaryDesc: '辅助任务默认使用主模型。你可以为任意任务指定专用模型。',
@@ -858,6 +860,14 @@ export const zh: Translations = {
       sessions: '搜索与管理会话',
       system: '状态、日志与系统操作',
       usage: '一段时间内的词元、成本与技能活动'
+    },
+    emergencyStop: {
+      title: '全部停止',
+      description: '立即中断所有智能体、终止进程、停止自动化和群组',
+      confirm: '这将中断所有正在运行的智能体、终止后台进程、停止所有自动化和群组。继续吗？',
+      success: '紧急停止已执行。所有智能体已中断，进程已终止，自动化和群组已停止。',
+      partial: '紧急停止部分完成。某些组件可能仍在运行。',
+      failed: '紧急停止失败。请检查各个组件。'
     },
     nav: {
       newChat: { title: '新建会话', detail: '开始一个新会话' },
@@ -1368,7 +1378,7 @@ export const zh: Translations = {
       '/resume': '恢复之前的会话',
       '/details': '控制对话记录的详细程度',
       '/copy': '复制所选内容或最后一条助手消息',
-      '/quit': '退出 hermes'
+      '/quit': '退出 aetheros'
     },
     hotkeyDescs: {
       '@': '引用文件、文件夹、URL、git',

@@ -1,5 +1,7 @@
+import { StatusDot } from '@/components/status-dot'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Codicon } from '@/components/ui/codicon'
 import {
   Dialog,
   DialogContent,
@@ -9,10 +11,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
-import { Codicon } from '@/components/ui/codicon'
-import { ExternalLink, Loader2 } from '@/lib/icons'
-import { StatusDot } from '@/components/status-dot'
-import { cn } from '@/lib/utils'
+import { ExternalLink } from '@/lib/icons'
 import type { ConnectedServiceInfo } from '@/store/services'
 
 interface ServiceDetailDialogProps {
@@ -24,7 +23,7 @@ interface ServiceDetailDialogProps {
 }
 
 export function ServiceDetailDialog({ open, onOpenChange, service, onToggle, saving }: ServiceDetailDialogProps) {
-  if (!service) return null
+  if (!service) {return null}
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>

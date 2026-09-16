@@ -7,7 +7,8 @@ import { Codicon } from '@/components/ui/codicon'
 import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
-import { $activeNavSection, $sidebarOpen, NAV_SECTIONS, setActiveNavSection } from '@/store/navigation'
+import { openCommandPalette } from '@/store/command-palette'
+import { $sidebarOpen } from '@/store/navigation'
 import { $searchQuery } from '@/store/quick-actions'
 import { setSearchQuery } from '@/store/quick-actions'
 
@@ -22,10 +23,13 @@ export function TopBar() {
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && searchRef.current?.value.trim()) {
-      const query = searchRef.current.value.trim()
-      navigate(`/search?q=${encodeURIComponent(query)}`)
+    // The topbar field is an intent affordance, not a route: Enter hands off
+    // to the real universal command layer (Cmd/Ctrl+K palette). There is no
+    // '/search' route — navigating there would open a bogus session.
+    if (e.key === 'Enter') {
+      openCommandPalette()
     }
+
     if (e.key === 'Escape') {
       searchRef.current?.blur()
       setSearchQuery('')
@@ -63,8 +67,8 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center gap-1">
-        <TopBarAction icon="add" label="New Chat" onClick={() => navigate('/new')} />
-        <TopBarAction icon="bell" label="Notifications" onClick={() => navigate('/notifications')} />
+        <TopBarAction icon="add" label="New Chat" onClick={() => navigate('/')} />
+        <TopBarAction icon="bell" label="Notifications" onClick={() => navigate('/communications')} />
       </div>
     </header>
   )

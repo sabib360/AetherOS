@@ -47,6 +47,15 @@ agent-browser/
 *.ppk
 *.pem
 privvy*
+
+# Secret material — runtime state normally lives in ~/.aetheros (covered by
+# `.aetheros/` above), but if any of these are ever created in-repo they must
+# never be committed. Keys/vaults are the encryption layer for the
+# aetheros_security secrets store and the auth credential cache.
+auth.json
+*.key
+*.encryption_key
+secrets.vault
 images/
 __pycache__/
 aetheros.egg-info/

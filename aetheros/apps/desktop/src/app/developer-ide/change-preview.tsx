@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $aiCoding, $pendingChanges, $totalChanges, approveChange, rejectChange, applyChanges, rejectAllChanges } from '../../store/ai-coding-assistant'
+
+import { $aiCoding, $pendingChanges, $totalChanges, applyChanges, approveChange, rejectAllChanges, rejectChange } from '../../store/ai-coding-assistant'
 
 export function ChangePreview() {
   const ai = useStore($aiCoding)
@@ -28,17 +29,17 @@ export function ChangePreview() {
           <span className="text-red-500">-{totals.removed}</span>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => applyChanges(pending)} className="px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700">
+          <button className="px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700" onClick={() => applyChanges(pending)}>
             Apply All
           </button>
-          <button onClick={() => rejectAllChanges()} className="px-3 py-1 text-xs bg-surface-hover text-foreground rounded hover:bg-surface-muted">
+          <button className="px-3 py-1 text-xs bg-surface-hover text-foreground rounded hover:bg-surface-muted" onClick={() => rejectAllChanges()}>
             Reject All
           </button>
         </div>
       </div>
       <div className="flex-1 overflow-auto p-3 space-y-4">
         {pending.map(change => (
-          <div key={change.id} className="border border-border rounded">
+          <div className="border border-border rounded" key={change.id}>
             <div className="flex items-center justify-between px-3 py-1.5 bg-surface-secondary border-b border-border">
               <div className="flex items-center gap-2 text-xs">
                 <span className="codicon codicon-file" />
@@ -52,8 +53,8 @@ export function ChangePreview() {
                 </span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => approveChange(change.id)} className="px-2 py-0.5 text-2xs bg-green-600 text-white rounded">Accept</button>
-                <button onClick={() => rejectChange(change.id)} className="px-2 py-0.5 text-2xs bg-red-600 text-white rounded">Reject</button>
+                <button className="px-2 py-0.5 text-2xs bg-green-600 text-white rounded" onClick={() => approveChange(change.id)}>Accept</button>
+                <button className="px-2 py-0.5 text-2xs bg-red-600 text-white rounded" onClick={() => rejectChange(change.id)}>Reject</button>
               </div>
             </div>
             <div className="p-2 font-mono text-xs overflow-x-auto">

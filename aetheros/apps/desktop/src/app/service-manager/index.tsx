@@ -1,27 +1,11 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import {
-  $serviceManager,
-  addServiceLog,
-  selectService,
-  setAutoRefresh,
-  setLogFilter,
-  setServiceManagerTab,
-  toggleServiceAutoRestart,
-  updateServiceStatus
-} from '@/store/service-manager'
-import type { ManagedService } from '@/store/service-manager'
-import {
-  Activity,
-  AlertCircle,
-  CheckCircle2,
-  Cpu,
-  Loader2,
   Play,
   RefreshCw,
   Square,
@@ -29,6 +13,16 @@ import {
 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
+import {
+  $serviceManager,
+  addServiceLog,
+  selectService,
+  setAutoRefresh,
+  setLogFilter,
+  setServiceManagerTab,
+  toggleServiceAutoRestart
+} from '@/store/service-manager'
+import type { ManagedService } from '@/store/service-manager'
 
 const STATUS_BADGES: Record<string, string> = {
   running: 'bg-emerald-500/10 text-emerald-500',
@@ -47,12 +41,15 @@ const STATUS_PULSE: Record<string, string> = {
 }
 
 function formatUptime(seconds?: number): string {
-  if (!seconds) return '—'
+  if (!seconds) {return '—'}
   const d = Math.floor(seconds / 86400)
   const h = Math.floor((seconds % 86400) / 3600)
-  if (d > 0) return `${d}d ${h}h`
+
+  if (d > 0) {return `${d}d ${h}h`}
   const m = Math.floor((seconds % 3600) / 60)
-  if (h > 0) return `${h}h ${m}m`
+
+  if (h > 0) {return `${h}h ${m}m`}
+
   return `${m}m`
 }
 
@@ -60,15 +57,18 @@ export function ServiceManagerView() {
   const state = useStore($serviceManager)
 
   useEffect(() => {
-    if (!state.autoRefresh) return
+    if (!state.autoRefresh) {return}
+
     const interval = setInterval(() => {
       const logs = [
         { id: `log-${Date.now()}`, serviceId: 'gateway', timestamp: Date.now(), level: 'info' as const, message: 'Heartbeat received' },
         { id: `log-${Date.now() + 1}`, serviceId: 'scheduler', timestamp: Date.now(), level: 'debug' as const, message: 'Tick processed, 0 jobs due' },
         { id: `log-${Date.now() + 2}`, serviceId: 'plugin-host', timestamp: Date.now(), level: 'info' as const, message: 'Plugin sandbox active, 4 plugins loaded' }
       ]
+
       logs.forEach(l => addServiceLog(l))
     }, 5000)
+
     return () => clearInterval(interval)
   }, [state.autoRefresh])
 
@@ -80,9 +80,12 @@ export function ServiceManagerView() {
   ]
 
   const selectedService = state.services.find(s => s.id === state.selectedServiceId)
+
   const filteredLogs = state.logs.filter(l => {
-    if (state.logFilter !== 'all' && l.level !== state.logFilter) return false
-    if (state.selectedServiceId && l.serviceId !== state.selectedServiceId) return false
+    if (state.logFilter !== 'all' && l.level !== state.logFilter) {return false}
+
+    if (state.selectedServiceId && l.serviceId !== state.selectedServiceId) {return false}
+
     return true
   })
 
@@ -122,13 +125,13 @@ export function ServiceManagerView() {
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <SummaryCard label="Total Services" value={state.services.length.toString()} />
-              <SummaryCard label="Running" value={state.services.filter(s => s.status === 'running').length.toString()} color="text-emerald-500" />
-              <SummaryCard label="Stopped" value={state.services.filter(s => s.status === 'stopped').length.toString()} color="text-muted-foreground" />
-              <SummaryCard label="Errors" value={state.services.filter(s => s.status === 'error').length.toString()} color="text-red-500" />
+              <SummaryCard color="text-emerald-500" label="Running" value={state.services.filter(s => s.status === 'running').length.toString()} />
+              <SummaryCard color="text-muted-foreground" label="Stopped" value={state.services.filter(s => s.status === 'stopped').length.toString()} />
+              <SummaryCard color="text-red-500" label="Errors" value={state.services.filter(s => s.status === 'error').length.toString()} />
             </div>
             <div className="space-y-2">
               {state.services.slice(0, 4).map(service => (
-                <ServiceRow key={service.id} service={service} selected={state.selectedServiceId === service.id} onSelect={() => { selectService(service.id); setServiceManagerTab('services') }} />
+                <ServiceRow key={service.id} onSelect={() => { selectService(service.id); setServiceManagerTab('services') }} selected={state.selectedServiceId === service.id} service={service} />
               ))}
             </div>
           </div>
@@ -278,10 +281,10 @@ function ServiceDetail({ service }: { service: ManagedService }) {
         {service.lastError && <DetailField label="Last Error" value={service.lastError} />}
       </div>
       <div className="flex gap-2">
-        <Button size="xs" variant="text" disabled={service.status === 'running'}>
+        <Button disabled={service.status === 'running'} size="xs" variant="text">
           <Play className="size-3 mr-1" /> Start
         </Button>
-        <Button size="xs" variant="text" disabled={service.status === 'stopped'}>
+        <Button disabled={service.status === 'stopped'} size="xs" variant="text">
           <Square className="size-3 mr-1" /> Stop
         </Button>
         <Button size="xs" variant="text">

@@ -1,19 +1,20 @@
-import { useState, useRef, useEffect, useCallback, memo } from 'react'
-import { useStore } from '@nanostores/react'
-import { motion, AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
-import { GlassPanel } from '../shared/glass-panel'
-import { CommandInput } from '../command-center/command-input'
-import { LiveThinking } from './live-thinking'
-import { setJarvisThinkingStage, addJarvisNotification, $jarvisLeftPanelSection, setJarvisLeftSection } from '@/store/jarvis-mode'
-import { executePipeline, type PipelineResult } from '@/lib/jarvis/core/ai-core'
-import { searchMemory, getMemoryStats } from '@/lib/jarvis/memory/memory-graph'
-import { getSystemHealth } from '@/lib/jarvis/monitoring/health-monitor'
-import { buildContextPrompt, getWorkspaceContext } from '@/lib/jarvis/workspace/workspace-awareness'
 import { initializeAutomation } from '@/lib/jarvis/automation/automation-engine'
-import { initializeMonitoring, assessSystemHealth } from '@/lib/jarvis/monitoring/health-monitor'
+import { executePipeline } from '@/lib/jarvis/core/ai-core'
+import { getMemoryStats } from '@/lib/jarvis/memory/memory-graph'
 import { seedMemoryGraph } from '@/lib/jarvis/memory/memory-graph'
+import { assessSystemHealth, initializeMonitoring } from '@/lib/jarvis/monitoring/health-monitor'
 import type { ExecutionPlan, ExecutionPlanStep } from '@/lib/jarvis/types'
+import { buildContextPrompt, getWorkspaceContext } from '@/lib/jarvis/workspace/workspace-awareness'
+import { addJarvisNotification, setJarvisLeftSection, setJarvisThinkingStage } from '@/store/jarvis-mode'
+
+import { CommandInput } from '../command-center/command-input'
+import { GlassPanel } from '../shared/glass-panel'
+
+import { LiveThinking } from './live-thinking'
 
 interface Message {
   id: string
@@ -39,14 +40,14 @@ function PlanStepBar({ step, index }: { step: ExecutionPlanStep; index: number }
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.05 }}
       className="flex items-center gap-2 py-1"
+      initial={{ opacity: 0, x: -10 }}
+      transition={{ delay: index * 0.05 }}
     >
       <Codicon
-        name={statusIcon[step.status] ?? 'circle-outline'}
         className={`size-3.5 shrink-0 ${statusColor[step.status] ?? 'text-white/20'} ${step.status === 'running' ? 'animate-spin' : ''}`}
+        name={statusIcon[step.status] ?? 'circle-outline'}
       />
       <span className={`text-[12px] ${
         step.status === 'completed' ? 'text-white/50 line-through' :
@@ -59,8 +60,8 @@ function PlanStepBar({ step, index }: { step: ExecutionPlanStep; index: number }
       {step.status === 'running' && step.progress > 0 && (
         <div className="flex-1 h-1 rounded-full bg-white/[0.06] overflow-hidden ml-2 max-w-[100px]">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-[#0066ff] to-[#00d4ff]"
             animate={{ width: `${step.progress}%` }}
+            className="h-full rounded-full bg-gradient-to-r from-[#0066ff] to-[#00d4ff]"
             transition={{ duration: 0.3 }}
           />
         </div>
@@ -73,21 +74,22 @@ function PlanVisualization({ plan }: { plan: ExecutionPlan }) {
   const totalSteps = plan.steps.length
   const completedSteps = plan.steps.filter(s => s.status === 'completed').length
   const failedSteps = plan.steps.filter(s => s.status === 'failed').length
+
   const elapsed = plan.endTime
     ? ((plan.endTime - plan.startTime) / 1000).toFixed(1)
     : ((Date.now() - plan.startTime) / 1000).toFixed(1)
 
   return (
     <motion.div
-      initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: 'auto' }}
       exit={{ opacity: 0, height: 0 }}
+      initial={{ opacity: 0, height: 0 }}
     >
-    <GlassPanel intensity="light" glow="blue" className="mx-auto max-w-3xl mb-4 p-4 rounded-xl"
+    <GlassPanel className="mx-auto max-w-3xl mb-4 p-4 rounded-xl" glow="blue" intensity="light"
     >
       <div className="flex items-center gap-2 mb-3">
         <div className="flex items-center justify-center size-6 rounded-md bg-[#00d4ff]/10">
-          <Codicon name="list-flat" className="size-3.5 text-[#00d4ff]" />
+          <Codicon className="size-3.5 text-[#00d4ff]" name="list-flat" />
         </div>
         <span className="text-[11px] font-medium text-white/40 uppercase tracking-wider">
           Execution Plan — {totalSteps} steps
@@ -107,7 +109,7 @@ function PlanVisualization({ plan }: { plan: ExecutionPlan }) {
 
       <div className="space-y-0.5">
         {plan.steps.map((step, i) => (
-          <PlanStepBar key={step.id} step={step} index={i} />
+          <PlanStepBar index={i} key={step.id} step={step} />
         ))}
       </div>
 
@@ -127,16 +129,17 @@ function PlanVisualization({ plan }: { plan: ExecutionPlan }) {
 
 function SystemBanner() {
   const ctx = getWorkspaceContext()
-  if (!ctx.cwd && !ctx.gitRoot) return null
+
+  if (!ctx.cwd && !ctx.gitRoot) {return null}
 
   return (
     <div className="mx-auto max-w-3xl mb-4 p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.04]">
       <div className="flex items-center gap-3 text-[11px] text-white/30">
-        <Codicon name="repo" className="size-3.5 text-[#00d4ff]" />
+        <Codicon className="size-3.5 text-[#00d4ff]" name="repo" />
         {ctx.gitRoot && <span className="truncate">{ctx.gitRoot.replace(/^.*[/\\]/, '')}</span>}
         {ctx.branch && (
           <span className="flex items-center gap-1">
-            <Codicon name="git-branch" className="size-3" />
+            <Codicon className="size-3" name="git-branch" />
             {ctx.branch}
           </span>
         )}
@@ -151,17 +154,17 @@ function WelcomeSuggestions() {
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center">
-    <GlassPanel intensity="medium" glow="cyan" className="p-8 rounded-2xl">
+    <GlassPanel className="p-8 rounded-2xl" glow="cyan" intensity="medium">
       <motion.div
-        initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
         className="space-y-6"
+        initial={{ opacity: 0 }}
+        transition={{ duration: 0.5 }}
       >
         <div className="relative mx-auto size-20">
           <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#0066ff] via-[#00d4ff] to-[#9933ff] opacity-30 blur-xl" />
           <div className="relative flex items-center justify-center size-20 rounded-2xl bg-gradient-to-br from-[#0066ff] to-[#00d4ff] border border-white/[0.15]">
-            <Codicon name="hubot" className="size-10 text-white" />
+            <Codicon className="size-10 text-white" name="hubot" />
           </div>
         </div>
 
@@ -183,10 +186,10 @@ function WelcomeSuggestions() {
             'Deploy to production',
             'Summarize my GitHub notifications'
           ].map(prompt => (
-            <GlassPanel key={prompt} intensity="light" glow="none" border={false} className="overflow-hidden">
+            <GlassPanel border={false} className="overflow-hidden" glow="none" intensity="light" key={prompt}>
               <span
-                onClick={() => setJarvisLeftSection('chat')}
                 className="block px-3 py-1.5 rounded-lg text-[12px] text-white/30 hover:text-white/60 cursor-pointer transition-all"
+                onClick={() => setJarvisLeftSection('chat')}
               >
                 {prompt}
               </span>
@@ -196,15 +199,15 @@ function WelcomeSuggestions() {
 
         <div className="flex items-center justify-center gap-4 text-[11px] text-white/15">
           <span className="flex items-center gap-1">
-            <Codicon name="database" className="size-3" />
+            <Codicon className="size-3" name="database" />
             {memoryStats.total} memories
           </span>
           <span className="flex items-center gap-1">
-            <Codicon name="hubot" className="size-3" />
+            <Codicon className="size-3" name="hubot" />
             {memoryStats.totalRelations} connections
           </span>
           <span className="flex items-center gap-1">
-            <Codicon name="dashboard" className="size-3" />
+            <Codicon className="size-3" name="dashboard" />
             {memoryStats.byType.project ?? 0} projects
           </span>
         </div>
@@ -234,7 +237,7 @@ function ConversationalWorkspaceComponent() {
   }, [messages, activePlan])
 
   const handleCommand = useCallback(async (command: string) => {
-    if (isProcessing) return
+    if (isProcessing) {return}
     setIsProcessing(true)
 
     const context = buildContextPrompt()
@@ -245,6 +248,7 @@ function ConversationalWorkspaceComponent() {
       content: command,
       timestamp: Date.now()
     }
+
     setMessages(prev => [...prev, userMsg])
 
     try {
@@ -260,8 +264,10 @@ function ConversationalWorkspaceComponent() {
                 status: 'running',
                 startTime: Date.now()
               }
+
               return plan
             }
+
             return {
               ...prev,
               steps: prev.steps.map(s =>
@@ -286,6 +292,7 @@ function ConversationalWorkspaceComponent() {
         plan: result.plan,
         modelUsed: result.modelUsed
       }
+
       setMessages(prev => [...prev, assistantMsg])
       setActivePlan(null)
       setJarvisThinkingStage('idle')
@@ -296,6 +303,7 @@ function ConversationalWorkspaceComponent() {
         content: `Error: ${err instanceof Error ? err.message : String(err)}`,
         timestamp: Date.now()
       }
+
       setMessages(prev => [...prev, errorMsg])
       addJarvisNotification({ title: 'Pipeline Error', message: String(err), type: 'error' })
     } finally {
@@ -307,7 +315,7 @@ function ConversationalWorkspaceComponent() {
   return (
     <div className="flex flex-col h-full">
       {/* Messages area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-4 scrollbar-dt">
+      <div className="flex-1 overflow-y-auto px-6 py-4 scrollbar-dt" ref={scrollRef}>
         {messages.length === 0 ? (
           <WelcomeSuggestions />
         ) : (
@@ -321,10 +329,10 @@ function ConversationalWorkspaceComponent() {
             <AnimatePresence>
               {messages.map(msg => (
                 <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  initial={{ opacity: 0, y: 10 }}
+                  key={msg.id}
                 >
                   <div className={`max-w-[80%] rounded-2xl px-4 py-3 ${
                     msg.role === 'user'
@@ -335,7 +343,7 @@ function ConversationalWorkspaceComponent() {
                   }`}>
                     {msg.role === 'assistant' && (
                       <div className="flex items-center gap-1.5 mb-2">
-                        <Codicon name="hubot" className="size-3.5 text-[#00d4ff]" />
+                        <Codicon className="size-3.5 text-[#00d4ff]" name="hubot" />
                         <span className="text-[10px] text-[#00d4ff]/60 font-medium">AetherOS</span>
                         {msg.modelUsed && (
                           <span className="text-[9px] text-white/15 ml-auto">

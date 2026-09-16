@@ -9,7 +9,7 @@ export function MiniMap() {
   const workflow = state.workflows.find(w => w.id === state.activeWorkflowId)
 
   const { nodes, viewport } = useMemo(() => {
-    if (!workflow || workflow.nodes.length === 0) return { nodes: [], viewport: { x: 0, y: 0, width: 200, height: 150 } }
+    if (!workflow || workflow.nodes.length === 0) {return { nodes: [], viewport: { x: 0, y: 0, width: 200, height: 150 } }}
 
     const padding = 50
     const minX = Math.min(...workflow.nodes.map(n => n.position.x)) - padding
@@ -38,37 +38,37 @@ export function MiniMap() {
     }
   }, [workflow, state.canvasScale, state.canvasPan])
 
-  if (!state.showMiniMap || !workflow || workflow.nodes.length === 0) return null
+  if (!state.showMiniMap || !workflow || workflow.nodes.length === 0) {return null}
 
   return (
     <div className="absolute bottom-12 right-3 overflow-hidden rounded-lg border bg-background/90 p-2 shadow-lg backdrop-blur-sm">
-      <svg width={200} height={150} className="block">
+      <svg className="block" height={150} width={200}>
         {nodes.map(node => (
           <rect
-            key={`${node.x}-${node.y}`}
-            x={node.x}
-            y={node.y}
-            width={Math.max(node.width, 4)}
-            height={Math.max(node.height, 4)}
-            rx={2}
             className={cn(
               'fill-(--ui-stroke-tertiary)/50',
               node.type === 'trigger' && 'fill-emerald-500/30',
               node.type === 'action' && 'fill-blue-500/30',
               node.type === 'condition' && 'fill-amber-500/30',
             )}
+            height={Math.max(node.height, 4)}
+            key={`${node.x}-${node.y}`}
+            rx={2}
+            width={Math.max(node.width, 4)}
+            x={node.x}
+            y={node.y}
           />
         ))}
         <rect
-          x={viewport.x}
-          y={viewport.y}
-          width={viewport.width}
-          height={viewport.height}
+          className="opacity-50"
           fill="none"
+          height={viewport.height}
+          rx={2}
           stroke="var(--color-primary)"
           strokeWidth={1}
-          rx={2}
-          className="opacity-50"
+          width={viewport.width}
+          x={viewport.x}
+          y={viewport.y}
         />
       </svg>
     </div>

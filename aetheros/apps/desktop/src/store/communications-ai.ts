@@ -1,5 +1,6 @@
 import { atom } from 'nanostores'
-import type { UnifiedMessage, Conversation } from './communications'
+
+import type { UnifiedMessage } from './communications'
 
 export type ReplyStyle = 'professional' | 'casual' | 'friendly' | 'short' | 'detailed' | 'custom'
 export type AssistantMode = 'suggest' | 'draft' | 'summarize' | 'analyze' | 'compose'
@@ -59,13 +60,18 @@ const patch = (update: Partial<CommsAIState>) =>
   $commsAI.set({ ...$commsAI.get(), ...update })
 
 export function setAssistantMode(mode: AssistantMode) { patch({ mode }) }
+
 export function setDraftStyle(style: ReplyStyle) { patch({ selectedStyle: style }) }
+
 export function setCustomInstructions(instructions: string) { patch({ customInstructions: instructions }) }
+
 export function setTargetLanguage(lang: string) { patch({ targetLanguage: lang }) }
+
 export function setAssistantLoading(loading: boolean) { patch({ loading }) }
 
 export function generateDraft(messages: UnifiedMessage[], style: ReplyStyle = 'professional', customInstructions = '', language = '') {
   const lastMsg = messages[messages.length - 1]
+
   const draft: DraftResult = {
     content: generateDraftText(lastMsg?.content || '', lastMsg?.senderName || '', style, customInstructions),
     style,
@@ -74,6 +80,7 @@ export function generateDraft(messages: UnifiedMessage[], style: ReplyStyle = 'p
     translationTo: language,
     requiresApproval: true,
   }
+
   patch({ draftResult: draft, mode: 'draft', selectedStyle: style, customInstructions, targetLanguage: language })
   addHistory('assistant', `Drafted a ${style} reply: "${draft.content.substring(0, 60)}..."`)
 }
@@ -81,13 +88,16 @@ export function generateDraft(messages: UnifiedMessage[], style: ReplyStyle = 'p
 export function generateSummary(messages: UnifiedMessage[]) {
   if (!messages.length) {
     patch({ currentSummary: { summary: 'No messages to summarize.', keyPoints: [], actionItems: [], sentiment: 'neutral', participants: [], messageCount: 0 } })
+
     return
   }
+
   const participants = [...new Set(messages.map(m => m.senderName))]
   const contentText = messages.map(m => m.content).join(' ')
   const keyPoints = extractKeyPoints(contentText)
   const actionItems = extractActionItems(contentText)
   const sentiment = detectSentiment(contentText)
+
   const summary: ConversationSummary = {
     summary: `Conversation with ${participants.join(', ')} (${messages.length} messages).${contentText.includes('?') ? ' Contains questions needing responses.' : ''}${actionItems.length ? ` ${actionItems.length} action items identified.` : ''}`,
     keyPoints,
@@ -96,6 +106,7 @@ export function generateSummary(messages: UnifiedMessage[]) {
     participants,
     messageCount: messages.length,
   }
+
   patch({ currentSummary: summary, mode: 'summarize' })
   addHistory('assistant', `Generated summary for ${messages.length} messages (${sentiment} sentiment)`)
 }
@@ -106,41 +117,51 @@ export function detectPendingRequests(messages: UnifiedMessage[]): string[] {
     /(?:please|pls)\s+(.+?)(?:\.|$)/gi,
     /(?:need|require|request)\s+(.+?)(?:\.|$)/gi,
   ]
+
   const requests: string[] = []
+
   for (const msg of messages) {
     for (const pattern of patterns) {
       const matches = msg.content.matchAll(pattern)
+
       for (const m of matches) {
         requests.push(`${m[1].trim()} — from ${msg.senderName}`)
       }
     }
   }
+
   return requests
 }
 
 export function classifyPriority(messages: UnifiedMessage[]): { urgent: UnifiedMessage[]; important: UnifiedMessage[]; normal: UnifiedMessage[]; spam: UnifiedMessage[] } {
   const result: { urgent: UnifiedMessage[]; important: UnifiedMessage[]; normal: UnifiedMessage[]; spam: UnifiedMessage[] } = { urgent: [], important: [], normal: [], spam: [] }
+
   for (const msg of messages) {
     const c = msg.content.toLowerCase()
-    if (/urgent|asap|emergency|critical/i.test(c)) result.urgent.push(msg)
-    else if (/important|deadline|required|must/i.test(c)) result.important.push(msg)
-    else if (/spam|unsubscribe|offer|discount|free.*click/i.test(c)) result.spam.push(msg)
-    else result.normal.push(msg)
+
+    if (/urgent|asap|emergency|critical/i.test(c)) {result.urgent.push(msg)}
+    else if (/important|deadline|required|must/i.test(c)) {result.important.push(msg)}
+    else if (/spam|unsubscribe|offer|discount|free.*click/i.test(c)) {result.spam.push(msg)}
+    else {result.normal.push(msg)}
   }
+
   return result
 }
 
 export function extractTasks(messages: UnifiedMessage[]): { task: string; from: string; messageId: string }[] {
   const tasks: { task: string; from: string; messageId: string }[] = []
+
   const patterns = [
     /(?:I\s+(?:will|need to|have to|must)\s+)(.+?)(?:\.|,|$)/gi,
     /(?:please|pls)\s+(.+?)(?:\.|,|$)/gi,
     /(?:action\s*item[s]?[:\s]+)(.+?)(?:\.|$)/gi,
     /(?:todo|to-do|to do)[:\s]+(.+?)(?:\.|,|$)/gi,
   ]
+
   for (const msg of messages) {
     for (const pattern of patterns) {
       const matches = msg.content.matchAll(pattern)
+
       for (const m of matches) {
         if (m[1].trim().length > 5) {
           tasks.push({ task: m[1].trim(), from: msg.senderName, messageId: msg.id })
@@ -148,6 +169,7 @@ export function extractTasks(messages: UnifiedMessage[]): { task: string; from: 
       }
     }
   }
+
   return tasks
 }
 
@@ -168,35 +190,50 @@ function generateDraftText(content: string, sender: string, style: ReplyStyle, c
   const isThankYou = /thanks|thank you|appreciate/i.test(cl)
 
   if (style === 'short') {
-    if (isQuestion) return `Thanks for your message, ${sender}. I'll look into this and get back to you shortly.`
+    if (isQuestion) {return `Thanks for your message, ${sender}. I'll look into this and get back to you shortly.`}
+
     return `Got it, ${sender}. I'll take care of this.`
   }
+
   if (style === 'professional') {
-    if (isMeeting) return `Dear ${sender},\n\nThank you for reaching out. I would be happy to schedule a meeting. Please let me know what time works best for you.\n\nBest regards`
-    if (isUrgent) return `Dear ${sender},\n\nThank you for bringing this to my attention. I understand the urgency and will prioritize this matter.\n\nBest regards`
-    if (isThankYou) return `Dear ${sender},\n\nYou're welcome! Happy to help. Let me know if there's anything else I can assist with.\n\nBest regards`
+    if (isMeeting) {return `Dear ${sender},\n\nThank you for reaching out. I would be happy to schedule a meeting. Please let me know what time works best for you.\n\nBest regards`}
+
+    if (isUrgent) {return `Dear ${sender},\n\nThank you for bringing this to my attention. I understand the urgency and will prioritize this matter.\n\nBest regards`}
+
+    if (isThankYou) {return `Dear ${sender},\n\nYou're welcome! Happy to help. Let me know if there's anything else I can assist with.\n\nBest regards`}
+
     return `Dear ${sender},\n\nThank you for your message. I will review the details and get back to you promptly.\n\nBest regards`
   }
+
   if (style === 'friendly') {
-    if (isThankYou) return `Hey ${sender}!\n\nYou're very welcome! Always happy to help out. Talk soon!`
-    if (isMeeting) return `Hey ${sender}!\n\nSounds great! I'd love to meet up. Just let me know when works for you!`
+    if (isThankYou) {return `Hey ${sender}!\n\nYou're very welcome! Always happy to help out. Talk soon!`}
+
+    if (isMeeting) {return `Hey ${sender}!\n\nSounds great! I'd love to meet up. Just let me know when works for you!`}
+
     return `Hey ${sender}!\n\nThanks for reaching out! I'll get back to you as soon as I can.`
   }
+
   if (style === 'casual') {
-    if (isQuestion) return `Hey ${sender},\n\nGood question! Let me check on that and get back to you.`
+    if (isQuestion) {return `Hey ${sender},\n\nGood question! Let me check on that and get back to you.`}
+
     return `Hey ${sender},\n\nThanks for the message. I'll handle it!`
   }
+
   if (style === 'detailed') {
     const parts = [`Hello ${sender},`]
+
     if (isQuestion) {
       parts.push(`\n\nThank you for your detailed question. I have reviewed the information you provided and would like to address each point. I will conduct a thorough review and provide a comprehensive response.`)
     } else {
       parts.push(`\n\nThank you for reaching out. I have carefully reviewed your message and will take the appropriate actions.`)
     }
+
     parts.push(`\n\nPlease don't hesitate to reach out if you have any additional questions.`)
     parts.push(`\n\nBest regards`)
+
     return parts.join('')
   }
+
   return `Hi ${sender},\n\nThank you for your message. I will get back to you shortly.`
 }
 
@@ -209,25 +246,32 @@ function getToneNotes(style: ReplyStyle, custom: string): string {
     detailed: 'Provide comprehensive response with examples and context.',
     custom: 'Follow custom instructions.',
   }
+
   let base = notes[style] || 'Natural conversational tone.'
-  if (custom) base += ` Additional instructions: ${custom}`
+
+  if (custom) {base += ` Additional instructions: ${custom}`}
+
   return base
 }
 
 function extractKeyPoints(text: string): string[] {
   const points: string[] = []
   const sentences = text.split(/[.!?]+/)
+
   for (const s of sentences) {
     const st = s.trim()
+
     if (st.length > 20 && /important|key|critical|note|remember|significant|must|required/i.test(st)) {
       points.push(st)
     }
   }
+
   return points.slice(0, 5)
 }
 
 function extractActionItems(text: string): string[] {
   const items: string[] = []
+
   const patterns = [
     /(?:I\s+(?:will|need to|have to|must)\s+)(.+?)(?:\.|,|$)/gi,
     /(?:please|pls)\s+(.+?)(?:\.|,|$)/gi,
@@ -235,12 +279,15 @@ function extractActionItems(text: string): string[] {
     /(?:todo|to-do|to do)[:\s]+(.+?)(?:\.|$)/gi,
     /(?:don't forget|remember)\s+to\s+(.+?)(?:\.|,|$)/gi,
   ]
+
   for (const pattern of patterns) {
     const matches = text.matchAll(pattern)
+
     for (const m of matches) {
-      if (m[1].trim().length > 5) items.push(m[1].trim())
+      if (m[1].trim().length > 5) {items.push(m[1].trim())}
     }
   }
+
   return items.slice(0, 8)
 }
 
@@ -250,7 +297,10 @@ function detectSentiment(text: string): string {
   const tl = text.toLowerCase()
   const pos = positive.filter(w => tl.includes(w)).length
   const neg = negative.filter(w => tl.includes(w)).length
-  if (pos > neg) return 'positive'
-  if (neg > pos) return 'negative'
+
+  if (pos > neg) {return 'positive'}
+
+  if (neg > pos) {return 'negative'}
+
   return 'neutral'
 }

@@ -28,6 +28,7 @@ export function MediaAttachment({ url, fileName, mimeType, className }: MediaAtt
           src={url}
         />
       )
+
     case 'video':
       return (
         <VideoPlayer
@@ -36,6 +37,7 @@ export function MediaAttachment({ url, fileName, mimeType, className }: MediaAtt
           src={url}
         />
       )
+
     case 'image':
       return (
         <a
@@ -58,6 +60,7 @@ export function MediaAttachment({ url, fileName, mimeType, className }: MediaAtt
           </div>
         </a>
       )
+
     case 'file':
       if (mimeType && (isOfficeDocument(mimeType, fileName) || isTextBased(mimeType, fileName))) {
         return (
@@ -69,6 +72,7 @@ export function MediaAttachment({ url, fileName, mimeType, className }: MediaAtt
           />
         )
       }
+
       return (
         <a
           className={cn(
@@ -79,24 +83,28 @@ export function MediaAttachment({ url, fileName, mimeType, className }: MediaAtt
           rel="noreferrer"
           target="_blank"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="shrink-0 text-(--ui-text-tertiary)">
+          <svg className="shrink-0 text-(--ui-text-tertiary)" fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
             <path d="M4 1h5.5L13 4.5V14a1 1 0 01-1 1H4a1 1 0 01-1-1V2a1 1 0 011-1zm5 0v3.5h3.5" />
           </svg>
           <span className="min-w-0 truncate">{fileName}</span>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="ml-auto shrink-0 text-(--ui-text-tertiary)">
+          <svg className="ml-auto shrink-0 text-(--ui-text-tertiary)" fill="none" height="14" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 16 16" width="14">
             <path d="M5 3l5 5-5 5" />
           </svg>
         </a>
       )
+
     default:
       return null
   }
 }
 
 function mediaKindByMime(mime: string, fileName: string): 'audio' | 'video' | 'image' | 'file' {
-  if (mime.startsWith('audio/')) return 'audio'
-  if (mime.startsWith('video/')) return 'video'
-  if (mime.startsWith('image/')) return 'image'
+  if (mime.startsWith('audio/')) {return 'audio'}
+
+  if (mime.startsWith('video/')) {return 'video'}
+
+  if (mime.startsWith('image/')) {return 'image'}
+
   return 'file'
 }
 
@@ -119,16 +127,19 @@ export function AttachmentGallery({ attachments, className, maxVisible = 4 }: At
     const kind = a.mimeType
       ? a.mimeType.startsWith('image/')
       : mediaKind(a.fileName) === 'image'
+
     return kind
   })
+
   const nonImageAttachments = visible.filter(a => {
     const kind = a.mimeType
       ? !a.mimeType.startsWith('image/')
       : mediaKind(a.fileName) !== 'image'
+
     return kind
   })
 
-  if (attachments.length === 0) return null
+  if (attachments.length === 0) {return null}
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -173,9 +184,9 @@ export function ProcessingBadge({ status, label, className }: ProcessingBadgePro
       <svg
         className={cn('h-3 w-3', config.spin && 'animate-spin')}
         fill="none"
-        viewBox="0 0 24 24"
         stroke="currentColor"
         strokeWidth={2}
+        viewBox="0 0 24 24"
       >
         <path d={config.icon} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -193,7 +204,7 @@ export interface ModelTagProps {
 export function ModelTag({ modelId, provider, className }: ModelTagProps) {
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full bg-(--ui-background-tertiary) px-2 py-0.5 text-[10px] text-(--ui-text-tertiary)', className)}>
-      <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
+      <svg fill="currentColor" height="10" viewBox="0 0 16 16" width="10">
         <path d="M8 0a8 8 0 110 16A8 8 0 018 0zm0 2a6 6 0 100 12A6 6 0 008 2zm0 2a4 4 0 110 8 4 4 0 010-8z" />
       </svg>
       {modelId}

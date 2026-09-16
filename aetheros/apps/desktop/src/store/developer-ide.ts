@@ -74,6 +74,7 @@ export function setActiveProject(projectId: string) {
 
 export function openFile(filePath: string) {
   const state = $ide.get()
+
   if (!state.openFilePaths.includes(filePath)) {
     $ide.set({ ...state, openFilePaths: [...state.openFilePaths, filePath], activeFilePath: filePath })
   } else {
@@ -85,9 +86,11 @@ export function closeFile(filePath: string) {
   const state = $ide.get()
   const openPaths = state.openFilePaths.filter(p => p !== filePath)
   let activeFilePath = state.activeFilePath
+
   if (activeFilePath === filePath) {
     activeFilePath = openPaths.length > 0 ? openPaths[openPaths.length - 1] : ''
   }
+
   $ide.set({ ...state, openFilePaths: openPaths, activeFilePath })
 }
 
@@ -110,6 +113,7 @@ export function togglePanel(panelId: string) {
   const state = $ide.get()
   const panels = state.panels.map(p => p.id === panelId ? { ...p, visible: !p.visible } : p)
   const panel = panels.find(p => p.id === panelId)
+
   if (panel) {
     if (panel.position === 'bottom') {
       $ide.set({ ...state, panels, bottomPanelVisible: panel.visible })

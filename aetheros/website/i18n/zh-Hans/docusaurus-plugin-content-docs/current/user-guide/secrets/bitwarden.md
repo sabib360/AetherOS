@@ -6,7 +6,7 @@
 
 1. 在 Bitwarden Secrets Manager 中创建一个**机器账户**，授予其对某个项目的读取权限，并生成一个**访问令牌**。
 2. Aetheros 将该单一令牌以 `BWS_ACCESS_TOKEN` 的形式存储在 `~/.aetheros/.env` 中。
-3. 每次 `hermes`（或 gateway，或 cron 任务）启动时，在加载 `~/.aetheros/.env` 之后，Aetheros 会调用 `bws secret list <project_id>` 并将返回的密钥写入 `os.environ`。
+3. 每次 `aetheros`（或 gateway，或 cron 任务）启动时，在加载 `~/.aetheros/.env` 之后，Aetheros 会调用 `bws secret list <project_id>` 并将返回的密钥写入 `os.environ`。
 4. 默认情况下，Aetheros **覆盖**环境中已有的值，因此 Bitwarden 是唯一可信来源——在 Web 应用中轮换一次密钥，每个 Aetheros 进程在下次启动时即可获取最新值。如果希望 `.env` 优先，可在配置中将 `override_existing: false`。
 
 `bws` 二进制文件在首次使用时会自动下载到 `~/.aetheros/bin/`，无需 `apt`、`brew` 或 `sudo`。
@@ -34,7 +34,7 @@ Secrets Manager 包含在 Bitwarden 免费套餐中（有使用限制）；无�
 ### 2. 运行向导
 
 ```bash
-hermes secrets bitwarden setup
+aetheros secrets bitwarden setup
 ```
 
 该命令将：
@@ -49,7 +49,7 @@ hermes secrets bitwarden setup
 也支持通过参数进行非交互式设置：
 
 ```bash
-hermes secrets bitwarden setup \
+aetheros secrets bitwarden setup \
   --access-token "$BWS_ACCESS_TOKEN" \
   --server-url https://vault.bitwarden.eu \
   --project-id <project-uuid>
@@ -58,21 +58,21 @@ hermes secrets bitwarden setup \
 ### 3. 确认
 
 ```bash
-hermes secrets bitwarden status
+aetheros secrets bitwarden status
 ```
 
-此后，每次调用 `hermes` 都会在启动时拉取最新 secret。进程中首次应用 secret 时，stderr 会显示一行摘要信息。
+此后，每次调用 `aetheros` 都会在启动时拉取最新 secret。进程中首次应用 secret 时，stderr 会显示一行摘要信息。
 
 ## CLI
 
 | 命令 | 功能 |
 |---|---|
-| `hermes secrets bitwarden setup` | 交互式向导（安装二进制文件、提示输入令牌、选择项目、测试拉取） |
-| `hermes secrets bitwarden status` | 显示配置、二进制版本及令牌是否存在 |
-| `hermes secrets bitwarden sync` | 演习模式：立即拉取 secret 并显示将应用的内容 |
-| `hermes secrets bitwarden sync --apply` | 拉取并导出到当前 shell 的环境中 |
-| `hermes secrets bitwarden install` | 仅下载固定版本的 `bws` 二进制文件（无需认证） |
-| `hermes secrets bitwarden disable` | 将 `enabled` 设为 `false`；保留令牌和项目 ID |
+| `aetheros secrets bitwarden setup` | 交互式向导（安装二进制文件、提示输入令牌、选择项目、测试拉取） |
+| `aetheros secrets bitwarden status` | 显示配置、二进制版本及令牌是否存在 |
+| `aetheros secrets bitwarden sync` | 演习模式：立即拉取 secret 并显示将应用的内容 |
+| `aetheros secrets bitwarden sync --apply` | 拉取并导出到当前 shell 的环境中 |
+| `aetheros secrets bitwarden install` | 仅下载固定版本的 `bws` 二进制文件（无需认证） |
+| `aetheros secrets bitwarden disable` | 将 `enabled` 设为 `false`；保留令牌和项目 ID |
 
 ## 配置
 
@@ -96,7 +96,7 @@ secrets:
 | `access_token_env` | `BWS_ACCESS_TOKEN` | 存储引导令牌的环境变量名。如果你已将 `BWS_ACCESS_TOKEN` 用于其他用途，可修改此项。 |
 | `project_id` | `""` | 要同步的项目 UUID。 |
 | `server_url` | `""` | Bitwarden 区域或自托管端点。为空时使用 `bws` 默认值（US Cloud，`https://vault.bitwarden.com`）。欧盟云设为 `https://vault.bitwarden.eu`，自托管则填写自己的 URL。以 `BWS_SERVER_URL` 形式传递给 `bws` 子进程。 |
-| `cache_ttl_seconds` | `300` | 进程内拉取结果的复用时长。设为 `0` 可禁用缓存。缓存按进程隔离；新的 `hermes` 调用从头开始。 |
+| `cache_ttl_seconds` | `300` | 进程内拉取结果的复用时长。设为 `0` 可禁用缓存。缓存按进程隔离；新的 `aetheros` 调用从头开始。 |
 | `override_existing` | `true` | 为 true 时，Bitwarden 的值会覆盖环境中已有的任何值（使 Web 应用中的轮换真正生效）。如果希望本地 `.env` / shell 导出优先，设为 `false`。 |
 | `auto_install` | `true` | 为 true 时，首次使用时自动将 `bws` 下载到 `~/.aetheros/bin/`。 |
 
@@ -106,7 +106,7 @@ Bitwarden 永远不会阻塞 Aetheros 启动。如果出现任何问题，stderr
 
 | 现象 | 原因 | 修复方法 |
 |---|---|---|
-| `BWS_ACCESS_TOKEN is not set` | 配置中已启用，但令牌已从 `.env` 中清除 | 重新运行 `hermes secrets bitwarden setup` |
+| `BWS_ACCESS_TOKEN is not set` | 配置中已启用，但令牌已从 `.env` 中清除 | 重新运行 `aetheros secrets bitwarden setup` |
 | `bws exited 1: invalid access token` | 令牌已吊销或有误 | 生成新令牌，重新运行 setup |
 | `[400 Bad Request] {"error":"invalid_client"}` | 令牌所属的 Bitwarden 区域与 `bws` 调用的区域不匹配（例如欧盟令牌访问了美国 identity 端点） | 重新运行 setup 并选择正确区域，或将 `secrets.bitwarden.server_url` 设为 `https://vault.bitwarden.eu`（或自托管 URL） |
 | `bws timed out` | 网络受阻或 Bitwarden API 响应缓慢 | 检查到 `api.bitwarden.com`（或你的 `server_url`）的连通性 |

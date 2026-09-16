@@ -98,6 +98,7 @@ export function enableSync() {
 
 export function disableSync() {
   $syncEnabled.set(false)
+
   if ($syncStatus.get() === 'syncing') {
     $syncStatus.set('idle')
   }
@@ -109,7 +110,7 @@ export function setSyncScope(scopeId: string, enabled: boolean) {
 }
 
 export function startSync() {
-  if (!$syncEnabled.get()) return
+  if (!$syncEnabled.get()) {return}
   $syncStatus.set('syncing')
 }
 
@@ -129,6 +130,7 @@ export function completeSync(errorMessage?: string) {
   $syncStatus.set(errorMessage ? 'error' : 'idle')
   $syncLastSync.set(new Date().toISOString())
   $syncProgress.set(100)
+
   if (errorMessage) {
     $syncError.set(errorMessage)
   }

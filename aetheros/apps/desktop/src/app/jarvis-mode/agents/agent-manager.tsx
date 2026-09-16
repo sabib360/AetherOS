@@ -1,18 +1,20 @@
 import { useStore } from '@nanostores/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { memo, useCallback } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+
 import { Codicon } from '@/components/ui/codicon'
-import { GlassPanel } from '../shared/glass-panel'
+import { AGENT_DEFINITIONS } from '@/lib/jarvis/orchestrator/agent-orchestrator'
+import type { AgentType } from '@/lib/jarvis/types'
 import {
   $jarvisAgents,
   addJarvisAgent,
-  updateJarvisAgent,
-  removeJarvisAgent,
   addJarvisNotification,
-  type JarvisAgent
+  type JarvisAgent,
+  removeJarvisAgent,
+  updateJarvisAgent
 } from '@/store/jarvis-mode'
-import { AGENT_DEFINITIONS } from '@/lib/jarvis/orchestrator/agent-orchestrator'
-import type { AgentType } from '@/lib/jarvis/types'
+
+import { GlassPanel } from '../shared/glass-panel'
 
 const AGENT_TYPES: AgentType[] = ['research', 'coding', 'browser', 'planning', 'memory', 'automation']
 
@@ -42,15 +44,15 @@ function AgentCard({ agent }: { agent: JarvisAgent }) {
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
+      initial={{ opacity: 0, y: 10 }}
+      layout
     >
-      <GlassPanel intensity="light" glow="none" className="p-4 rounded-xl">
+      <GlassPanel className="p-4 rounded-xl" glow="none" intensity="light">
       <div className="flex items-start gap-3">
         <div className="flex items-center justify-center size-10 rounded-lg shrink-0" style={{ backgroundColor: `${color}15`, borderColor: `${color}30` }}>
-          <Codicon name={icon} className="size-5" style={{ color }} />
+          <Codicon className="size-5" name={icon} style={{ color }} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
@@ -72,20 +74,20 @@ function AgentCard({ agent }: { agent: JarvisAgent }) {
           {agent.progress !== undefined && agent.status === 'running' && (
             <div className="mt-2 h-1 rounded-full bg-white/[0.06] overflow-hidden">
               <motion.div
-                className="h-full rounded-full"
-                style={{ background: `linear-gradient(90deg, ${color}, ${color}88)` }}
-                initial={{ width: 0 }}
                 animate={{ width: `${agent.progress}%` }}
+                className="h-full rounded-full"
+                initial={{ width: 0 }}
+                style={{ background: `linear-gradient(90deg, ${color}, ${color}88)` }}
                 transition={{ duration: 0.5 }}
               />
             </div>
           )}
         </div>
         <button
-          onClick={() => { removeJarvisAgent(agent.id); addJarvisNotification({ title: 'Agent Stopped', message: `${agent.name} has been stopped`, type: 'info' }) }}
           className="p-1 rounded-md hover:bg-white/[0.06] text-white/20 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100"
+          onClick={() => { removeJarvisAgent(agent.id); addJarvisNotification({ title: 'Agent Stopped', message: `${agent.name} has been stopped`, type: 'info' }) }}
         >
-          <Codicon name="close" className="size-3.5" />
+          <Codicon className="size-3.5" name="close" />
         </button>
       </div>
       </GlassPanel>
@@ -108,13 +110,16 @@ function SpawnButton({ type }: { type: AgentType }) {
       currentTask: `Initializing ${def.label.toLowerCase()}...`,
       startedAt: Date.now(),
     }
+
     addJarvisAgent(agent)
     addJarvisNotification({ title: 'Agent Spawned', message: `${def.label} is now running`, type: 'success' })
 
     // Simulate progress
     let progress = 0
+
     const interval = setInterval(() => {
       progress += Math.random() * 15
+
       if (progress >= 100) {
         progress = 100
         clearInterval(interval)
@@ -127,21 +132,21 @@ function SpawnButton({ type }: { type: AgentType }) {
   }, [type, def])
 
   return (
-    <GlassPanel intensity="light" glow="none" className="rounded-xl overflow-hidden">
+    <GlassPanel className="rounded-xl overflow-hidden" glow="none" intensity="light">
       <motion.button
+        className="flex items-center gap-2 p-3 w-full text-left cursor-pointer"
+        onClick={handleSpawn}
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.97 }}
-        onClick={handleSpawn}
-        className="flex items-center gap-2 p-3 w-full text-left cursor-pointer"
       >
       <div className="flex items-center justify-center size-8 rounded-lg shrink-0" style={{ backgroundColor: `${color}15` }}>
-        <Codicon name={icon} className="size-4" style={{ color }} />
+        <Codicon className="size-4" name={icon} style={{ color }} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="text-[12px] font-medium text-white/60">{def.label}</div>
         <div className="text-[10px] text-white/25 truncate">{def.description}</div>
       </div>
-      <Codicon name="plus" className="size-3.5 text-white/20" />
+      <Codicon className="size-3.5 text-white/20" name="plus" />
       </motion.button>
     </GlassPanel>
   )
@@ -158,19 +163,19 @@ function AgentManagerPanelComponent() {
       </div>
 
       <div className="flex items-center gap-2 mb-4">
-        <Codicon name="hubot" className="size-4 text-[#00d4ff]" />
+        <Codicon className="size-4 text-[#00d4ff]" name="hubot" />
         <span className="text-[12px] text-white/50">{agents.filter(a => a.status === 'running').length} active / {agents.length} total</span>
       </div>
 
       <div className="space-y-2 mb-4 flex-1 overflow-y-auto scrollbar-dt">
         <AnimatePresence>
           {agents.map(agent => (
-            <AgentCard key={agent.id} agent={agent} />
+            <AgentCard agent={agent} key={agent.id} />
           ))}
         </AnimatePresence>
         {agents.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Codicon name="hubot" className="size-10 text-white/[0.06] mb-3" />
+            <Codicon className="size-10 text-white/[0.06] mb-3" name="hubot" />
             <span className="text-[13px] text-white/20">No agents running</span>
             <span className="text-[11px] text-white/15 mt-1">Spawn an agent below</span>
           </div>

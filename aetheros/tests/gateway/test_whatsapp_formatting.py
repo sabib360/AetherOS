@@ -325,6 +325,64 @@ class TestBridgeEventMetadata:
         assert event.raw_message["quotedRemoteJid"] == "15551234567@s.whatsapp.net"
         assert event.raw_message["hasQuotedMessage"] is True
 
+    @pytest.mark.asyncio
+    async def test_oversized_bridge_media_is_skipped(self, tmp_path, monkeypatch):
+        """Bridge-cached media larger than the cap must not reach the agent.
+
+        Regression hardening: bridge-provided absolute media paths were
+        previously forwarded to the agent with no size validation, letting
+        a giant attachment flood the model context.  Oversized files are
+        now skipped (not forwarded), matching Telegram/Slack caps.
+        """
+        import os
+
+        fake = tmp_path / "huge-doc.bin"
+        fake.write_bytes(b"x")
+        monkeypatch.setattr(os.path, "getsize", lambda p: 25 * 1024 * 1024)
+
+        adapter = _make_adapter()
+        data = {
+            "messageId": "incoming-msg",
+            "chatId": "15551234567@s.whatsapp.net",
+            "senderId": "15551234567@s.whatsapp.net",
+            "senderName": "Tester",
+            "chatName": "Tester",
+            "isGroup": False,
+            "body": "here is the file",
+            "hasMedia": True,
+            "mediaType": "document",
+            "mediaUrls": [str(fake)],
+        }
+
+        event = await adapter._build_message_event(data)
+        assert event is not None
+        assert event.media_urls == []
+        assert event.media_types == []
+
+    @pytest.mark.asyncio
+    async def test_normal_bridge_media_still_forwarded(self, tmp_path):
+        """Small bridge-cached media below the cap continues to flow through."""
+        fake = tmp_path / "small-doc.bin"
+        fake.write_bytes(b"tiny")
+
+        adapter = _make_adapter()
+        data = {
+            "messageId": "incoming-msg",
+            "chatId": "15551234567@s.whatsapp.net",
+            "senderId": "15551234567@s.whatsapp.net",
+            "senderName": "Tester",
+            "chatName": "Tester",
+            "isGroup": False,
+            "body": "here is the file",
+            "hasMedia": True,
+            "mediaType": "document",
+            "mediaUrls": [str(fake)],
+        }
+
+        event = await adapter._build_message_event(data)
+        assert event is not None
+        assert str(fake) in event.media_urls
+
 
 # ---------------------------------------------------------------------------
 # display_config tier classification

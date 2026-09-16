@@ -264,3 +264,13 @@ test('resolveDirectoryForIpc accepts directory symlinks or junctions', async t =
   assert.equal(resolved.resolvedPath, linkPath)
   assert.equal(resolved.stat.isDirectory(), true)
 })
+
+test('webviewAttachPolicy allows only the browser partition with safe prefs', () => {
+  const { webviewAttachPolicy } = require('./hardening.cjs')
+  const ok = webviewAttachPolicy({ partition: 'persist:aetheros-browser', src: 'https://example.com' })
+  assert.equal(ok.allowed, true)
+  assert.equal(ok.webPreferences.nodeIntegration, false)
+  assert.equal(ok.webPreferences.contextIsolation, true)
+  const denied = webviewAttachPolicy({ partition: 'persist:evil', src: 'https://evil.example' })
+  assert.equal(denied.allowed, false)
+})

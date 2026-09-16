@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/lib/utils'
-import { setInitProgress, completeSetupWizard, type WizardInitProgress } from '@/store/setup-wizard'
+import { setInitProgress } from '@/store/setup-wizard'
 
 const INIT_PHASES = [
   { id: 'workspace', label: 'Creating workspace' },
@@ -23,7 +23,7 @@ export function InitializationStep({ onComplete }: { onComplete: () => void }) {
   const completedRef = useRef(false)
 
   useEffect(() => {
-    if (completedRef.current) return
+    if (completedRef.current) {return}
     completedRef.current = true
 
     let phase = 0
@@ -33,6 +33,7 @@ export function InitializationStep({ onComplete }: { onComplete: () => void }) {
       if (phase >= totalPhases) {
         setInitProgress(null)
         onComplete()
+
         return
       }
 
@@ -55,13 +56,13 @@ export function InitializationStep({ onComplete }: { onComplete: () => void }) {
       <div className="flex flex-col items-center gap-4">
         <div className="relative">
           <svg className="h-20 w-20 -rotate-90" viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" strokeWidth="2" className="text-muted/30" />
+            <circle className="text-muted/30" cx="18" cy="18" fill="none" r="15.5" stroke="currentColor" strokeWidth="2" />
             <circle
-              cx="18" cy="18" r="15.5"
-              fill="none" stroke="currentColor" strokeWidth="2"
+              className="text-primary transition-all duration-500" cx="18" cy="18"
+              fill="none" r="15.5" stroke="currentColor"
               strokeDasharray={`${(progress / 100) * 97.4} 97.4`}
               strokeLinecap="round"
-              className="text-primary transition-all duration-500"
+              strokeWidth="2"
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
@@ -78,16 +79,16 @@ export function InitializationStep({ onComplete }: { onComplete: () => void }) {
       <div className="flex flex-wrap justify-center gap-2">
         {INIT_PHASES.map((phase, idx) => (
           <div
-            key={phase.id}
             className={cn(
               'flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-all',
               idx < currentPhase ? 'bg-green-500/10 text-green-600' :
               idx === currentPhase ? 'bg-primary/10 text-primary animate-pulse' :
               'bg-muted text-muted-foreground/50'
             )}
+            key={phase.id}
           >
             {idx < currentPhase ? (
-              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
                 <path d="M5 13l4 4L19 7" />
               </svg>
             ) : idx === currentPhase ? (

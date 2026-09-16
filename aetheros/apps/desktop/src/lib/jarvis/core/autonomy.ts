@@ -1,7 +1,6 @@
-import { reason, type ReasoningResult } from './reasoning'
-import { emitEvent, onEvent, type ObserverEvent } from './observer'
-import { getContext } from './context'
 import { recall, remember } from './memory'
+import { emitEvent, type ObserverEvent, onEvent } from './observer'
+import { reason, type ReasoningResult } from './reasoning'
 
 export type AutonomyLevel = 'off' | 'suggestions' | 'semi' | 'full'
 
@@ -13,7 +12,8 @@ let rejectedCount = 0
 
 export function setAutonomy(enabled_: boolean, lvl?: AutonomyLevel): void {
   enabled = enabled_
-  if (lvl) level = lvl
+
+  if (lvl) {level = lvl}
   remember('preference', 'autonomy.enabled', enabled)
   remember('preference', 'autonomy.level', level)
 }
@@ -36,9 +36,11 @@ export function getPendingSuggestions(): ReasoningResult[] {
 
 export function acceptSuggestion(index: number): ReasoningResult | null {
   const result = pendingSuggestions[index]
-  if (!result) return null
+
+  if (!result) {return null}
   pendingSuggestions.splice(index, 1)
   acceptedCount++
+
   return result
 }
 
@@ -56,25 +58,30 @@ export function clearSuggestions(): void {
 let unsubscribe: (() => void) | null = null
 
 function handleEvent(event: ObserverEvent): void {
-  if (!enabled || level === 'off') return
-  if (level === 'suggestions' && Math.random() > 0.3) return
+  if (!enabled || level === 'off') {return}
+
+  if (level === 'suggestions' && Math.random() > 0.3) {return}
 
   const result = reason(event)
+
   if (result) {
     pendingSuggestions.push(result)
-    if (pendingSuggestions.length > 20) pendingSuggestions.shift()
+
+    if (pendingSuggestions.length > 20) {pendingSuggestions.shift()}
     emitEvent('autonomy:suggestion', { title: result.suggestions[0]?.title, confidence: result.confidence })
   }
 }
 
 export function startAutonomy(): void {
-  if (unsubscribe) return
+  if (unsubscribe) {return}
   unsubscribe = onEvent('*' as any, handleEvent as any)
 
   const stored = recall<boolean>('preference', 'autonomy.enabled')
-  if (stored !== undefined) enabled = stored
+
+  if (stored !== undefined) {enabled = stored}
   const storedLevel = recall<AutonomyLevel>('preference', 'autonomy.level')
-  if (storedLevel) level = storedLevel
+
+  if (storedLevel) {level = storedLevel}
 }
 
 export function stopAutonomy(): void {

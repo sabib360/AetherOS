@@ -1,4 +1,5 @@
 import { memo } from 'react'
+
 import { MissionControl } from './layout/mission-control'
 
 function JarvisModeComponent() {

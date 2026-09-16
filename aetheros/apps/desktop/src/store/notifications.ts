@@ -1,6 +1,7 @@
 import { atom } from 'nanostores'
 
 import { translateNow } from '@/i18n'
+import { redactSecrets } from '@/lib/secret-redaction'
 
 export type NotificationKind = 'error' | 'warning' | 'info' | 'success'
 
@@ -97,7 +98,12 @@ function readableError(error: unknown, fallback: string): { message: string; det
   const detail = cleaned.match(/"detail"\s*:\s*"([^"]+)"/)?.[1] ?? cleaned
   const summary = summarizeErrorMessage(detail, fallback)
 
-  return { message: summary, detail: detail === summary ? undefined : detail }
+  // Never amplify a leaked credential through toasts/persistence: mask
+  // secret shapes in both the shown message and the stored detail.
+  return {
+    message: redactSecrets(summary),
+    detail: detail === summary ? undefined : redactSecrets(detail),
+  }
 }
 
 export function notify(input: NotificationInput): string {

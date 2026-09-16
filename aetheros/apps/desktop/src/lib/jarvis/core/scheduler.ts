@@ -30,7 +30,9 @@ export function schedule(name: string, intervalMs: number, action: string): Sche
     running: false,
     runCount: 0
   }
+
   jobs.set(job.id, job)
+
   return job
 }
 
@@ -39,8 +41,9 @@ export function unschedule(jobId: string): void {
 }
 
 export function onTick(jobId: string, handler: () => void): () => void {
-  if (!listeners.has(jobId)) listeners.set(jobId, new Set())
+  if (!listeners.has(jobId)) {listeners.set(jobId, new Set())}
   listeners.get(jobId)!.add(handler)
+
   return () => listeners.get(jobId)?.delete(handler)
 }
 
@@ -54,23 +57,26 @@ export function getJob(jobId: string): ScheduledJob | undefined {
 
 export function enableJob(jobId: string): void {
   const job = jobs.get(jobId)
+
   if (job) { job.enabled = true; job.nextRun = Date.now() + job.interval }
 }
 
 export function disableJob(jobId: string): void {
   const job = jobs.get(jobId)
-  if (job) job.enabled = false
+
+  if (job) {job.enabled = false}
 }
 
 export function runJobNow(jobId: string): void {
   const job = jobs.get(jobId)
-  if (job) job.nextRun = 0
+
+  if (job) {job.nextRun = 0}
 }
 
 function tick(): void {
   const now = Date.now()
   jobs.forEach(job => {
-    if (!job.enabled || job.running || job.nextRun > now) return
+    if (!job.enabled || job.running || job.nextRun > now) {return}
     job.running = true
     job.lastRun = now
     job.runCount++
@@ -85,7 +91,7 @@ function tick(): void {
 }
 
 export function startScheduler(intervalMs = 1000): void {
-  if (tickerId) return
+  if (tickerId) {return}
   tickerId = setInterval(tick, intervalMs)
 }
 

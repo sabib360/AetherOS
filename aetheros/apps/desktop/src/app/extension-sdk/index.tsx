@@ -1,17 +1,15 @@
 import { useCallback, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
+import { notify } from '@/store/notifications'
 
 import { TemplatePreview } from './template-preview'
 
@@ -165,6 +163,7 @@ const DIFFICULTY_COLORS: Record<string, string> = {
 
 export function ExtensionSdkView() {
   const { t } = useI18n()
+
   const [state, setState] = useState<BuilderState>({
     step: 'template',
     template: null,
@@ -173,6 +172,7 @@ export function ExtensionSdkView() {
     devMode: false,
     hotReload: false
   })
+
   const [manifestJson, setManifestJson] = useState(JSON.stringify(INITIAL_MANIFEST, null, 2))
   const [manifestError, setManifestError] = useState<string | null>(null)
   const [validationResults, setValidationResults] = useState<{ field: string; message: string; severity: 'error' | 'warn' }[]>([])
@@ -189,16 +189,21 @@ export function ExtensionSdkView() {
 
   const handleManifestChange = useCallback((json: string) => {
     setManifestJson(json)
+
     try {
       const parsed = JSON.parse(json) as ExtensionManifest
       setState(s => ({ ...s, manifest: parsed }))
       setManifestError(null)
 
       const results: { field: string; message: string; severity: 'error' | 'warn' }[] = []
-      if (!parsed.name) results.push({ field: 'name', message: 'Extension name is required', severity: 'error' })
-      if (!parsed.description) results.push({ field: 'description', message: 'Description is recommended', severity: 'warn' })
-      if (!parsed.main) results.push({ field: 'main', message: 'Entry point is required', severity: 'error' })
-      if (!/^\d+\.\d+\.\d+$/.test(parsed.version)) results.push({ field: 'version', message: 'Version must follow semver (e.g. 1.0.0)', severity: 'warn' })
+
+      if (!parsed.name) {results.push({ field: 'name', message: 'Extension name is required', severity: 'error' })}
+
+      if (!parsed.description) {results.push({ field: 'description', message: 'Description is recommended', severity: 'warn' })}
+
+      if (!parsed.main) {results.push({ field: 'main', message: 'Entry point is required', severity: 'error' })}
+
+      if (!/^\d+\.\d+\.\d+$/.test(parsed.version)) {results.push({ field: 'version', message: 'Version must follow semver (e.g. 1.0.0)', severity: 'warn' })}
       setValidationResults(results)
     } catch (err) {
       setManifestError(err instanceof Error ? err.message : 'Invalid JSON')

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { Badge } from '@/components/ui/badge'
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { LogView } from '@/components/ui/log-view'
 import { Switch } from '@/components/ui/switch'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
@@ -113,7 +112,8 @@ export function DeveloperToolsView() {
   const [liveReload, setLiveReload] = useState(false)
 
   useEffect(() => {
-    if (!liveReload) return
+    if (!liveReload) {return}
+
     const interval = setInterval(() => {
       setMetrics(current => current.map(m => ({
         ...m,
@@ -130,27 +130,33 @@ export function DeveloperToolsView() {
         message: `Live metric sample at ${new Date().toLocaleTimeString()}`
       }])
     }, 3000)
+
     return () => clearInterval(interval)
   }, [liveReload])
 
   const filteredLogs = useMemo(() => {
     return logs.filter(l => {
-      if (logFilter !== 'all' && l.level !== logFilter) return false
-      if (logSource !== 'all' && l.source !== logSource) return false
+      if (logFilter !== 'all' && l.level !== logFilter) {return false}
+
+      if (logSource !== 'all' && l.source !== logSource) {return false}
+
       return true
     })
   }, [logs, logFilter, logSource])
 
   const logSources = useMemo(() => {
     const sources = new Set(logs.map(l => l.source))
+
     return Array.from(sources).sort()
   }, [logs])
 
   const sourceCounts = useMemo(() => {
     const counts: Record<string, number> = {}
+
     for (const l of logs) {
       counts[l.source] = (counts[l.source] || 0) + 1
     }
+
     return counts
   }, [logs])
 
@@ -162,8 +168,10 @@ export function DeveloperToolsView() {
   const toggleInspector = useCallback((id: string) => {
     setExpandedInspector(prev => {
       const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+
+      if (next.has(id)) {next.delete(id)}
+      else {next.add(id)}
+
       return next
     })
   }, [])

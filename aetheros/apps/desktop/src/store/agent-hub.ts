@@ -266,6 +266,7 @@ function createDefaultAgent(template: AgentTemplate): AgentConfig {
   const t = TEMPLATE_DEFAULTS[template]
   const now = new Date().toISOString()
   const id = `agent-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
   return {
     id,
     name: TEMPLATE_LABELS[template],
@@ -346,22 +347,28 @@ const patch = (update: Partial<AgentHubState>) =>
   $agentHub.set({ ...$agentHub.get(), ...update })
 
 export function setSearchQuery(query: string) { patch({ searchQuery: query }) }
+
 export function setFilterStatus(status: AgentStatus | 'all') { patch({ filterStatus: status }) }
+
 export function setFilterTemplate(tpl: AgentTemplate | 'all') { patch({ filterTemplate: tpl }) }
 
 export function selectAgent(id: string | null) { patch({ selectedAgentId: id }) }
+
 export function selectWorkflow(id: string | null) { patch({ selectedWorkflowId: id }) }
 
 export function createAgent(template: AgentTemplate) {
   const agent = createDefaultAgent(template)
   patch({ agents: [...$agentHub.get().agents, agent], selectedAgentId: agent.id })
+
   return agent
 }
 
 export function duplicateAgent(id: string) {
   const original = $agentHub.get().agents.find(a => a.id === id)
-  if (!original) return null
+
+  if (!original) {return null}
   const now = new Date().toISOString()
+
   const copy: AgentConfig = {
     ...original,
     id: `agent-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -372,7 +379,9 @@ export function duplicateAgent(id: string) {
     lastRunAt: null,
     runCount: 0
   }
+
   patch({ agents: [...$agentHub.get().agents, copy] })
+
   return copy
 }
 
@@ -388,6 +397,7 @@ export function updateAgent(id: string, update: Partial<AgentConfig>) {
   const agents = $agentHub.get().agents.map(a =>
     a.id === id ? { ...a, ...update, updatedAt: new Date().toISOString() } : a
   )
+
   patch({ agents })
 }
 
@@ -403,6 +413,7 @@ export function saveAgentConfig(config: AgentConfig) {
   const agents = $agentHub.get().agents.map(a =>
     a.id === config.id ? { ...config, updatedAt: new Date().toISOString() } : a
   )
+
   patch({ agents, editingAgent: null })
 }
 
@@ -421,6 +432,7 @@ export function getWorkflowAgentRoles() { return WORKFLOW_AGENTS }
 
 export function createWorkflow(name: string, type: WorkflowType) {
   const now = new Date().toISOString()
+
   const workflow: Workflow = {
     id: `workflow-${Date.now()}`,
     name,
@@ -432,7 +444,9 @@ export function createWorkflow(name: string, type: WorkflowType) {
     createdAt: now,
     updatedAt: now
   }
+
   patch({ workflows: [...$agentHub.get().workflows, workflow] })
+
   return workflow
 }
 
@@ -440,6 +454,7 @@ export function updateWorkflow(id: string, update: Partial<Workflow>) {
   const workflows = $agentHub.get().workflows.map(w =>
     w.id === id ? { ...w, ...update, updatedAt: new Date().toISOString() } : w
   )
+
   patch({ workflows })
 }
 
@@ -449,19 +464,22 @@ export function deleteWorkflow(id: string) {
 
 export function addWorkflowAgent(workflowId: string, role: WorkflowAgent['role'], agentId: string) {
   const workflow = $agentHub.get().workflows.find(w => w.id === workflowId)
-  if (!workflow) return
+
+  if (!workflow) {return}
   const entry: WorkflowAgent = { agentId, role, order: workflow.agents.length }
   updateWorkflow(workflowId, { agents: [...workflow.agents, entry] })
 }
 
 export function removeWorkflowAgent(workflowId: string, agentId: string) {
   const workflow = $agentHub.get().workflows.find(w => w.id === workflowId)
-  if (!workflow) return
+
+  if (!workflow) {return}
   updateWorkflow(workflowId, { agents: workflow.agents.filter(a => a.agentId !== agentId) })
 }
 
 export function createAutomation(name: string, trigger: TriggerType) {
   const now = new Date().toISOString()
+
   const rule: AutomationRule = {
     id: `auto-${Date.now()}`,
     name,
@@ -473,7 +491,9 @@ export function createAutomation(name: string, trigger: TriggerType) {
     createdAt: now,
     lastTriggeredAt: null
   }
+
   patch({ automations: [...$agentHub.get().automations, rule] })
+
   return rule
 }
 
@@ -481,6 +501,7 @@ export function updateAutomation(id: string, update: Partial<AutomationRule>) {
   const automations = $agentHub.get().automations.map(a =>
     a.id === id ? { ...a, ...update } : a
   )
+
   patch({ automations })
 }
 
@@ -496,6 +517,7 @@ export function updateTask(id: string, update: Partial<TaskRun>) {
   const tasks = $agentHub.get().tasks.map(t =>
     t.id === id ? { ...t, ...update } : t
   )
+
   patch({ tasks })
 }
 
@@ -503,4 +525,4 @@ export function removeTask(id: string) {
   patch({ tasks: $agentHub.get().tasks.filter(t => t.id !== id) })
 }
 
-export { TEMPLATE_LABELS, TEMPLATE_DEFAULTS }
+export { TEMPLATE_DEFAULTS, TEMPLATE_LABELS }

@@ -64,6 +64,7 @@ const patch = (update: Partial<NotificationsState>) =>
   $commsNotifications.set({ ...$commsNotifications.get(), ...update })
 
 export function setNotificationFilterCategory(cat: NotificationCategory | 'all') { patch({ filterCategory: cat }) }
+
 export function setNotificationFilterRead(filter: 'all' | 'unread' | 'read') { patch({ filterRead: filter }) }
 
 export function addNotification(title: string, body: string, category: NotificationCategory = 'message', priority: NotificationPriority = 'normal', provider = '', conversationId = '', messageId = '') {
@@ -80,8 +81,10 @@ export function addNotification(title: string, body: string, category: Notificat
     actionUrl: '',
     createdAt: new Date().toISOString(),
   }
+
   const state = $commsNotifications.get()
   patch({ items: [notif, ...state.items].slice(0, 500), unreadCount: state.unreadCount + 1 })
+
   return notif
 }
 
@@ -99,14 +102,17 @@ export function markAllNotificationsRead() {
 export function getFilteredNotifications() {
   const state = $commsNotifications.get()
   let result = state.items
+
   if (state.filterCategory !== 'all') {
     result = result.filter(n => n.category === state.filterCategory)
   }
+
   if (state.filterRead === 'unread') {
     result = result.filter(n => !n.read)
   } else if (state.filterRead === 'read') {
     result = result.filter(n => n.read)
   }
+
   return result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 }
 
@@ -114,6 +120,7 @@ export function updateNotificationRule(id: string, updates: Partial<Notification
   const rules = $commsNotifications.get().rules.map(r =>
     r.id === id ? { ...r, ...updates } : r
   )
+
   patch({ rules })
 }
 

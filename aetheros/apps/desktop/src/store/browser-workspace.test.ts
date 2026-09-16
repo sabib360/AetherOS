@@ -1,14 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  $browser, $activeTab, $pinnedTabs, $unpinnedTabs,
-  setBrowserMode, addTab, closeTab, activateTab, duplicateTab,
-  togglePinTab, toggleReaderMode, setPageZoom, togglePrivateMode,
-  navigateBack, navigateForward, refreshPage,
-  updateTabUrl, updateTabTitle, setTabLoading,
-  addHistoryItem, clearHistory, addBookmark, removeBookmark,
-  addDownload, updateDownload, removeDownload, clearCompletedDownloads,
-  type BrowserMode, type BrowserTab,
+  $activeTab, $browser, $pinnedTabs, $unpinnedTabs,
+  activateTab, addBookmark, addDownload, addHistoryItem, addTab, clearCompletedDownloads, clearHistory,
+  closeTab, removeBookmark,
+  removeDownload, setBrowserMode, setPageZoom, setTabLoading,
+  togglePinTab, togglePrivateMode, toggleReaderMode, updateDownload,
+  updateTabTitle, updateTabUrl,
 } from './browser-workspace'
 
 describe('browser-workspace store', () => {

@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
-import { $contacts, getFilteredContacts, addContact, removeContact, selectContact, setContactSearch, setSelectedTag, getAllTags, mergeContacts } from '@/store/communications-contacts'
+
+import { $contacts, addContact, getAllTags, getFilteredContacts, removeContact, selectContact, setContactSearch, setSelectedTag } from '@/store/communications-contacts'
 import type { UnifiedContact } from '@/store/communications-contacts'
 
 const PLATFORM_ICONS: Record<string, string> = {
@@ -23,7 +24,7 @@ export function ContactsView({ onSelectConversation }: ContactsViewProps) {
   const [mergeTarget, setMergeTarget] = useState<string | null>(null)
 
   const handleAdd = () => {
-    if (!newName.trim()) return
+    if (!newName.trim()) {return}
     addContact({
       name: newName.trim(), email: newEmail, phone: newPhone,
       photoUrl: '', organization: '', tags: [], notes: '',
@@ -41,54 +42,54 @@ export function ContactsView({ onSelectConversation }: ContactsViewProps) {
           <div className="relative">
             <span className="codicon codicon-search absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-(--ui-text-tertiary)" />
             <input
-              type="text" placeholder="Search contacts..."
+              className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) pl-7 pr-3 text-xs outline-none focus:border-primary" onChange={e => setContactSearch(e.target.value)}
+              placeholder="Search contacts..."
+              type="text"
               value={contacts.searchQuery}
-              onChange={e => setContactSearch(e.target.value)}
-              className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) pl-7 pr-3 text-xs outline-none focus:border-primary"
             />
           </div>
           <div className="flex flex-wrap gap-1">
             <button
-              onClick={() => setSelectedTag('')}
               className={`rounded-md px-2 py-0.5 text-[10px] ${!contacts.selectedTag ? 'bg-primary text-white' : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)'}`}
+              onClick={() => setSelectedTag('')}
             >
               All
             </button>
             {tags.map(tag => (
               <button
+                className={`rounded-md px-2 py-0.5 text-[10px] ${contacts.selectedTag === tag ? 'bg-primary text-white' : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)'}`}
                 key={tag}
                 onClick={() => setSelectedTag(tag)}
-                className={`rounded-md px-2 py-0.5 text-[10px] ${contacts.selectedTag === tag ? 'bg-primary text-white' : 'bg-(--ui-bg-quaternary) text-(--ui-text-tertiary)'}`}
               >
                 {tag}
               </button>
             ))}
           </div>
           <button
-            onClick={() => setShowAdd(!showAdd)}
             className="flex w-full items-center justify-center gap-1 rounded-md border border-dashed border-(--ui-stroke-tertiary) px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:text-foreground"
+            onClick={() => setShowAdd(!showAdd)}
           >
             <span className="codicon codicon-add" />
             Add Contact
           </button>
           {showAdd && (
             <div className="space-y-1.5 rounded-md border border-(--ui-stroke-tertiary) p-2">
-              <input type="text" placeholder="Name" value={newName} onChange={e => setNewName(e.target.value)} className="h-7 w-full rounded border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
-              <input type="email" placeholder="Email" value={newEmail} onChange={e => setNewEmail(e.target.value)} className="h-7 w-full rounded border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
-              <input type="tel" placeholder="Phone" value={newPhone} onChange={e => setNewPhone(e.target.value)} className="h-7 w-full rounded border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
-              <button onClick={handleAdd} className="h-7 w-full rounded-md bg-primary text-xs text-white">Save</button>
+              <input className="h-7 w-full rounded border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setNewName(e.target.value)} placeholder="Name" type="text" value={newName} />
+              <input className="h-7 w-full rounded border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setNewEmail(e.target.value)} placeholder="Email" type="email" value={newEmail} />
+              <input className="h-7 w-full rounded border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setNewPhone(e.target.value)} placeholder="Phone" type="tel" value={newPhone} />
+              <button className="h-7 w-full rounded-md bg-primary text-xs text-white" onClick={handleAdd}>Save</button>
             </div>
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {filtered.map(c => (
             <div
+              className={`flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-(--ui-row-hover-background) ${contacts.selectedContactId === c.id ? 'bg-(--ui-row-active-background)' : ''}`}
               key={c.id}
               onClick={() => selectContact(c.id)}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors hover:bg-(--ui-row-hover-background) ${contacts.selectedContactId === c.id ? 'bg-(--ui-row-active-background)' : ''}`}
             >
               <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--ui-bg-quaternary) text-xs font-medium">
-                {c.photoUrl ? <img src={c.photoUrl} className="size-8 rounded-full object-cover" /> : c.name[0]?.toUpperCase()}
+                {c.photoUrl ? <img className="size-8 rounded-full object-cover" src={c.photoUrl} /> : c.name[0]?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-medium">{c.name}</div>
@@ -98,7 +99,7 @@ export function ContactsView({ onSelectConversation }: ContactsViewProps) {
                 {c.links.length > 0 && (
                   <div className="mt-0.5 flex gap-1">
                     {c.links.map((l, i) => (
-                      <span key={i} className={`codicon codicon-${PLATFORM_ICONS[l.provider] || 'comment-discussion'} text-[10px] text-(--ui-text-tertiary)`} title={l.provider} />
+                      <span className={`codicon codicon-${PLATFORM_ICONS[l.provider] || 'comment-discussion'} text-[10px] text-(--ui-text-tertiary)`} key={i} title={l.provider} />
                     ))}
                   </div>
                 )}
@@ -106,7 +107,7 @@ export function ContactsView({ onSelectConversation }: ContactsViewProps) {
               {c.tags.length > 0 && (
                 <div className="flex shrink-0 gap-0.5">
                   {c.tags.slice(0, 2).map(t => (
-                    <span key={t} className="rounded bg-(--ui-bg-quaternary) px-1 py-0.5 text-[10px] text-(--ui-text-tertiary)">{t}</span>
+                    <span className="rounded bg-(--ui-bg-quaternary) px-1 py-0.5 text-[10px] text-(--ui-text-tertiary)" key={t}>{t}</span>
                   ))}
                 </div>
               )}
@@ -132,7 +133,7 @@ function ContactDetail({ contact }: { contact: UnifiedContact }) {
     <div className="max-w-lg space-y-4">
       <div className="flex items-center gap-4">
         <div className="flex size-12 items-center justify-center rounded-full bg-(--ui-bg-quaternary) text-lg font-medium">
-          {contact.photoUrl ? <img src={contact.photoUrl} className="size-12 rounded-full object-cover" /> : contact.name[0]?.toUpperCase()}
+          {contact.photoUrl ? <img className="size-12 rounded-full object-cover" src={contact.photoUrl} /> : contact.name[0]?.toUpperCase()}
         </div>
         <div>
           <h2 className="text-sm font-semibold">{contact.name}</h2>
@@ -151,7 +152,7 @@ function ContactDetail({ contact }: { contact: UnifiedContact }) {
         <div className="space-y-2 rounded-lg border border-(--ui-stroke-tertiary) p-3">
           <h3 className="text-xs font-medium">Connected Accounts</h3>
           {contact.links.map((l, i) => (
-            <div key={i} className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-xs" key={i}>
               <span className={`codicon codicon-${PLATFORM_ICONS[l.provider] || 'comment-discussion'} text-(--ui-text-tertiary)`} />
               <span>{l.displayName || l.username}</span>
               <span className="text-(--ui-text-tertiary)">({l.provider})</span>
@@ -163,7 +164,7 @@ function ContactDetail({ contact }: { contact: UnifiedContact }) {
       {contact.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {contact.tags.map(t => (
-            <span key={t} className="rounded-md bg-(--ui-bg-quaternary) px-2 py-0.5 text-[10px]">{t}</span>
+            <span className="rounded-md bg-(--ui-bg-quaternary) px-2 py-0.5 text-[10px]" key={t}>{t}</span>
           ))}
         </div>
       )}
@@ -176,7 +177,7 @@ function ContactDetail({ contact }: { contact: UnifiedContact }) {
       )}
 
       <div className="flex gap-2">
-        <button onClick={() => removeContact(contact.id)} className="flex items-center gap-1 rounded-md px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10">
+        <button className="flex items-center gap-1 rounded-md px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/10" onClick={() => removeContact(contact.id)}>
           <span className="codicon codicon-trash" />
           Remove
         </button>

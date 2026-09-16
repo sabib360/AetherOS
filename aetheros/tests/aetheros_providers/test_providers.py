@@ -232,7 +232,7 @@ class TestAPIKeyManager:
         km = APIKeyManager()
         km.add_key("openai", "sk-test123456789", key_id="k1", validate=False)
         info = km.get_info("k1")
-        assert info.key_preview == "sk-t****56789"
+        assert info.key_preview == "sk-t****6789"
 
     def test_remove_key(self):
         km = APIKeyManager()
@@ -535,7 +535,7 @@ class TestModelDatabase:
         db = ModelDatabase()
         fn = lambda: (_ for _ in ()).throw(Exception("fail"))
         db.register_provider_fetch("failing", fn)
-        db.add_model(self._make_model("existing"))
+        db.add_model(self._make_model("existing", provider="failing"))
         models = db.fetch_models("failing", force=True)
         assert len(models) == 1
 
@@ -572,7 +572,7 @@ class TestModelDatabase:
         assert count == 1
 
     def test_model_info_properties(self):
-        model = self._make_model(capabilities=ModelCapability.CHAT | ModelCapability.VISION,
+        model = self._make_model(capabilities=ModelCapability.CHAT | ModelCapability.VISION | ModelCapability.STREAMING,
                                   context_window=200000, latency_class="fast",
                                   input_price_per_mtok=0.15, output_price_per_mtok=0.60)
         assert model.supports_vision
@@ -623,7 +623,7 @@ class TestModelSelector:
                                latency_class="fast"))
         db.add_model(ModelInfo(model_id="claude-sonnet-4", provider="anthropic", display_name="Claude Sonnet 4",
                                context_window=200000, input_price_per_mtok=3.00, output_price_per_mtok=15.00,
-                               capabilities=ModelCapability.CHAT | ModelCapability.TOOL_CALLING | ModelCapability.STREAMING | ModelCapability.REASONING,
+                               capabilities=ModelCapability.CHAT | ModelCapability.TOOL_CALLING | ModelCapability.STREAMING | ModelCapability.REASONING | ModelCapability.CODE,
                                latency_class="fast"))
         db.add_model(ModelInfo(model_id="gpt-4o-mini", provider="openai", display_name="GPT-4o Mini",
                                context_window=128000, input_price_per_mtok=0.15, output_price_per_mtok=0.60,

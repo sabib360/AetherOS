@@ -2,7 +2,6 @@ import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { $setupWizard, updateExtensions } from '@/store/setup-wizard'
@@ -72,8 +71,10 @@ export function ExtensionsStep() {
   const isSelected = (id: string) => extensions[categoryKey(id)]
 
   const filteredExtensions = RECOMMENDED_EXTENSIONS.filter(ext => {
-    if (filter && ext.category !== filter) return false
-    if (search && !ext.name.toLowerCase().includes(search.toLowerCase())) return false
+    if (filter && ext.category !== filter) {return false}
+
+    if (search && !ext.name.toLowerCase().includes(search.toLowerCase())) {return false}
+
     return true
   })
 
@@ -89,15 +90,15 @@ export function ExtensionsStep() {
       <div className="grid grid-cols-2 gap-3">
         {EXTENSION_CATEGORIES.map(cat => (
           <button
-            key={cat.id}
-            type="button"
-            onClick={() => updateExtensions({ [categoryKey(cat.id)]: !isSelected(cat.id) })}
             className={cn(
               'rounded-xl border p-4 text-left transition-all',
               isSelected(cat.id)
                 ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20'
                 : 'border-border hover:border-muted-foreground/30 hover:bg-accent/50'
             )}
+            key={cat.id}
+            onClick={() => updateExtensions({ [categoryKey(cat.id)]: !isSelected(cat.id) })}
+            type="button"
           >
             <div className="mb-2 text-lg">{cat.icon}</div>
             <div className="text-sm font-medium">{cat.name}</div>
@@ -109,14 +110,14 @@ export function ExtensionsStep() {
       <div>
         <h3 className="mb-3 text-sm font-medium text-muted-foreground">Popular Extensions</h3>
         <Input
+          className="mb-3 font-mono text-sm"
+          onChange={e => setSearch(e.target.value)}
           placeholder="Search extensions..."
           value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="mb-3 font-mono text-sm"
         />
         <div className="space-y-2">
           {filteredExtensions.map(ext => (
-            <div key={ext.name} className="flex items-center justify-between rounded-lg border px-4 py-3">
+            <div className="flex items-center justify-between rounded-lg border px-4 py-3" key={ext.name}>
               <div>
                 <div className="text-sm font-medium">{ext.name}</div>
                 <div className="text-xs text-muted-foreground capitalize">{ext.category} · {ext.downloads} downloads</div>

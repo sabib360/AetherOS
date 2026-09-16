@@ -804,7 +804,7 @@ def show_software_detection(config: dict) -> None:
             Group(table, Text("")),
             border_style=C_SUCCESS,
             padding=(1, 2),
-            box=box.ROUNDED,
+            box=rich_box.ROUNDED,
         )
     )
     console.print()

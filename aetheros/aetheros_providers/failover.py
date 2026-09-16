@@ -18,6 +18,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from aetheros_providers.multi_provider import MultiProviderOrchestrator
+
 logger = logging.getLogger("aetheros_providers.failover")
 
 
@@ -104,7 +106,7 @@ class FailoverManager:
         config = self.get_config(provider)
         fallback_models = config.fallback_models[:]
         fallback_providers = config.fallback_providers[:]
-        result = FailoverResult(provider=provider, model=model)
+        result = FailoverResult(success=False, provider=provider, model=model)
 
         if self._is_circuit_open(provider):
             result.success = False
@@ -220,7 +222,6 @@ class FailoverManager:
         return delay + jitter
 
     def _make_fallback_call(self, provider: str, model: str, params: Dict[str, Any]) -> Any:
-        from aetheros_providers.multi_provider import MultiProviderOrchestrator
         orch = MultiProviderOrchestrator()
         return orch.call_provider(provider, model, params)
 

@@ -29,18 +29,18 @@ iex (irm https://aetheros.aetheros.com/install.ps1)
 
 If you want to install & run Aetheros Desktop after a command-line only install, simply run
 ```bash
-hermes desktop
+aetheros desktop
 ```
 
 ### What the Installer Does
 
-The installer handles everything automatically — all dependencies (Python, Node.js, ripgrep, ffmpeg), the repo clone, virtual environment, global `hermes` command setup, and LLM provider configuration. By the end, you're ready to chat.
+The installer handles everything automatically — all dependencies (Python, Node.js, ripgrep, ffmpeg), the repo clone, virtual environment, global `aetheros` command setup, and LLM provider configuration. By the end, you're ready to chat.
 
 #### Install Layout
 
 Where the installer puts things depends on whether you're installing as a normal user or as root:
 
-| Installer | Code lives at | `hermes` binary | Data directory |
+| Installer | Code lives at | `aetheros` binary | Data directory |
 |---|---|---|---|
 | pip install | Python site-packages | `~/.local/bin/aetheros` (console_scripts) | `~/.aetheros/` |
 | Per-user (git installer) | `~/.aetheros/aetheros/` | `~/.local/bin/aetheros` (symlink) | `~/.aetheros/` |
@@ -54,27 +54,27 @@ Reload your shell and start chatting:
 
 ```bash
 source ~/.bashrc   # or: source ~/.zshrc
-hermes             # Start chatting!
+aetheros             # Start chatting!
 ```
 
 To reconfigure individual settings later, use the dedicated commands:
 
 ```bash
-hermes model          # Choose your LLM provider and model
-hermes tools          # Configure which tools are enabled
-hermes gateway setup  # Set up messaging platforms
-hermes config set     # Set individual config values
-hermes setup          # Or run the full setup wizard to configure everything at once
+aetheros model          # Choose your LLM provider and model
+aetheros tools          # Configure which tools are enabled
+aetheros gateway setup  # Set up messaging platforms
+aetheros config set     # Set individual config values
+aetheros setup          # Or run the full setup wizard to configure everything at once
 ```
 
-:::tip Fastest path: Nous Portal
+:::tip Fastest path: AetherOS
 One subscription covers 300+ models plus the [Tool Gateway](/user-guide/features/tool-gateway) (web search, image generation, TTS, cloud browser). Skip the per-tool key juggling:
 
 ```bash
-hermes setup --portal
+aetheros setup --portal
 ```
 
-That logs you in, sets Nous as your provider, and turns on the Tool Gateway in one command.
+That logs you in, sets AetherOS as your provider, and turns on the Tool Gateway in one command.
 :::
 
 ---
@@ -107,7 +107,7 @@ If you want to clone the repo and install from source — for contributing, runn
 
 ## Non-Sudo / System Service User Installs
 
-Running Aetheros as a dedicated unprivileged user (e.g. a `hermes` systemd service account, or any user without `sudo` access) is supported. The only thing on the install path that genuinely needs root is Playwright's `--with-deps` step, which `apt`-installs shared libraries (`libnss3`, `libxkbcommon`, etc.) used by Chromium. The installer detects whether sudo is available and gracefully degrades when it isn't — it will install the Chromium binary into the service user's own Playwright cache and print the exact command an administrator needs to run separately.
+Running Aetheros as a dedicated unprivileged user (e.g. a `aetheros` systemd service account, or any user without `sudo` access) is supported. The only thing on the install path that genuinely needs root is Playwright's `--with-deps` step, which `apt`-installs shared libraries (`libnss3`, `libxkbcommon`, etc.) used by Chromium. The installer detects whether sudo is available and gracefully degrades when it isn't — it will install the Chromium binary into the service user's own Playwright cache and print the exact command an administrator needs to run separately.
 
 **Recommended split (Debian/Ubuntu):**
 
@@ -127,7 +127,7 @@ Running Aetheros as a dedicated unprivileged user (e.g. a `hermes` systemd servi
    curl -fsSL https://aetheros.aetheros.com/install.sh | bash -s -- --skip-browser
    ```
 
-3. **Make `hermes` available to the service user's shells.** The installer writes the launcher to `~/.local/bin/aetheros`. System service accounts often have a minimal PATH that doesn't include `~/.local/bin`. Either add it to the user's environment, or symlink the launcher into a system location:
+3. **Make `aetheros` available to the service user's shells.** The installer writes the launcher to `~/.local/bin/aetheros`. System service accounts often have a minimal PATH that doesn't include `~/.local/bin`. Either add it to the user's environment, or symlink the launcher into a system location:
    ```bash
    # Option A — add to the service user's profile
    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
@@ -136,7 +136,7 @@ Running Aetheros as a dedicated unprivileged user (e.g. a `hermes` systemd servi
    sudo ln -s /home/aetheros/.aetheros/aetheros/venv/bin/aetheros /usr/local/bin/aetheros
    ```
 
-4. **Verify:** `hermes doctor` should now run cleanly. If you get `ModuleNotFoundError: No module named 'dotenv'`, you're invoking the repo source `hermes` file (`~/.aetheros/aetheros/aetheros`) with system Python instead of the venv launcher (`~/.aetheros/aetheros/venv/bin/aetheros`) — fix step 3.
+4. **Verify:** `aetheros doctor` should now run cleanly. If you get `ModuleNotFoundError: No module named 'dotenv'`, you're invoking the repo source `aetheros` file (`~/.aetheros/aetheros/aetheros`) with system Python instead of the venv launcher (`~/.aetheros/aetheros/venv/bin/aetheros`) — fix step 3.
 
 The same pattern works on Arch (the installer uses pacman with the same sudo-detection logic), Fedora/RHEL, and openSUSE — those distros don't support `--with-deps` at all, so an administrator always installs the system libraries separately. The relevant `dnf`/`zypper` commands are printed by the installer.
 
@@ -147,11 +147,11 @@ The same pattern works on Arch (the installer uses pacman with the same sudo-det
 | Problem | Solution |
 |---------|----------|
 | `hermes: command not found` | Reload your shell (`source ~/.bashrc`) or check PATH |
-| `API key not set` | Run `hermes model` to configure your provider, or `hermes config set OPENROUTER_API_KEY your_key` |
-| Missing config after update | Run `hermes config check` then `hermes config migrate` |
+| `API key not set` | Run `aetheros model` to configure your provider, or `aetheros config set OPENROUTER_API_KEY your_key` |
+| Missing config after update | Run `aetheros config check` then `aetheros config migrate` |
 
-For more diagnostics, run `hermes doctor` — it will tell you exactly what's missing and how to fix it.
+For more diagnostics, run `aetheros doctor` — it will tell you exactly what's missing and how to fix it.
 
 ## Install method auto-detection
 
-Aetheros auto-detects whether it was installed via `pip`, the git installer, Homebrew, or NixOS, and `hermes update` prints the matching update command for that path. There's no env var to set — the detection is based on the install layout (Python site-packages, `~/.aetheros/aetheros/`, Homebrew prefix, or Nix store path). `hermes doctor` also surfaces the detected method under its environment summary.
+Aetheros auto-detects whether it was installed via `pip`, the git installer, Homebrew, or NixOS, and `aetheros update` prints the matching update command for that path. There's no env var to set — the detection is based on the install layout (Python site-packages, `~/.aetheros/aetheros/`, Homebrew prefix, or Nix store path). `aetheros doctor` also surfaces the detected method under its environment summary.

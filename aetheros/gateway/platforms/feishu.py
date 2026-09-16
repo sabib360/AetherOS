@@ -4949,9 +4949,9 @@ def _begin_registration(domain: str = "feishu") -> dict:
         raise RuntimeError("Feishu / Lark registration did not return a device_code")
     qr_url = res.get("verification_uri_complete", "")
     if "?" in qr_url:
-        qr_url += "&from=hermes&tp=hermes"
+        qr_url += "&from=aetheros&tp=aetheros"
     else:
-        qr_url += "?from=hermes&tp=hermes"
+        qr_url += "?from=aetheros&tp=aetheros"
     return {
         "device_code": device_code,
         "qr_url": qr_url,

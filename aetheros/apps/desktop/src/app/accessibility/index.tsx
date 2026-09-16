@@ -6,8 +6,8 @@ import {
   $accessibility,
   setAnnouncementVolume,
   setBounceKeys,
-  setCaptionStyle,
   setCaptionsEnabled,
+  setCaptionStyle,
   setContrastMode,
   setCustomFontSize,
   setFocusIndicatorEnabled,
@@ -104,7 +104,7 @@ export function AccessibilitySettings() {
               <div className="text-sm font-medium">Contrast Mode</div>
               <div className="text-xs text-(--ui-text-tertiary)">Select contrast preset</div>
             </div>
-            <Select value={state.contrastMode} onValueChange={v => setContrastMode(v as typeof state.contrastMode)}>
+            <Select onValueChange={v => setContrastMode(v as typeof state.contrastMode)} value={state.contrastMode}>
               <SelectTrigger className="w-36">
                 <SelectValue />
               </SelectTrigger>
@@ -123,7 +123,7 @@ export function AccessibilitySettings() {
             <div className="text-sm font-medium">Font Size</div>
             <div className="text-xs text-(--ui-text-tertiary)">Adjust text size</div>
           </div>
-          <Select value={state.fontSize} onValueChange={v => setFontSize(v as typeof state.fontSize)}>
+          <Select onValueChange={v => setFontSize(v as typeof state.fontSize)} value={state.fontSize}>
             <SelectTrigger className="w-28">
               <SelectValue />
             </SelectTrigger>
@@ -195,7 +195,7 @@ export function AccessibilitySettings() {
               <div className="text-sm font-medium">Caption Style</div>
               <div className="text-xs text-(--ui-text-tertiary)">Choose caption appearance</div>
             </div>
-            <Select value={state.captionStyle} onValueChange={v => setCaptionStyle(v as typeof state.captionStyle)}>
+            <Select onValueChange={v => setCaptionStyle(v as typeof state.captionStyle)} value={state.captionStyle}>
               <SelectTrigger className="w-36">
                 <SelectValue />
               </SelectTrigger>
@@ -301,8 +301,8 @@ export function AccessibilitySettings() {
             <div className="text-xs text-(--ui-text-tertiary)">Audio feedback when typing</div>
           </div>
           <Select
-            value={state.typingFeedback}
             onValueChange={v => $accessibility.set({ ...$accessibility.get(), typingFeedback: v as 'off' | 'sound' | 'voice' })}
+            value={state.typingFeedback}
           >
             <SelectTrigger className="w-28">
               <SelectValue />

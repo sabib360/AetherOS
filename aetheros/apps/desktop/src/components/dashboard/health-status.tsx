@@ -30,7 +30,7 @@ export function HealthStatus() {
         <CardContent>
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" key={i} />
             ))}
           </div>
         </CardContent>
@@ -64,8 +64,8 @@ export function HealthStatus() {
         <div className="space-y-1">
           {checks.map(check => (
             <div
-              key={check.id}
               className="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-(--ui-control-hover-background)"
+              key={check.id}
             >
               <span className={STATUS_ICONS[check.status] || 'codicon-circle text-(--ui-text-tertiary)'} />
               <div className="min-w-0 flex-1">
@@ -90,8 +90,12 @@ export function HealthStatus() {
 
 function formatRelativeTime(ts: number): string {
   const diff = Date.now() - ts
-  if (diff < 60000) return 'just now'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+
+  if (diff < 60000) {return 'just now'}
+
+  if (diff < 3600000) {return `${Math.floor(diff / 60000)}m ago`}
+
+  if (diff < 86400000) {return `${Math.floor(diff / 3600000)}h ago`}
+
   return `${Math.floor(diff / 86400000)}d ago`
 }

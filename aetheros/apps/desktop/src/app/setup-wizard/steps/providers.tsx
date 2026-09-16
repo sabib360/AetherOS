@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@nanostores/react'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { getGlobalModelOptions } from '@/aetheros'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Loader } from '@/components/ui/loader'
-import { getGlobalModelOptions } from '@/aetheros'
 import { cn } from '@/lib/utils'
 import { $setupWizard, addProvider, removeProvider } from '@/store/setup-wizard'
 import type { WizardProvider } from '@/store/setup-wizard'
@@ -53,7 +52,8 @@ export function ProvidersStep() {
   })
 
   const providers = useMemo(() => {
-    if (!modelOptions?.providers) return []
+    if (!modelOptions?.providers) {return []}
+
     return modelOptions.providers.map(p => ({
       slug: p.provider ?? '',
       name: p.name,
@@ -105,17 +105,18 @@ export function ProvidersStep() {
         {providers.map(provider => {
           const selected = selectedSlugs.has(provider.slug)
           const gradient = PROVIDER_GRADIENTS[provider.slug] || 'from-gray-500/20 to-gray-500/5'
+
           return (
             <button
-              key={provider.slug}
-              type="button"
-              onClick={() => toggleProvider(provider)}
               className={cn(
                 'group relative flex items-center gap-3 rounded-xl border p-4 text-left transition-all',
                 selected
                   ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20'
                   : 'border-border hover:border-muted-foreground/30 hover:bg-accent/50'
               )}
+              key={provider.slug}
+              onClick={() => toggleProvider(provider)}
+              type="button"
             >
               <Checkbox checked={selected} className="shrink-0" />
               <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ring-1 ring-white/10', gradient)}>
@@ -136,10 +137,10 @@ export function ProvidersStep() {
           <div className="grid grid-cols-2 gap-3">
             {customProviders.map(provider => (
               <button
-                key={provider.slug}
-                type="button"
-                onClick={() => removeProvider(provider.slug)}
                 className="group relative flex items-center gap-3 rounded-xl border border-border p-4 text-left transition-all hover:border-destructive/50 hover:bg-destructive/5"
+                key={provider.slug}
+                onClick={() => removeProvider(provider.slug)}
+                type="button"
               >
                 <Checkbox checked={true} className="shrink-0" />
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-gray-500/20 to-gray-500/5 ring-1 ring-white/10">

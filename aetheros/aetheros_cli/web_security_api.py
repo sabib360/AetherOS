@@ -31,7 +31,8 @@ Endpoints:
 from __future__ import annotations
 
 import logging
-import time
+import os
+import tempfile
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -207,7 +208,11 @@ def register_routes(app) -> None:
     @app.get("/api/security/audit/export")
     async def audit_export():
         audit = _get_audit()
-        export_path = f"/tmp/aetheros_audit_{int(time.time())}.json"
+        # mkstemp: platform-correct temp path (no hardcoded /tmp, which breaks
+        # on Windows) and 0600 permissions so the exported audit never sits
+        # world-readable on disk.
+        fd, export_path = tempfile.mkstemp(prefix="aetheros_audit_", suffix=".json")
+        os.close(fd)
         ok = audit.export(export_path)
         return {"url": export_path, "ok": ok}
 

@@ -1,21 +1,22 @@
 import { useStore } from '@nanostores/react'
 import { useMemo, useState } from 'react'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
-  $orchestrator, $currentPlan, $currentExecutionState,
-  $runningAgentActivities, $pendingApprovals,
-  createPlan, setCurrentPlan, removePlan, updateExecutionState,
+  $currentExecutionState, $currentPlan, $orchestrator,
+  $pendingApprovals, $runningAgentActivities,
+  createPlan, removePlan, setCurrentPlan,
 } from '@/store/task-orchestrator'
-import { ExecutionGraphView } from './execution-graph'
+
 import { AgentActivityFeed } from './agent-activity'
-import { PlanView } from './plan-view'
-import { CheckpointView } from './checkpoint-view'
 import { ApprovalPanel } from './approval-panel'
+import { CheckpointView } from './checkpoint-view'
+import { ExecutionGraphView } from './execution-graph'
+import { PlanView } from './plan-view'
 
 type TabId = 'overview' | 'plan' | 'graph' | 'activity' | 'checkpoints' | 'approvals'
 
@@ -40,10 +41,13 @@ export function TaskOrchestrator() {
 
   const stats = useMemo(() => {
     const all = state.plans
+
     const active = all.filter(p => {
       const es = state.executionStates[p.id]
+
       return es && !es.cancelled && es.completedTasks.length > 0
     })
+
     return {
       total: all.length,
       active: active.length,
@@ -70,8 +74,8 @@ export function TaskOrchestrator() {
           <p className="text-xs text-muted-foreground">Autonomous agent orchestration and task management</p>
         </div>
         <div className="flex items-center gap-2">
-          {state.offlineMode && <Badge variant="outline" className="text-yellow-600 border-yellow-300">Offline</Badge>}
-          <Button size="sm" onClick={() => setShowNewPlan(true)}>New Plan</Button>
+          {state.offlineMode && <Badge className="text-yellow-600 border-yellow-300" variant="outline">Offline</Badge>}
+          <Button onClick={() => setShowNewPlan(true)} size="sm">New Plan</Button>
         </div>
       </div>
 
@@ -80,14 +84,14 @@ export function TaskOrchestrator() {
           <div className="mx-auto max-w-lg space-y-3">
             <Label>Describe your objective</Label>
             <Input
-              value={newGoal}
               onChange={e => setNewGoal(e.target.value)}
-              placeholder="e.g., Research AI providers, compare pricing, create a report, and save it as PDF"
               onKeyDown={e => e.key === 'Enter' && handleCreatePlan()}
+              placeholder="e.g., Research AI providers, compare pricing, create a report, and save it as PDF"
+              value={newGoal}
             />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShowNewPlan(false)}>Cancel</Button>
-              <Button size="sm" onClick={handleCreatePlan}>Create & Analyze</Button>
+              <Button onClick={() => setShowNewPlan(false)} size="sm" variant="outline">Cancel</Button>
+              <Button onClick={handleCreatePlan} size="sm">Create & Analyze</Button>
             </div>
           </div>
         </div>
@@ -95,23 +99,24 @@ export function TaskOrchestrator() {
 
       <div className="grid grid-cols-4 gap-3 border-b px-6 py-3">
         <StatCard label="Total Plans" value={stats.total} />
-        <StatCard label="Active Agents" value={stats.running} color="text-blue-600" />
-        <StatCard label="Pending Approvals" value={stats.pendingApprovals} color="text-yellow-600" />
-        <StatCard label="Est. Total Cost" value={`$${stats.totalCost.toFixed(2)}`} color="text-green-600" />
+        <StatCard color="text-blue-600" label="Active Agents" value={stats.running} />
+        <StatCard color="text-yellow-600" label="Pending Approvals" value={stats.pendingApprovals} />
+        <StatCard color="text-green-600" label="Est. Total Cost" value={`$${stats.totalCost.toFixed(2)}`} />
       </div>
 
       <div className="flex gap-1 border-b px-6">
         {TABS.map(tab => {
           const badge = tab.badge?.(state)
+
           return (
             <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
               className={cn(
                 'relative px-4 py-2 text-sm font-medium transition-colors',
                 activeTab === tab.id ? 'text-foreground border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'
               )}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              type="button"
             >
               {tab.label}
               {badge !== undefined && badge > 0 && (
@@ -125,24 +130,24 @@ export function TaskOrchestrator() {
       <div className="flex-1 overflow-y-auto p-6">
         {activeTab === 'overview' && (
           <OverviewView
-            plans={state.plans}
-            executionStates={state.executionStates}
             activities={state.agentActivities}
             currentPlanId={state.currentPlanId}
-            onSelectPlan={id => { setCurrentPlan(id); setActiveTab('plan') }}
+            executionStates={state.executionStates}
             onRemovePlan={removePlan}
+            onSelectPlan={id => { setCurrentPlan(id); setActiveTab('plan') }}
+            plans={state.plans}
           />
         )}
         {activeTab === 'plan' && (
           <PlanView
-            plan={currentPlan}
             executionState={executionState}
+            plan={currentPlan}
           />
         )}
         {activeTab === 'graph' && (
           <ExecutionGraphView
-            plan={currentPlan}
             executionState={executionState}
+            plan={currentPlan}
           />
         )}
         {activeTab === 'activity' && (
@@ -158,11 +163,11 @@ export function TaskOrchestrator() {
         )}
         {activeTab === 'approvals' && (
           <ApprovalPanel
-            requests={state.approvalRequests}
             onRespond={(id, resp) => {
               const { respondApproval } = require('@/store/task-orchestrator')
               respondApproval(id, resp)
             }}
+            requests={state.approvalRequests}
           />
         )}
       </div>
@@ -203,9 +208,10 @@ function OverviewView({
               const es = executionStates[plan.id]
               const isActive = plan.id === currentPlanId
               const status = es?.cancelled ? 'cancelled' : es?.completedTasks.length === plan.subtasks.length ? 'completed' : es ? 'running' : 'pending'
+
               return (
-                <div key={plan.id} className={cn('flex items-center justify-between rounded-lg border p-3 transition-colors', isActive && 'border-primary/50 bg-primary/5')}>
-                  <button type="button" onClick={() => onSelectPlan(plan.id)} className="flex-1 text-left">
+                <div className={cn('flex items-center justify-between rounded-lg border p-3 transition-colors', isActive && 'border-primary/50 bg-primary/5')} key={plan.id}>
+                  <button className="flex-1 text-left" onClick={() => onSelectPlan(plan.id)} type="button">
                     <div className="flex items-center gap-2">
                       <StatusDot status={status} />
                       <span className="font-medium text-sm truncate">{plan.goal.slice(0, 80)}</span>
@@ -215,7 +221,7 @@ function OverviewView({
                       {plan.subtasks.length} tasks · {plan.estimatedTime}s est. · ${plan.estimatedCost.toFixed(2)}
                     </div>
                   </button>
-                  <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onRemovePlan(plan.id)}>
+                  <Button className="text-destructive" onClick={() => onRemovePlan(plan.id)} size="sm" variant="ghost">
                     Remove
                   </Button>
                 </div>
@@ -230,7 +236,7 @@ function OverviewView({
           <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wider">Recent Activity</h3>
           <div className="space-y-1">
             {recentActivities.slice(0, 10).map(a => (
-              <div key={a.agentId + a.startedAt} className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-2 text-sm" key={a.agentId + a.startedAt}>
                 <ActivityStatusDot status={a.status} />
                 <span className="font-medium">{a.name}</span>
                 <span className="text-muted-foreground">{a.message || a.status}</span>
@@ -249,6 +255,7 @@ function StatusDot({ status }: { status: string }) {
     pending: 'bg-gray-400', running: 'bg-blue-500 animate-pulse', completed: 'bg-green-500',
     failed: 'bg-red-500', cancelled: 'bg-gray-400', paused: 'bg-yellow-500'
   }
+
   return <span className={cn('h-2 w-2 shrink-0 rounded-full', colors[status] ?? 'bg-gray-400')} />
 }
 
@@ -258,6 +265,7 @@ function ActivityStatusDot({ status }: { status: string }) {
     tool_called: 'bg-orange-500', waiting: 'bg-yellow-500', completed: 'bg-green-500',
     failed: 'bg-red-500', retrying: 'bg-orange-500 animate-pulse'
   }
+
   return <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', colors[status] ?? 'bg-gray-400')} />
 }
 
@@ -268,5 +276,6 @@ function RiskBadge({ level }: { level: string }) {
     high: 'bg-orange-500/10 text-orange-600 border-orange-500/30',
     critical: 'bg-red-500/10 text-red-600 border-red-500/30'
   }
-  return <Badge variant="outline" className={cn('text-[10px] h-5 px-1.5', colors[level] ?? '')}>{level}</Badge>
+
+  return <Badge className={cn('text-[10px] h-5 px-1.5', colors[level] ?? '')} variant="outline">{level}</Badge>
 }

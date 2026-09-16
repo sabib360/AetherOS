@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { saveAgentConfig, type AgentConfig, type AgentTemplate, TEMPLATE_LABELS } from '@/store/agent-hub'
+import { type AgentConfig, type AgentTemplate, saveAgentConfig, TEMPLATE_LABELS } from '@/store/agent-hub'
 
 interface AgentConfigPanelProps {
   agent: AgentConfig
@@ -62,8 +62,8 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <header className="flex shrink-0 items-center gap-3 border-b px-6 py-3">
-        <button type="button" onClick={onBack} className="text-muted-foreground hover:text-foreground">
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+        <button className="text-muted-foreground hover:text-foreground" onClick={onBack} type="button">
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
         </button>
@@ -71,18 +71,18 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
           <h2 className="font-semibold">{config.name}</h2>
           <p className="text-xs text-muted-foreground">{TEMPLATE_LABELS[config.template]} · {config.status}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={onBack}>Cancel</Button>
-        <Button size="sm" onClick={() => { saveAgentConfig(config); onBack() }}>Save</Button>
+        <Button onClick={onBack} size="sm" variant="outline">Cancel</Button>
+        <Button onClick={() => { saveAgentConfig(config); onBack() }} size="sm">Save</Button>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
         <nav className="w-44 shrink-0 space-y-1 border-r p-3">
           {sections.map(s => (
             <button
-              key={s.id}
-              type="button"
-              onClick={() => setActiveSection(s.id)}
               className={cn('w-full rounded-lg px-3 py-2 text-left text-sm transition-colors', activeSection === s.id ? 'bg-accent font-medium' : 'text-muted-foreground hover:bg-accent/50')}
+              key={s.id}
+              onClick={() => setActiveSection(s.id)}
+              type="button"
             >
               {s.label}
             </button>
@@ -96,15 +96,15 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                 <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">General</h3>
                 <div className="space-y-2">
                   <Label>Name</Label>
-                  <Input value={config.name} onChange={e => update({ name: e.target.value })} />
+                  <Input onChange={e => update({ name: e.target.value })} value={config.name} />
                 </div>
                 <div className="space-y-2">
                   <Label>Description</Label>
-                  <Input value={config.description} onChange={e => update({ description: e.target.value })} />
+                  <Input onChange={e => update({ description: e.target.value })} value={config.description} />
                 </div>
                 <div className="space-y-2">
                   <Label>Type</Label>
-                  <Select value={config.template} onValueChange={v => update({ template: v as AgentTemplate })}>
+                  <Select onValueChange={v => update({ template: v as AgentTemplate })} value={config.template}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {Object.entries(TEMPLATE_LABELS).map(([key, label]) => (
@@ -123,10 +123,10 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                   <Label>System Prompt</Label>
                   <p className="text-xs text-muted-foreground">Defines the agent's behavior, personality, and constraints</p>
                   <Textarea
-                    value={config.systemPrompt}
+                    className="font-mono text-sm resize-none"
                     onChange={e => update({ systemPrompt: e.target.value })}
                     rows={12}
-                    className="font-mono text-sm resize-none"
+                    value={config.systemPrompt}
                   />
                 </div>
               </div>
@@ -138,7 +138,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Provider</Label>
-                    <Select value={config.model.provider} onValueChange={v => update({ model: { ...config.model, provider: v, model: '' } })}>
+                    <Select onValueChange={v => update({ model: { ...config.model, provider: v, model: '' } })} value={config.model.provider}>
                       <SelectTrigger><SelectValue placeholder="Select provider" /></SelectTrigger>
                       <SelectContent>
                         {MODEL_PROVIDERS.map(p => <SelectItem key={p.slug} value={p.slug}>{p.name}</SelectItem>)}
@@ -147,7 +147,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                   </div>
                   <div className="space-y-2">
                     <Label>Model</Label>
-                    <Select value={config.model.model} onValueChange={v => update({ model: { ...config.model, model: v } })}>
+                    <Select onValueChange={v => update({ model: { ...config.model, model: v } })} value={config.model.model}>
                       <SelectTrigger><SelectValue placeholder={config.model.provider ? 'Select model' : 'Select provider first'} /></SelectTrigger>
                       <SelectContent>
                         {providerModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
@@ -156,7 +156,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                   </div>
                   <div className="space-y-2">
                     <Label>Fallback Model</Label>
-                    <Select value={config.model.fallbackModel ?? ''} onValueChange={v => update({ model: { ...config.model, fallbackModel: v || null } })}>
+                    <Select onValueChange={v => update({ model: { ...config.model, fallbackModel: v || null } })} value={config.model.fallbackModel ?? ''}>
                       <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
                       <SelectContent>
                         {providerModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
@@ -165,7 +165,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                   </div>
                   <div className="space-y-2">
                     <Label>Reasoning Level</Label>
-                    <Select value={config.model.reasoningLevel} onValueChange={v => update({ model: { ...config.model, reasoningLevel: v as AgentConfig['model']['reasoningLevel'] } })}>
+                    <Select onValueChange={v => update({ model: { ...config.model, reasoningLevel: v as AgentConfig['model']['reasoningLevel'] } })} value={config.model.reasoningLevel}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="off">Off</SelectItem>
@@ -177,11 +177,11 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                   </div>
                   <div className="space-y-2">
                     <Label>Temperature</Label>
-                    <Input type="number" min={0} max={2} step={0.1} value={config.model.temperature} onChange={e => update({ model: { ...config.model, temperature: parseFloat(e.target.value) || 0.7 } })} className="font-mono" />
+                    <Input className="font-mono" max={2} min={0} onChange={e => update({ model: { ...config.model, temperature: parseFloat(e.target.value) || 0.7 } })} step={0.1} type="number" value={config.model.temperature} />
                   </div>
                   <div className="space-y-2">
                     <Label>Max Tokens</Label>
-                    <Input type="number" min={256} max={128000} step={256} value={config.model.maxTokens} onChange={e => update({ model: { ...config.model, maxTokens: parseInt(e.target.value) || 4096 } })} className="font-mono" />
+                    <Input className="font-mono" max={128000} min={256} onChange={e => update({ model: { ...config.model, maxTokens: parseInt(e.target.value) || 4096 } })} step={256} type="number" value={config.model.maxTokens} />
                   </div>
                 </div>
               </div>
@@ -198,7 +198,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                     ['conversationHistory', 'Conversation History', 'Store and reference past conversations'],
                     ['projectMemory', 'Project Memory', 'Maintain project-specific context']
                   ] as const).map(([key, label, desc]) => (
-                    <div key={key} className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex items-center justify-between rounded-lg border p-4" key={key}>
                       <div><Label className="text-base">{label}</Label><p className="text-sm text-muted-foreground">{desc}</p></div>
                       <Switch checked={config.memory[key]} onCheckedChange={v => update({ memory: { ...config.memory, [key]: v } })} />
                     </div>
@@ -222,7 +222,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                     ['mcpTools', 'MCP Tools'],
                     ['plugins', 'Plugins']
                   ] as const).map(([key, label]) => (
-                    <div key={key} className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between rounded-lg border p-3" key={key}>
                       <Label className="text-sm">{label}</Label>
                       <Switch checked={config.tools[key]} onCheckedChange={v => update({ tools: { ...config.tools, [key]: v } })} />
                     </div>
@@ -248,14 +248,14 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                     ['pluginAccess', 'Plugin Access', 'Allow loading and using plugins'],
                     ['sandbox', 'Sandbox', 'Run in isolated sandbox environment']
                   ] as const).map(([key, label, desc]) => (
-                    <div key={key} className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex items-center justify-between rounded-lg border p-4" key={key}>
                       <div><Label className="text-base">{label}</Label><p className="text-sm text-muted-foreground">{desc}</p></div>
                       <Switch checked={config.permissions[key]} onCheckedChange={v => update({ permissions: { ...config.permissions, [key]: v } })} />
                     </div>
                   ))}
                   <div className="space-y-2 pt-2">
                     <Label>Execution Limit (calls per run)</Label>
-                    <Input type="number" min={1} max={1000} value={config.permissions.executionLimit} onChange={e => update({ permissions: { ...config.permissions, executionLimit: parseInt(e.target.value) || 100 } })} className="font-mono max-w-[200px]" />
+                    <Input className="font-mono max-w-[200px]" max={1000} min={1} onChange={e => update({ permissions: { ...config.permissions, executionLimit: parseInt(e.target.value) || 100 } })} type="number" value={config.permissions.executionLimit} />
                   </div>
                 </div>
               </div>
@@ -266,7 +266,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                 <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Workspace</h3>
                 <div className="space-y-2">
                   <Label>Workspace Path</Label>
-                  <Input value={config.workspace.path} onChange={e => update({ workspace: { ...config.workspace, path: e.target.value } })} placeholder="~/aetheros/agents/my-agent" className="font-mono text-sm" />
+                  <Input className="font-mono text-sm" onChange={e => update({ workspace: { ...config.workspace, path: e.target.value } })} placeholder="~/aetheros/agents/my-agent" value={config.workspace.path} />
                 </div>
                 <div className="flex items-center justify-between rounded-lg border p-4">
                   <div><Label className="text-base">Isolated Workspace</Label><p className="text-sm text-muted-foreground">Keep agent files separate from other agents</p></div>
@@ -274,7 +274,7 @@ export function AgentConfigPanel({ agent, onBack }: AgentConfigPanelProps) {
                 </div>
                 <div className="space-y-2">
                   <Label>Max Storage (MB)</Label>
-                  <Input type="number" value={config.workspace.maxStorageMb} onChange={e => update({ workspace: { ...config.workspace, maxStorageMb: parseInt(e.target.value) || 500 } })} className="font-mono max-w-[200px]" />
+                  <Input className="font-mono max-w-[200px]" onChange={e => update({ workspace: { ...config.workspace, maxStorageMb: parseInt(e.target.value) || 500 } })} type="number" value={config.workspace.maxStorageMb} />
                 </div>
               </div>
             )}

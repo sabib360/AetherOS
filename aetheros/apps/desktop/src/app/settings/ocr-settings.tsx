@@ -100,7 +100,7 @@ export function OCRSettings() {
             <div className="text-sm font-medium">OCR Provider</div>
             <div className="text-xs text-(--ui-text-tertiary)">Engine used for text recognition</div>
           </div>
-          <Select value={state.provider} onValueChange={v => setOCRProvider(v as OCRProviderType)}>
+          <Select onValueChange={v => setOCRProvider(v as OCRProviderType)} value={state.provider}>
             <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
@@ -128,7 +128,7 @@ export function OCRSettings() {
             <div className="text-sm font-medium">Language</div>
             <div className="text-xs text-(--ui-text-tertiary)">Primary OCR language</div>
           </div>
-          <Select value={state.language} onValueChange={setOCRLanguage}>
+          <Select onValueChange={setOCRLanguage} value={state.language}>
             <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
@@ -180,8 +180,8 @@ export function OCRSettings() {
             <div className="text-xs text-(--ui-text-tertiary)">Page segmentation mode for Tesseract</div>
           </div>
           <Select
-            value={String(state.psmMode)}
             onValueChange={v => setPsmMode(Number(v))}
+            value={String(state.psmMode)}
           >
             <SelectTrigger className="w-48">
               <SelectValue />
@@ -246,8 +246,8 @@ export function OCRSettings() {
         <div className="flex flex-wrap gap-1">
           {AVAILABLE_LANGUAGES.map(lang => (
             <span
-              key={lang}
               className="rounded-full bg-(--ui-background-tertiary) px-2 py-0.5 text-xs text-(--ui-text-secondary)"
+              key={lang}
             >
               {LANGUAGE_LABELS[lang] ?? lang}
             </span>

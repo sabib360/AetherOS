@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $gitIntegration, $gitBranch, $gitChanges, $gitUnstagedCount, setCommitMessage, commitChanges, setGitBranches, closeDiff, clearGitState } from '../../store/git-integration'
+
+import { $gitBranch, $gitChanges, $gitIntegration, $gitUnstagedCount, setCommitMessage } from '../../store/git-integration'
 
 export function GitPanel() {
   const git = useStore($gitIntegration)
@@ -31,7 +32,7 @@ export function GitPanel() {
           </div>
           <div className="flex-1 overflow-auto">
             {changes.map((c, i) => (
-              <div key={i} className="flex items-center gap-2 px-3 py-1 hover:bg-surface-hover cursor-pointer">
+              <div className="flex items-center gap-2 px-3 py-1 hover:bg-surface-hover cursor-pointer" key={i}>
                 <span className={`codicon codicon-${c.status === 'M' ? 'edit' : c.status === '?' ? 'question' : c.status === 'D' ? 'trash' : 'file'} text-2xs`} />
                 <span className="truncate flex-1">{c.file}</span>
                 <span className={`text-2xs px-1 rounded ${
@@ -49,10 +50,10 @@ export function GitPanel() {
 
           <div className="border-t border-border p-2">
             <input
-              value={git.commitMessage}
+              className="w-full px-2 py-1 text-xs bg-surface border border-border rounded outline-none focus:border-accent placeholder-foreground-secondary mb-1"
               onChange={e => setCommitMessage(e.target.value)}
               placeholder="Commit message..."
-              className="w-full px-2 py-1 text-xs bg-surface border border-border rounded outline-none focus:border-accent placeholder-foreground-secondary mb-1"
+              value={git.commitMessage}
             />
             <div className="flex gap-1">
               <button className="flex-1 px-2 py-0.5 text-2xs bg-accent text-white rounded hover:bg-accent-hover disabled:opacity-50" disabled={!git.commitMessage.trim()}>

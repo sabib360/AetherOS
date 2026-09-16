@@ -41,6 +41,12 @@ class CaptureMode(str, enum.Enum):
     MULTI_MONITOR = "multi_monitor"
 
 
+class CameraCaptureMode(str, enum.Enum):
+    STILL = "still"
+    BURST = "burst"
+    TIMELAPSE = "timelapse"
+
+
 class MediaType(str, enum.Enum):
     IMAGE = "image"
     PDF = "pdf"
@@ -242,6 +248,30 @@ class CaptureResult:
             "width": self.width,
             "height": self.height,
             "monitor": self.monitor,
+            "timestamp": self.timestamp,
+            "error": self.error,
+        }
+
+
+@dataclass
+class CameraCaptureResult:
+    success: bool
+    path: str = ""
+    mode: CameraCaptureMode = CameraCaptureMode.STILL
+    width: int = 0
+    height: int = 0
+    camera_index: int = 0
+    timestamp: float = field(default_factory=time.time)
+    error: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "success": self.success,
+            "path": self.path,
+            "mode": self.mode.value,
+            "width": self.width,
+            "height": self.height,
+            "camera_index": self.camera_index,
             "timestamp": self.timestamp,
             "error": self.error,
         }

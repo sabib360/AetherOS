@@ -96,21 +96,21 @@ A few servers are installed alongside a peer dependency that npm
 won't auto-pull. The current case is `typescript-language-server`,
 which requires the `typescript` SDK importable from the same
 `node_modules` tree — Aetheros installs both packages together when you
-run `hermes lsp install typescript` or auto-install fires on first
+run `aetheros lsp install typescript` or auto-install fires on first
 use.
 
 ## CLI
 
 ```
-hermes lsp status          # service state + per-server install status
-hermes lsp list            # registry, optionally --installed-only
-hermes lsp install <id>    # eagerly install one server
-hermes lsp install-all     # try every server with a known recipe
-hermes lsp restart         # tear down running clients
-hermes lsp which <id>      # print resolved binary path
+aetheros lsp status          # service state + per-server install status
+aetheros lsp list            # registry, optionally --installed-only
+aetheros lsp install <id>    # eagerly install one server
+aetheros lsp install-all     # try every server with a known recipe
+aetheros lsp restart         # tear down running clients
+aetheros lsp which <id>      # print resolved binary path
 ```
 
-`hermes lsp status` is the best starting point — it shows which
+`aetheros lsp status` is the best starting point — it shows which
 languages will get semantic diagnostics today and which need a
 binary installed.
 
@@ -208,19 +208,19 @@ lsp:
 
 ## Troubleshooting
 
-**`hermes lsp status` shows a server as "missing"**
+**`aetheros lsp status` shows a server as "missing"**
 
 The binary isn't on PATH and isn't in `<AETHEROS_HOME>/lsp/bin/`. Run
-`hermes lsp install <server_id>` to attempt an auto-install, or
+`aetheros lsp install <server_id>` to attempt an auto-install, or
 install the binary manually through the language's normal toolchain.
 
-**`Backend warnings` section in `hermes lsp status`**
+**`Backend warnings` section in `aetheros lsp status`**
 
 Some servers ship as thin wrappers around an external CLI for actual
 diagnostics — they spawn cleanly and accept requests but never emit
 errors when the sidecar binary is missing. The most common case is
 `bash-language-server`, which delegates diagnostics to `shellcheck`.
-When `hermes lsp status` shows a `Backend warnings` section, install
+When `aetheros lsp status` shows a `Backend warnings` section, install
 the named tool through your OS package manager:
 
 ```
@@ -244,7 +244,7 @@ subsequent edits picking them up.
 **Server crashed**
 
 A crashed server is added to the broken-set and won't be retried for
-the rest of the session. Run `hermes lsp restart` to clear the set;
+the rest of the session. Run `aetheros lsp restart` to clear the set;
 the next edit re-spawns.
 
 **Editing a file outside any git repo**

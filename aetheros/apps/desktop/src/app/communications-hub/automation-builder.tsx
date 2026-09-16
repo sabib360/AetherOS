@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
-import { $communications, addActivity, addAutomationRule, updateAutomationRule, removeAutomationRule } from '@/store/communications'
+
+import { $communications, addActivity, addAutomationRule, removeAutomationRule, updateAutomationRule } from '@/store/communications'
 import type { AutomationRule, CommsPlatformId } from '@/store/communications'
 
 const TRIGGER_OPTIONS = [
@@ -40,11 +41,13 @@ export function AutomationBuilder() {
   const [keywords, setKeywords] = useState('')
 
   const handleCreate = () => {
-    if (!name.trim()) return
+    if (!name.trim()) {return}
     const triggerConfig: Record<string, unknown> = {}
+
     if (trigger === 'keyword_detected' && keywords.trim()) {
       triggerConfig.keywords = keywords.split(',').map(k => k.trim())
     }
+
     addAutomationRule({
       name: name.trim(),
       platform: platform as CommsPlatformId | 'all',
@@ -65,7 +68,7 @@ export function AutomationBuilder() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary) px-4 py-2">
         <h2 className="text-sm font-semibold">Message Automation</h2>
-        <button onClick={() => setShowBuilder(!showBuilder)} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-white">
+        <button className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-white" onClick={() => setShowBuilder(!showBuilder)}>
           <span className="codicon codicon-add" />
           New Rule
         </button>
@@ -77,45 +80,45 @@ export function AutomationBuilder() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Rule Name</label>
-              <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Away Message" className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+              <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setName(e.target.value)} placeholder="e.g., Away Message" type="text" value={name} />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Platform</label>
-              <select value={platform} onChange={e => setPlatform(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none">
+              <select className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setPlatform(e.target.value)} value={platform}>
                 {PLATFORM_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Trigger</label>
-              <select value={trigger} onChange={e => setTrigger(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none">
+              <select className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setTrigger(e.target.value)} value={trigger}>
                 {TRIGGER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Action</label>
-              <select value={action} onChange={e => setAction(e.target.value)} className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none">
+              <select className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setAction(e.target.value)} value={action}>
                 {ACTION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
             {trigger === 'keyword_detected' && (
               <div className="col-span-2 space-y-1">
                 <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Keywords (comma-separated)</label>
-                <input type="text" value={keywords} onChange={e => setKeywords(e.target.value)} placeholder="urgent, help, question" className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+                <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setKeywords(e.target.value)} placeholder="urgent, help, question" type="text" value={keywords} />
               </div>
             )}
           </div>
           <div className="mt-2 space-y-1">
             <label className="text-[10px] font-medium text-(--ui-text-tertiary)">Condition</label>
-            <input type="text" value={condition} onChange={e => setCondition(e.target.value)} placeholder="e.g., contains 'urgent' OR sender is 'John'" className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" />
+            <input className="h-8 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-bg-quaternary) px-2 text-xs outline-none" onChange={e => setCondition(e.target.value)} placeholder="e.g., contains 'urgent' OR sender is 'John'" type="text" value={condition} />
           </div>
           <div className="mt-2 flex items-center justify-between">
             <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={requireApproval} onChange={e => setRequireApproval(e.target.checked)} className="rounded" />
+              <input checked={requireApproval} className="rounded" onChange={e => setRequireApproval(e.target.checked)} type="checkbox" />
               Require approval before executing
             </label>
             <div className="flex gap-2">
-              <button onClick={() => setShowBuilder(false)} className="rounded-md px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:bg-(--ui-bg-quaternary)">Cancel</button>
-              <button onClick={handleCreate} className="rounded-md bg-primary px-3 py-1.5 text-xs text-white">Create Rule</button>
+              <button className="rounded-md px-3 py-1.5 text-xs text-(--ui-text-tertiary) hover:bg-(--ui-bg-quaternary)" onClick={() => setShowBuilder(false)}>Cancel</button>
+              <button className="rounded-md bg-primary px-3 py-1.5 text-xs text-white" onClick={handleCreate}>Create Rule</button>
             </div>
           </div>
         </div>
@@ -146,7 +149,7 @@ export function AutomationBuilder() {
           <h3 className="text-[10px] font-medium text-(--ui-text-tertiary)">Recent Automation Activity</h3>
           <div className="mt-1 space-y-1">
             {ruleExecutions.map((a, i) => (
-              <div key={i} className="flex items-center gap-2 text-[10px] text-(--ui-text-tertiary)">
+              <div className="flex items-center gap-2 text-[10px] text-(--ui-text-tertiary)" key={i}>
                 <span className="codicon codicon-sparkle text-xs" />
                 <span className="truncate">{a.description}</span>
                 <span className="ml-auto shrink-0">{new Date(a.timestamp).toLocaleTimeString()}</span>
@@ -182,10 +185,10 @@ function AutomationRuleRow({ rule }: { rule: AutomationRule }) {
         </p>
       </div>
       <label className="relative inline-flex cursor-pointer items-center">
-        <input type="checkbox" checked={isEnabled} onChange={handleToggle} className="peer sr-only" />
+        <input checked={isEnabled} className="peer sr-only" onChange={handleToggle} type="checkbox" />
         <div className="h-4 w-7 rounded-full bg-(--ui-bg-quaternary) after:absolute after:left-[2px] after:top-[2px] after:size-3 after:rounded-full after:bg-white after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full" />
       </label>
-      <button onClick={() => removeAutomationRule(rule.id)} className="rounded p-1 text-xs text-(--ui-text-tertiary) hover:text-red-500">
+      <button className="rounded p-1 text-xs text-(--ui-text-tertiary) hover:text-red-500" onClick={() => removeAutomationRule(rule.id)}>
         <span className="codicon codicon-trash" />
       </button>
     </div>

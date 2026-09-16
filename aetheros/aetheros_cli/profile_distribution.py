@@ -14,9 +14,9 @@ Where this fits relative to the existing pieces:
 
 Subcommands (all live under ``aetheros profile``, not a parallel tree):
 
-    hermes profile install <source> [--name N] [--alias] [--force] [--yes]
-    hermes profile update  <name>  [--force-config] [--yes]
-    hermes profile info    <name>
+    aetheros profile install <source> [--name N] [--alias] [--force] [--yes]
+    aetheros profile update  <name>  [--force-config] [--yes]
+    aetheros profile info    <name>
 
 ``<source>`` is one of:
 

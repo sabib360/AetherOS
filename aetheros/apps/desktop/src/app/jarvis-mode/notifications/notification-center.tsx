@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
-import { memo, useEffect, useRef, useCallback } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo } from 'react'
+
 import { $jarvisToasts, dismissJarvisToast, type JarvisToast } from '@/store/jarvis-mode'
 
 const TOAST_ICONS = {
@@ -22,25 +23,25 @@ function ToastItem({ toast }: { toast: JarvisToast }) {
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, x: 80, scale: 0.95 }}
       animate={{
         opacity: toast.dismissing ? 0 : 1,
         x: toast.dismissing ? 80 : 0,
         scale: toast.dismissing ? 0.95 : 1
       }}
-      exit={{ opacity: 0, x: 80, scale: 0.95 }}
-      transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-      onClick={() => dismissJarvisToast(toast.id)}
       className="relative overflow-hidden rounded-xl bg-black/70 backdrop-blur-2xl border border-white/[0.08] shadow-2xl cursor-pointer group"
+      exit={{ opacity: 0, x: 80, scale: 0.95 }}
+      initial={{ opacity: 0, x: 80, scale: 0.95 }}
+      layout
+      onClick={() => dismissJarvisToast(toast.id)}
+      transition={{ type: 'spring', damping: 25, stiffness: 300 }}
     >
       {/* Progress bar */}
       {toast.duration > 0 && !toast.dismissing && (
         <motion.div
-          className="absolute bottom-0 left-0 h-0.5"
-          style={{ backgroundColor: color }}
-          initial={{ width: '100%' }}
           animate={{ width: '0%' }}
+          className="absolute bottom-0 left-0 h-0.5"
+          initial={{ width: '100%' }}
+          style={{ backgroundColor: color }}
           transition={{ duration: toast.duration / 1000, ease: 'linear' }}
         />
       )}
@@ -59,8 +60,8 @@ function ToastItem({ toast }: { toast: JarvisToast }) {
 
         {/* Close */}
         <button
-          onClick={e => { e.stopPropagation(); dismissJarvisToast(toast.id) }}
           className="opacity-0 group-hover:opacity-100 transition-opacity text-white/20 hover:text-white/50"
+          onClick={e => { e.stopPropagation(); dismissJarvisToast(toast.id) }}
         >
           <span className="codicon codicon-close text-sm" />
         </button>
@@ -72,13 +73,13 @@ function ToastItem({ toast }: { toast: JarvisToast }) {
 export function NotificationCenterComponent() {
   const toasts = useStore($jarvisToasts)
 
-  if (toasts.length === 0) return null
+  if (toasts.length === 0) {return null}
 
   return (
     <div className="fixed top-16 right-4 z-[10001] flex flex-col gap-2 w-[360px] pointer-events-none">
       <AnimatePresence mode="popLayout">
         {toasts.slice(0, 5).map(toast => (
-          <div key={toast.id} className="pointer-events-auto">
+          <div className="pointer-events-auto" key={toast.id}>
             <ToastItem toast={toast} />
           </div>
         ))}

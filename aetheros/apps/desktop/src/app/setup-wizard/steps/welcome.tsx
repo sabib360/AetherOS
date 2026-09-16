@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { $setupWizard, startSetupWizard, resumeSetupWizard, saveDraftAndExit } from '@/store/setup-wizard'
+import { $setupWizard, resumeSetupWizard, saveDraftAndExit, startSetupWizard } from '@/store/setup-wizard'
 
 interface WelcomeStepProps {
   onNavigate: () => void
@@ -16,27 +16,33 @@ function ScrambleText({ text }: { text: string }) {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    if (done) return
+    if (done) {return}
     let frame = 0
     const maxFrames = 40
+
     const interval = setInterval(() => {
       frame++
+
       if (frame >= maxFrames) {
         setDisplay(text)
         setDone(true)
         clearInterval(interval)
+
         return
       }
+
       setDisplay(
         text
           .split('')
           .map((ch, i) => {
-            if (i < Math.floor((frame / maxFrames) * text.length)) return ch
+            if (i < Math.floor((frame / maxFrames) * text.length)) {return ch}
+
             return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]
           })
           .join('')
       )
     }, 40)
+
     return () => clearInterval(interval)
   }, [text, done])
 
@@ -53,7 +59,7 @@ interface WizardButtonProps {
 
 function WizardButton({ variant = 'default', children, onClick, className = '', icon }: WizardButtonProps) {
   return (
-    <Button variant={variant} onClick={onClick} className={`h-12 px-8 text-base font-medium ${className}`}>
+    <Button className={`h-12 px-8 text-base font-medium ${className}`} onClick={onClick} variant={variant}>
       {icon && <span className="mr-2">{icon}</span>}
       {children}
     </Button>
@@ -68,10 +74,10 @@ export function WelcomeStep({ onNavigate }: WelcomeStepProps) {
     <div className="mx-auto flex max-w-2xl flex-col items-center justify-center gap-10 py-16 text-center">
       <div className="flex flex-col items-center gap-4">
         <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20">
-          <svg viewBox="0 0 48 48" className="h-12 w-12 text-primary" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <svg className="h-12 w-12 text-primary" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 48 48">
             <circle cx="24" cy="24" r="20" strokeOpacity="0.3" />
             <path d="M24 8v8M24 32v8M8 24h8M32 24h8" strokeLinecap="round" />
-            <circle cx="24" cy="24" r="6" fill="currentColor" fillOpacity="0.2" stroke="none" />
+            <circle cx="24" cy="24" fill="currentColor" fillOpacity="0.2" r="6" stroke="none" />
           </svg>
         </div>
         <h1 className="text-5xl font-bold tracking-tight">
@@ -96,17 +102,17 @@ export function WelcomeStep({ onNavigate }: WelcomeStepProps) {
           Get Started
         </WizardButton>
         {hasDraft && (
-          <WizardButton variant="secondary" onClick={() => { resumeSetupWizard(); onNavigate() }}>
+          <WizardButton onClick={() => { resumeSetupWizard(); onNavigate() }} variant="secondary">
             Resume Setup
           </WizardButton>
         )}
-        <WizardButton variant="outline" onClick={() => saveDraftAndExit()}>
+        <WizardButton onClick={() => saveDraftAndExit()} variant="outline">
           Import Configuration
         </WizardButton>
-        <WizardButton variant="ghost" className="text-sm text-muted-foreground">
+        <WizardButton className="text-sm text-muted-foreground" variant="ghost">
           Restore Backup
         </WizardButton>
-        <WizardButton variant="link" className="text-sm">
+        <WizardButton className="text-sm" variant="link">
           Learn More
         </WizardButton>
       </div>

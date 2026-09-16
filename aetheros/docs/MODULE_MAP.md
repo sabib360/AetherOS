@@ -305,7 +305,7 @@
 | Gemini | `plugins/model-providers/gemini/` | ✅ | Google Gemini |
 | OpenAI Codex | `plugins/model-providers/openai-codex/` | ✅ | OpenAI |
 | DeepSeek | `plugins/model-providers/deepseek/` | ✅ | DeepSeek |
-| Nous | `plugins/model-providers/nous/` | ✅ | Nous Portal |
+| Nous | `plugins/model-providers/nous/` | ✅ | AetherOS |
 | Bedrock | `plugins/model-providers/bedrock/` | ✅ | AWS Bedrock |
 | Azure | `plugins/model-providers/azure-foundry/` | ✅ | Azure AI |
 | Ollama | `plugins/model-providers/ollama-cloud/` | ✅ | Local + Cloud |

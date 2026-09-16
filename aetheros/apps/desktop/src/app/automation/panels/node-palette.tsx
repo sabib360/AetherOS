@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useState, type DragEvent } from 'react'
+import { type DragEvent, useState } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -9,10 +9,7 @@ import {
   getActionConfigs,
   getConditionConfigs,
   getTriggerConfigs,
-  type ActionKind,
-  type ConditionKind,
   type NodeType,
-  type TriggerKind,
 } from '@/store/automation'
 
 type PaletteTab = 'triggers' | 'actions' | 'conditions'
@@ -49,10 +46,12 @@ export function NodePalette() {
     t.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
     t.description.toLowerCase().includes(searchQuery.toLowerCase())
   )
+
   const filteredActions = actions.filter(a =>
     a.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
     a.description.toLowerCase().includes(searchQuery.toLowerCase())
   )
+
   const filteredConditions = conditions.filter(c =>
     c.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.description.toLowerCase().includes(searchQuery.toLowerCase())
@@ -60,8 +59,10 @@ export function NodePalette() {
 
   const groupedActions = filteredActions.reduce<Record<string, typeof filteredActions>>((acc, a) => {
     const cat = a.category || 'other'
-    if (!acc[cat]) acc[cat] = []
+
+    if (!acc[cat]) {acc[cat] = []}
     acc[cat].push(a)
+
     return acc
   }, {})
 
@@ -72,8 +73,10 @@ export function NodePalette() {
 
   const toggleCategory = (cat: string) => {
     const next = new Set(collapsedCategories)
-    if (next.has(cat)) next.delete(cat)
-    else next.add(cat)
+
+    if (next.has(cat)) {next.delete(cat)}
+    else {next.add(cat)}
+
     setCollapsedCategories(next)
   }
 
@@ -82,15 +85,15 @@ export function NodePalette() {
       <div className="flex items-center gap-0.5 border-b border-(--ui-stroke-tertiary) px-2 py-1.5">
         {PALETTE_TABS.map(tab => (
           <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
             className={cn(
               'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
               activeTab === tab.id
                 ? 'bg-(--ui-control-hover-background) text-foreground'
                 : 'text-(--ui-text-tertiary) hover:text-foreground'
             )}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            type="button"
           >
             <Codicon name={tab.icon as any} size="0.75rem" />
             {tab.label}
@@ -100,11 +103,11 @@ export function NodePalette() {
 
       <div className="border-b border-(--ui-stroke-tertiary) px-2 py-1.5">
         <input
-          type="text"
-          value={searchQuery}
+          className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Search nodes..."
-          className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+          type="text"
+          value={searchQuery}
         />
       </div>
 
@@ -112,35 +115,35 @@ export function NodePalette() {
         <div className="space-y-0.5 p-2">
           {activeTab === 'triggers' && filteredTriggers.map(trigger => (
             <DraggableNodeButton
-              key={trigger.kind}
-              type="trigger"
-              kind={trigger.kind}
-              label={trigger.label}
               description={trigger.description}
               icon={trigger.icon}
+              key={trigger.kind}
+              kind={trigger.kind}
+              label={trigger.label}
               onDragStart={handleDragStart}
+              type="trigger"
             />
           ))}
 
           {activeTab === 'actions' && Object.entries(groupedActions).map(([cat, catActions]) => (
             <div key={cat}>
               <button
-                type="button"
-                onClick={() => toggleCategory(cat)}
                 className="flex w-full items-center gap-1 px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-(--ui-text-tertiary)"
+                onClick={() => toggleCategory(cat)}
+                type="button"
               >
                 <Codicon name={collapsedCategories.has(cat) ? 'chevron-right' : 'chevron-down'} size="0.625rem" />
                 {CATEGORY_LABELS[cat] || cat}
               </button>
               {!collapsedCategories.has(cat) && catActions.map(action => (
                 <DraggableNodeButton
-                  key={action.kind}
-                  type="action"
-                  kind={action.kind}
-                  label={action.label}
                   description={action.description}
                   icon={action.icon}
+                  key={action.kind}
+                  kind={action.kind}
+                  label={action.label}
                   onDragStart={handleDragStart}
+                  type="action"
                 />
               ))}
             </div>
@@ -148,13 +151,13 @@ export function NodePalette() {
 
           {activeTab === 'conditions' && filteredConditions.map(condition => (
             <DraggableNodeButton
-              key={condition.kind}
-              type="condition"
-              kind={condition.kind}
-              label={condition.label}
               description={condition.description}
               icon={condition.icon}
+              key={condition.kind}
+              kind={condition.kind}
+              label={condition.label}
               onDragStart={handleDragStart}
+              type="condition"
             />
           ))}
 
@@ -184,9 +187,9 @@ function DraggableNodeButton({
 }) {
   return (
     <div
+      className="group cursor-grab rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-(--ui-stroke-tertiary) hover:bg-(--ui-control-hover-background) active:cursor-grabbing"
       draggable
       onDragStart={e => onDragStart(e, type, kind, label)}
-      className="group cursor-grab rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-(--ui-stroke-tertiary) hover:bg-(--ui-control-hover-background) active:cursor-grabbing"
     >
       <div className="flex items-center gap-2">
         <span className="text-sm text-(--ui-text-tertiary) group-hover:text-foreground">

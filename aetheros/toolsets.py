@@ -187,7 +187,11 @@ TOOLSETS = {
             "browser_type", "browser_scroll", "browser_back",
             "browser_press", "browser_get_images",
             "browser_vision", "browser_console", "browser_cdp",
-            "browser_dialog", "web_search"
+            "browser_dialog", "web_search",
+            # Master 15 additive tools (tools/browser_transfer_tools.py +
+            # tools/browser_form_tools.py) — download/upload/tab/form/submit
+            "browser_download", "browser_upload", "browser_tab",
+            "browser_form_fill", "browser_submit"
         ],
         "includes": []
     },
@@ -224,8 +228,8 @@ TOOLSETS = {
     },
     
     "memory": {
-        "description": "Persistent memory across sessions (personal notes + user profile)",
-        "tools": ["memory"],
+        "description": "Persistent memory across sessions (personal notes + user profile + Memory 2.0 knowledge graph)",
+        "tools": ["memory", "memory2_search", "memory2_get", "memory2_create", "memory2_explain", "memory2_forget", "memory2_project", "memory2_graph", "memory2_conflicts"],
         "includes": []
     },
 
@@ -268,6 +272,24 @@ TOOLSETS = {
     "delegation": {
         "description": "Spawn subagents with isolated context for complex subtasks",
         "tools": ["delegate_task"],
+        "includes": []
+    },
+
+    "swarm": {
+        "description": "Multi-agent swarm orchestration: plan/execute/monitor runs with verification",
+        "tools": ["swarm_start", "swarm_status", "swarm_stop", "swarm_pause", "swarm_resume", "swarm_approve", "swarm_events", "swarm_trace"],
+        "includes": []
+    },
+
+    "automation": {
+        "description": "Autonomous automation: create/preview/run/schedule background work with approvals",
+        "tools": ["automation_create", "automation_preview", "automation_enable", "automation_disable", "automation_delete", "automation_run", "automation_runs", "automation_search", "automation_build", "automation_template", "automation_health", "automation_stop_all"],
+        "includes": []
+    },
+
+    "extensions": {
+        "description": "Extension platform: list/install/verify/permissions/quarantine with real verification",
+        "tools": ["extension_list", "extension_info", "extension_install", "extension_uninstall", "extension_enable", "extension_disable", "extension_verify", "extension_permissions", "extension_revoke", "extension_quarantine", "extension_doctor"],
         "includes": []
     },
 

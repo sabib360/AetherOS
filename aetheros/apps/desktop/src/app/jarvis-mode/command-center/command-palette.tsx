@@ -1,19 +1,20 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+
 import { Codicon } from '@/components/ui/codicon'
-import { GlassPanel } from '../shared/glass-panel'
-import {
-  $jarvisAgents,
-  addJarvisAgent,
-  addJarvisNotification,
-  setJarvisLeftSection,
-  setJarvisRightSection,
-  setJarvisActivePanel,
-  $jarvisCommandHistory,
-  type JarvisAgent
-} from '@/store/jarvis-mode'
 import { AGENT_DEFINITIONS } from '@/lib/jarvis/orchestrator/agent-orchestrator'
 import type { AgentType } from '@/lib/jarvis/types'
+import {
+  $jarvisCommandHistory,
+  addJarvisAgent,
+  addJarvisNotification,
+  type JarvisAgent,
+  setJarvisActivePanel,
+  setJarvisLeftSection,
+  setJarvisRightSection
+} from '@/store/jarvis-mode'
+
+import { GlassPanel } from '../shared/glass-panel'
 
 interface CommandGroup {
   name: string
@@ -74,7 +75,9 @@ const BUILTIN_GROUPS: CommandGroup[] = [
 
 function spawnAgent(type: JarvisAgent['type']) {
   const def = AGENT_DEFINITIONS[type as AgentType]
-  if (!def) return
+
+  if (!def) {return}
+
   const agent: JarvisAgent = {
     id: `agent-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: def.label,
@@ -84,6 +87,7 @@ function spawnAgent(type: JarvisAgent['type']) {
     currentTask: `Initializing ${def.label.toLowerCase()}...`,
     startedAt: Date.now(),
   }
+
   addJarvisAgent(agent)
   addJarvisNotification({ title: 'Agent Spawned', message: `${def.label} is now running`, type: 'success' })
 }
@@ -103,12 +107,15 @@ function CommandPaletteComponent({ onCommand }: CommandPaletteProps) {
         setQuery('')
         setSelectedIdx(0)
       }
+
       if (e.key === 'Escape' && open) {
         setOpen(false)
         setQuery('')
       }
     }
+
     window.addEventListener('keydown', handler)
+
     return () => window.removeEventListener('keydown', handler)
   }, [open])
 
@@ -121,13 +128,15 @@ function CommandPaletteComponent({ onCommand }: CommandPaletteProps) {
   const allCommands = useMemo(() => BUILTIN_GROUPS.flatMap(g => g.commands), [])
 
   const filtered = useMemo(() => {
-    if (!query.trim()) return BUILTIN_GROUPS
+    if (!query.trim()) {return BUILTIN_GROUPS}
     const q = query.toLowerCase()
+
     const matches = allCommands.filter(c =>
       c.label.toLowerCase().includes(q) ||
       c.description.toLowerCase().includes(q) ||
       c.keywords.some(k => k.includes(q))
     )
+
     return matches.length > 0 ? [{ name: 'Results', commands: matches }] : []
   }, [query, allCommands])
 
@@ -146,7 +155,8 @@ function CommandPaletteComponent({ onCommand }: CommandPaletteProps) {
 
   const executeSelected = useCallback(() => {
     const cmd = flatFiltered[selectedIdx]
-    if (!cmd) return
+
+    if (!cmd) {return}
     cmd.action()
     addJarvisCommand(cmd.label)
     setOpen(false)
@@ -173,33 +183,33 @@ function CommandPaletteComponent({ onCommand }: CommandPaletteProps) {
     <AnimatePresence>
       {open && (
         <motion.div
-          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
           className="fixed inset-0 z-[10000] flex items-start justify-center pt-[15vh] bg-black/50 backdrop-blur-sm"
+          exit={{ opacity: 0 }}
+          initial={{ opacity: 0 }}
           onMouseDown={e => e.target === e.currentTarget && setOpen(false)}
         >
           <GlassPanel
-            intensity="heavy"
-            glow="none"
             className="w-full max-w-[560px] rounded-2xl overflow-hidden shadow-2xl"
+            glow="none"
+            intensity="heavy"
           >
             <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -10 }}
+            initial={{ opacity: 0, scale: 0.95, y: -10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           >
             {/* Search input */}
             <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.06]">
-              <Codicon name="search" className="size-4 text-white/20 shrink-0" />
+              <Codicon className="size-4 text-white/20 shrink-0" name="search" />
               <input
-                ref={inputRef}
-                value={query}
+                className="flex-1 bg-transparent text-[14px] text-white/80 placeholder:text-white/20 outline-none"
                 onChange={e => setQuery(e.target.value)}
                 onKeyDown={handleKey}
                 placeholder="Search commands..."
-                className="flex-1 bg-transparent text-[14px] text-white/80 placeholder:text-white/20 outline-none"
+                ref={inputRef}
+                value={query}
               />
               <div className="flex items-center gap-1 text-[10px] text-white/20">
                 <span className="px-1.5 py-0.5 rounded bg-white/[0.06]">ESC</span>
@@ -208,32 +218,33 @@ function CommandPaletteComponent({ onCommand }: CommandPaletteProps) {
             </div>
 
             {/* Results */}
-            <div ref={listRef} className="max-h-[360px] overflow-y-auto p-2 scrollbar-dt">
+            <div className="max-h-[360px] overflow-y-auto p-2 scrollbar-dt" ref={listRef}>
               {filtered.length === 0 ? (
                 <div className="flex flex-col items-center py-8 text-center">
-                  <Codicon name="search" className="size-8 text-white/[0.06] mb-2" />
+                  <Codicon className="size-8 text-white/[0.06] mb-2" name="search" />
                   <span className="text-[13px] text-white/20">No results for "{query}"</span>
                 </div>
               ) : (
                 filtered.map(group => (
-                  <div key={group.name} className="mb-2 last:mb-0">
+                  <div className="mb-2 last:mb-0" key={group.name}>
                     {!query && (
                       <div className="px-2 py-1.5 text-[10px] text-white/20 uppercase tracking-wider">{group.name}</div>
                     )}
                     {group.commands.map((cmd, i) => {
                       const globalIdx = flatFiltered.indexOf(cmd)
+
                       return (
                         <button
-                          key={cmd.id}
-                          onClick={() => { cmd.action(); addJarvisCommand(cmd.label); setOpen(false); setQuery('') }}
-                          onMouseEnter={() => setSelectedIdx(globalIdx)}
                           className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-all ${
                             globalIdx === selectedIdx
                               ? 'bg-white/[0.08] text-white'
                               : 'text-white/50 hover:bg-white/[0.04] hover:text-white/70'
                           }`}
+                          key={cmd.id}
+                          onClick={() => { cmd.action(); addJarvisCommand(cmd.label); setOpen(false); setQuery('') }}
+                          onMouseEnter={() => setSelectedIdx(globalIdx)}
                         >
-                          <Codicon name={cmd.icon} className="size-4 text-white/30 shrink-0" />
+                          <Codicon className="size-4 text-white/30 shrink-0" name={cmd.icon} />
                           <div className="flex-1 min-w-0">
                             <div className="text-[13px] font-medium truncate">{cmd.label}</div>
                             <div className="text-[11px] text-white/25 truncate">{cmd.description}</div>
@@ -255,7 +266,9 @@ function CommandPaletteComponent({ onCommand }: CommandPaletteProps) {
 
 function addJarvisCommand(label: string) {
   const history = $jarvisCommandHistory.get()
+
   const next = [label, ...history.filter(c => c !== label)].slice(0, 50)
+
   ;($jarvisCommandHistory as any).set(next)
 }
 

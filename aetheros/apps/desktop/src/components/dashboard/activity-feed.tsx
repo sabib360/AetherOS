@@ -1,8 +1,8 @@
 import { useStore } from '@nanostores/react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { $activityFeed } from '@/store/dashboard'
 import { cn } from '@/lib/utils'
+import { $activityFeed } from '@/store/dashboard'
 
 const TYPE_ICONS: Record<string, string> = {
   backup: 'codicon-cloud-download',
@@ -40,8 +40,8 @@ export function ActivityFeed() {
           <div className="space-y-1">
             {events.map(event => (
               <div
-                key={event.id}
                 className="flex items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-(--ui-control-hover-background)"
+                key={event.id}
               >
                 <span className={cn('codicon mt-0.5 text-sm', TYPE_ICONS[event.type] || 'codicon-circle', STATUS_COLORS[event.status])} />
                 <div className="min-w-0 flex-1">
@@ -59,8 +59,12 @@ export function ActivityFeed() {
 
 function formatRelativeTime(ts: number): string {
   const diff = Date.now() - ts
-  if (diff < 60000) return 'just now'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+
+  if (diff < 60000) {return 'just now'}
+
+  if (diff < 3600000) {return `${Math.floor(diff / 60000)}m ago`}
+
+  if (diff < 86400000) {return `${Math.floor(diff / 3600000)}h ago`}
+
   return `${Math.floor(diff / 86400000)}d ago`
 }

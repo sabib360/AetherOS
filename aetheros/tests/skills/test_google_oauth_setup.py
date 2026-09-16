@@ -277,9 +277,9 @@ class TestAetherosConstantsFallback:
 
     def test_fallback_uses_aetheros_home_env_var(self, monkeypatch, tmp_path):
         """When aetheros_constants is missing, AETHEROS_HOME comes from env var."""
-        monkeypatch.setenv("AETHEROS_HOME", str(tmp_path / "custom-hermes"))
+        monkeypatch.setenv("AETHEROS_HOME", str(tmp_path / "custom-aetheros"))
         module = self._load_helper(monkeypatch)
-        assert module.get_aetheros_home() == tmp_path / "custom-hermes"
+        assert module.get_aetheros_home() == tmp_path / "custom-aetheros"
 
     def test_fallback_defaults_to_dot_hermes(self, monkeypatch):
         """When aetheros_constants is missing and AETHEROS_HOME unset, default to ~/.aetheros."""

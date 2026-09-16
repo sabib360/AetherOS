@@ -27,19 +27,25 @@ export function ModelTester() {
 
   const providerOptions = useMemo(() => {
     const seen = new Set<string>()
+
     return state.providers
       .filter(p => p.authenticated)
       .map(p => ({ slug: p.slug, name: p.name }))
-      .filter(p => { const k = p.slug; if (seen.has(k)) return false; seen.add(k); return true })
+      .filter(p => { const k = p.slug;
+
+ if (seen.has(k)) {return false;} seen.add(k);
+
+ return true })
   }, [state.providers])
 
   const modelOptions = useMemo(() => {
-    if (!provider) return []
+    if (!provider) {return []}
+
     return state.models.filter(m => m.provider === provider && !m.hidden)
   }, [state.models, provider])
 
   const runTest = async () => {
-    if (!provider || !model || !prompt.trim()) return
+    if (!provider || !model || !prompt.trim()) {return}
     setTesting(true)
 
     const startTime = performance.now()
@@ -79,7 +85,7 @@ export function ModelTester() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Provider</label>
-              <Select value={provider} onValueChange={v => { setProvider(v); setModel('') }}>
+              <Select onValueChange={v => { setProvider(v); setModel('') }} value={provider}>
                 <SelectTrigger><SelectValue placeholder="Select provider" /></SelectTrigger>
                 <SelectContent>
                   {providerOptions.map(p => <SelectItem key={p.slug} value={p.slug}>{p.name}</SelectItem>)}
@@ -88,14 +94,14 @@ export function ModelTester() {
             </div>
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Model</label>
-              <Select value={model} onValueChange={setModel} disabled={!provider}>
+              <Select disabled={!provider} onValueChange={setModel} value={model}>
                 <SelectTrigger><SelectValue placeholder={provider ? 'Select model' : 'Select provider first'} /></SelectTrigger>
                 <SelectContent>
                   {modelOptions.map(m => (
                     <SelectItem key={m.id} value={m.id}>
                       <span className="flex items-center gap-2">
                         {m.name.split('/').pop()}
-                        {m.speed === 'fast' && <Badge variant="outline" className="text-[10px] h-4">Fast</Badge>}
+                        {m.speed === 'fast' && <Badge className="text-[10px] h-4" variant="outline">Fast</Badge>}
                       </span>
                     </SelectItem>
                   ))}
@@ -109,22 +115,22 @@ export function ModelTester() {
               <label className="text-xs text-muted-foreground">Test Prompt</label>
               <div className="flex gap-1">
                 {TEST_PROMPTS.slice(0, 3).map((p, i) => (
-                  <button key={i} type="button" onClick={() => setPrompt(p)} className="rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground hover:bg-accent">
+                  <button className="rounded bg-muted px-2 py-0.5 text-[10px] text-muted-foreground hover:bg-accent" key={i} onClick={() => setPrompt(p)} type="button">
                     Prompt {i + 1}
                   </button>
                 ))}
               </div>
             </div>
             <Textarea
-              value={prompt}
+              className="resize-none font-mono text-sm"
               onChange={e => setPrompt(e.target.value)}
               placeholder="Enter a test prompt..."
               rows={4}
-              className="resize-none font-mono text-sm"
+              value={prompt}
             />
           </div>
 
-          <Button onClick={runTest} disabled={!provider || !model || !prompt.trim() || testing} className="w-full">
+          <Button className="w-full" disabled={!provider || !model || !prompt.trim() || testing} onClick={runTest}>
             {testing ? (
               <span className="flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -137,7 +143,7 @@ export function ModelTester() {
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-muted-foreground">Recent Results</h3>
               {[...state.testerResults].reverse().slice(0, 5).map((result, i) => (
-                <div key={i} className={cn('rounded-xl border p-4', result.error ? 'border-red-500/20 bg-red-500/5' : 'border-green-500/20 bg-green-500/5')}>
+                <div className={cn('rounded-xl border p-4', result.error ? 'border-red-500/20 bg-red-500/5' : 'border-green-500/20 bg-green-500/5')} key={i}>
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2">
                       {result.error ? (

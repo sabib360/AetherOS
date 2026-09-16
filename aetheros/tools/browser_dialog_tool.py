@@ -144,5 +144,11 @@ registry.register(
         task_id=kw.get("task_id"),
     ),
     check_fn=_browser_dialog_check,
-    emoji="💬",
+    emoji="���💬",
+    # Unified tool interface fields
+    provider="aetheros",
+    platform=None,  # Works on all platforms with CDP
+    supports_streaming=False,
+    supports_cancellation=False,
+    supports_background_execution=False,
 )

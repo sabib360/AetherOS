@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { PageShell, PageHeader, PageTitle, PageDescription } from '@/app/page-shell'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 
@@ -73,10 +73,15 @@ export function ConnectionWizardView() {
   const canProceed = useMemo(() => {
     switch (stepId) {
       case 'type': return wizard.connectionType !== null
+
       case 'config': return wizard.host.trim().length > 0 && wizard.instanceName.trim().length > 0
+
       case 'scope': return wizard.scopes.length > 0
+
       case 'encryption': return true
+
       case 'test': return true
+
       case 'summary': return true
     }
   }, [stepId, wizard])
@@ -86,8 +91,10 @@ export function ConnectionWizardView() {
       notify({ kind: 'success', title: 'Connection Created', message: `Connection "${wizard.instanceName}" has been configured` })
       setCurrentStep(0)
       setWizard(INITIAL_WIZARD)
+
       return
     }
+
     if (canProceed) {
       setCurrentStep(s => Math.min(s + 1, STEPS.length - 1))
     }

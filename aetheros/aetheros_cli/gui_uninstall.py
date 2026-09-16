@@ -5,7 +5,7 @@ The desktop GUI ships in two shapes and this module knows how to find and
 remove the artifacts of both, on Linux, macOS, and Windows, WITHOUT touching
 the Python agent or the user's config/data:
 
-  1. Source-built GUI (``hermes desktop`` / ``hermes gui``)
+  1. Source-built GUI (``aetheros desktop`` / ``aetheros gui``)
      Built inside the agent checkout under ``$AETHEROS_HOME/aetheros/``:
        - ``apps/desktop/dist``      (compiled renderer)
        - ``apps/desktop/release``   (electron-builder unpacked app + installers)
@@ -32,7 +32,7 @@ Chromium cache — pure GUI state, safe to remove on a GUI uninstall.
 
 The functions here are deliberately import-light and side-effect-free at
 import time so the Electron main process can shell out to
-``hermes uninstall --gui`` (and friends) without paying for the full CLI.
+``aetheros uninstall --gui`` (and friends) without paying for the full CLI.
 """
 
 import os
@@ -88,7 +88,7 @@ def desktop_userdata_dir() -> Path:
 
 
 def source_built_gui_artifacts(aetheros_home: Path) -> "list[Path]":
-    """GUI build artifacts produced by ``hermes desktop`` inside the checkout.
+    """GUI build artifacts produced by ``aetheros desktop`` inside the checkout.
 
     These are removable on a GUI uninstall without harming the agent: the
     Python agent runs from ``aetheros/`` source + ``venv/`` and never
@@ -277,8 +277,8 @@ def uninstall_gui(aetheros_home: "Path | None" = None, *, remove_userdata: bool 
     if sys.platform.startswith("linux"):
         log_info(
             "If you installed the desktop via a .deb / .rpm package, remove it "
-            "with your package manager (e.g. 'sudo apt remove hermes' or "
-            "'sudo dnf remove hermes'). AppImage builds are a single file you "
+            "with your package manager (e.g. 'sudo apt remove aetheros' or "
+            "'sudo dnf remove aetheros'). AppImage builds are a single file you "
             "can delete from wherever you saved it."
         )
 

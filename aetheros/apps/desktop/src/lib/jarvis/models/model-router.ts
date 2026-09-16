@@ -1,4 +1,4 @@
-import type { ModelCapability, ModelRoute, IntentType } from '../types'
+import type { IntentType, ModelCapability, ModelRoute } from '../types'
 
 // ─── Model Registry ───────────────────────────────────────────────────────────
 
@@ -73,14 +73,18 @@ export function selectModel(intentType: IntentType, requireVision = false): Mode
   // Score each model
   const scored = candidates.map(m => {
     let score = 0
+
     for (const cap of capabilities) {
-      if (m.capabilities.includes(cap)) score += 10
+      if (m.capabilities.includes(cap)) {score += 10}
     }
+
     // Prefer fast models for simple tasks
-    if (m.speed === 'fast') score += 2
-    if (m.speed === 'slow') score -= 1
+    if (m.speed === 'fast') {score += 2}
+
+    if (m.speed === 'slow') {score -= 1}
     // Prefer cheaper models
     score -= m.costPer1kInput * 100
+
     return { model: m, score }
   })
 
@@ -107,7 +111,7 @@ export function getModelFallbackChain(primary: ModelRoute): ModelRoute[] {
   ).sort((a, b) => a.costPer1kInput - b.costPer1kInput)
 
   for (const fb of fallbacks) {
-    if (chain.length >= 4) break
+    if (chain.length >= 4) {break}
     chain.push({
       capability: primary.capability,
       provider: fb.provider,
@@ -130,5 +134,6 @@ export function listAvailableModels(): ModelEntry[] {
 
 export function isModelAvailable(provider: string, model: string): boolean {
   const entry = getModelInfo(provider, model)
+
   return entry?.available ?? false
 }

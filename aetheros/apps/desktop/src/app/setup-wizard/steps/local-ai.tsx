@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Loader } from '@/components/ui/loader'
 import { cn } from '@/lib/utils'
 
@@ -37,6 +36,7 @@ export function LocalAiStep() {
       })
       setDetecting(false)
     }
+
     void detect()
   }, [])
 
@@ -47,7 +47,7 @@ export function LocalAiStep() {
         <p className="text-muted-foreground">Detecting local AI environment...</p>
         <div className="flex gap-2">
           {['ollama', 'cuda', 'metal'].map(label => (
-            <span key={label} className="h-2 w-16 animate-pulse rounded-full bg-muted" />
+            <span className="h-2 w-16 animate-pulse rounded-full bg-muted" key={label} />
           ))}
         </div>
       </div>
@@ -71,10 +71,10 @@ export function LocalAiStep() {
           { label: 'ROCm', active: env?.rocm },
           { label: 'Apple Metal', active: env?.appleMetal }
         ].map(item => (
-          <div key={item.label} className={cn(
+          <div className={cn(
             'flex items-center justify-between rounded-xl border p-4',
             item.active ? 'border-green-500/20 bg-green-500/5' : 'border-border opacity-50'
-          )}>
+          )} key={item.label}>
             <span className="text-sm font-medium">{item.label}</span>
             <div className={cn('h-2.5 w-2.5 rounded-full', item.active ? 'bg-green-500' : 'bg-muted-foreground/30')} />
           </div>

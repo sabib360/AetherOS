@@ -35,6 +35,7 @@ export function HealthMonitor() {
     const offline = state.providers.filter(p => p.health === 'offline' || p.health === 'unavailable').length
     const authFailed = state.providers.filter(p => p.health === 'auth_failed').length
     const unknown = state.providers.filter(p => p.health === 'unknown').length
+
     return { total, online, offline, authFailed, unknown }
   }, [state.providers])
 
@@ -59,7 +60,7 @@ export function HealthMonitor() {
           <h2 className="text-lg font-semibold">Provider Health</h2>
           <p className="text-sm text-muted-foreground">Real-time health monitoring for all providers</p>
         </div>
-        <Button onClick={runAllChecks} variant="outline" size="sm">
+        <Button onClick={runAllChecks} size="sm" variant="outline">
           Check All
         </Button>
       </div>
@@ -71,7 +72,7 @@ export function HealthMonitor() {
           { label: 'Auth Failed', count: stats.authFailed, color: 'text-yellow-600' },
           { label: 'Unknown', count: stats.unknown, color: 'text-gray-500' }
         ].map(stat => (
-          <div key={stat.label} className="rounded-lg border p-3 text-center">
+          <div className="rounded-lg border p-3 text-center" key={stat.label}>
             <div className={cn('text-2xl font-bold', stat.color)}>{stat.count}</div>
             <div className="text-xs text-muted-foreground">{stat.label}</div>
           </div>
@@ -86,13 +87,14 @@ export function HealthMonitor() {
             state.providers.map(provider => {
               const gradient = HEALTH_GRADIENTS[provider.health]
               const dot = HEALTH_DOTS[provider.health]
+
               return (
-                <div key={provider.slug} className={cn('flex items-center gap-4 rounded-xl border p-4', gradient)}>
+                <div className={cn('flex items-center gap-4 rounded-xl border p-4', gradient)} key={provider.slug}>
                   <span className={cn('h-3 w-3 shrink-0 rounded-full', dot)} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-medium truncate">{provider.name}</span>
-                      <Badge variant="outline" className="text-[10px] h-5 capitalize">{provider.health}</Badge>
+                      <Badge className="text-[10px] h-5 capitalize" variant="outline">{provider.health}</Badge>
                     </div>
                     {provider.latencyMs !== null && (
                       <p className="text-xs text-muted-foreground">
@@ -102,7 +104,6 @@ export function HealthMonitor() {
                     )}
                   </div>
                   <Button
-                    variant="ghost" size="sm"
                     onClick={() => {
                       const statuses: HealthStatus[] = ['online', 'online', 'slow', 'online']
                       const status = provider.authenticated ? statuses[Math.floor(Math.random() * statuses.length)] : 'auth_failed'
@@ -113,7 +114,8 @@ export function HealthMonitor() {
                         timestamp: new Date().toISOString(),
                         error: null
                       })
-                    }}
+                    }} size="sm"
+                    variant="ghost"
                   >
                     Check
                   </Button>

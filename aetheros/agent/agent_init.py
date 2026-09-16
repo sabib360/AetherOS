@@ -52,11 +52,39 @@ from aetheros_cli.timeouts import get_provider_request_timeout
 from aetheros_constants import get_aetheros_home
 from utils import base_url_host_matches
 
+# Security imports
+from aetheros_security.identity import (
+    get_identity_registry,
+    AgentIdentity,
+    PrincipalStatus,
+    TrustLevel,
+)
+from aetheros_security.tokens import get_token_manager
+from aetheros_security.runtime import SecurityContext, set_security_context
+
 # Use the same logger name as run_agent so tests patching ``run_agent.logger``
 # capture our warnings.  (run_agent.py also does
 # ``logger = logging.getLogger(__name__)``, which resolves to "run_agent"
 # from inside that module.)
 logger = logging.getLogger("run_agent")
+
+
+def _control_plane_tool_authorization_enabled() -> bool:
+    """Mirror of model_tools._tool_authorization_enabled for provisioning.
+
+    Local copy avoids importing model_tools (and its full tool discovery
+    chain) during agent construction. Same config key, same
+    fail-open-to-False semantics. Module-level so tests can patch it.
+    """
+    try:
+        from aetheros_cli.config import load_config_readonly
+
+        security_cfg = load_config_readonly().get("security") or {}
+        return bool(
+            (security_cfg.get("control_plane") or {}).get("tool_authorization", False)
+        )
+    except Exception:
+        return False
 
 
 def _ra():
@@ -1027,6 +1055,66 @@ def init_agent(
     except Exception:
         os.environ["AETHEROS_SESSION_ID"] = agent.session_id
 
+    # --- Security context binding (zero-trust identity & session) ---
+    # Runs whenever the control-plane ``tool_authorization`` gate is enabled.
+    # Historically this block was nested inside the except-fallback above, so
+    # it only executed when session-context setup FAILED — leaving the PEP in
+    # model_tools permanently dormant. The gate here matches the dispatch-side
+    # gate so provisioning and enforcement switch together.
+    if _control_plane_tool_authorization_enabled():
+        try:
+            # Determine user principal
+            user_id = getattr(agent, "user_id", None) or getattr(agent, "user_id_alt", None) or "local"
+            user_principal = f"user:{user_id}"
+            # Determine agent principal (use session ID for simplicity; could be more stable)
+            agent_principal = f"agent:{agent.session_id}"
+            # Register user principal if not already registered
+            reg = get_identity_registry()
+            # Register or update user identity (standard trust level)
+            reg.register_user(user_id, scopes=[])
+            # Register agent identity (owned by user)
+            agent_identity = AgentIdentity(
+                agent_id=agent.session_id,
+                agent_type=getattr(agent, "provider", "unknown") or "unknown",
+                agent_version="0.0.0",
+                owner=user_principal,
+                trust_level=TrustLevel.STANDARD,  # default trust
+                capabilities=[],  # will be populated via grants/permissions
+                permissions=[],   # will be populated via grants
+                workspace=getattr(agent, "workspace", ""),
+                session_scope="",  # will be set via token scopes
+                status=PrincipalStatus.ACTIVE,
+            )
+            reg.register_agent(agent_identity)
+            # Create a session token for the user principal (bearer token)
+            token_mgr = get_token_manager()
+            # Scopes: we can derive from enabled toolsets or use a default set
+            # For now, use a broad set; finer-grained scoping can be added later
+            scopes = ["*"]  # temporary broad scope; refine with policy
+            session_token = token_mgr.create(
+                principal=user_principal,
+                typ="bearer",
+                scp=scopes,
+                expires_in=3600,  # 1 hour default
+            )
+            # Set security context
+            set_security_context(
+                SecurityContext(
+                    principal=user_principal,
+                    user_id=user_id,
+                    agent_id=agent_principal,
+                    session_token=session_token,
+                    delegation_depth=0,
+                    mission=getattr(agent, "mission", ""),
+                    task=getattr(agent, "task", ""),
+                    attributes={},
+                )
+            )
+            logger.debug("Security context bound for user %s", user_principal)
+        except Exception as e:
+            logger.warning("Failed to bind security context: %s", e)
+            # Continue without security context; fallback to existing behavior
+
     # Session logs go into ~/.aetheros/sessions/ alongside gateway sessions
     aetheros_home = get_aetheros_home()
     agent.logs_dir = aetheros_home / "sessions"
@@ -1138,7 +1226,7 @@ def init_agent(
             if _mem_provider_name and _mem_provider_name.strip():
                 from agent.memory_manager import MemoryManager as _MemoryManager
                 from plugins.memory import load_memory_provider as _load_mem
-                agent._memory_manager = _MemoryManager()
+                agent._memory_manager = _MemoryManager(memory_store=agent._memory_store)
                 _mp = _load_mem(_mem_provider_name)
                 if _mp and _mp.is_available():
                     agent._memory_manager.add_provider(_mp)
@@ -1198,7 +1286,7 @@ def init_agent(
     # same tools via ctx.register_tool(), which lands in agent.tools
     # through _ra().get_tool_definitions()).  Duplicate function names cause
     # 400 errors on providers that enforce unique names (e.g. Xiaomi
-    # MiMo via Nous Portal).
+    # MiMo via AetherOS).
     #
     # Respect the platform's enabled_toolsets configuration (#5544):
     #   enabled_toolsets is None        → no filter, inject (backward compat)

@@ -1,10 +1,22 @@
 import { useStore } from '@nanostores/react'
 import { useMemo } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
+import {
+  Activity,
+  FolderOpen,
+  Layers3,
+  Plus,
+  SearchIcon as Search,
+  Trash2,
+  Users,
+  Wrench
+} from '@/lib/icons'
+import { cn } from '@/lib/utils'
+import { notify } from '@/store/notifications'
 import {
   $workspaceManager,
   addLayout,
@@ -15,21 +27,6 @@ import {
   setWorkspaceTab
 } from '@/store/workspace-manager'
 import type { WorkspaceLayout } from '@/store/workspace-manager'
-import {
-  Activity,
-  Clock,
-  FolderOpen,
-  Globe,
-  Layers3,
-  Monitor as LayoutDashboard,
-  Plus,
-  SearchIcon as Search,
-  Trash2,
-  Users,
-  Wrench
-} from '@/lib/icons'
-import { cn } from '@/lib/utils'
-import { notify } from '@/store/notifications'
 
 const TYPE_ICONS: Record<string, any> = {
   session: Activity,
@@ -58,7 +55,9 @@ export function WorkspaceManagerView() {
 
   const filteredShortcuts = useMemo(() => {
     const q = state.searchQuery.toLowerCase()
-    if (!q) return state.shortcuts
+
+    if (!q) {return state.shortcuts}
+
     return state.shortcuts.filter(s => s.name.toLowerCase().includes(q) || s.path.toLowerCase().includes(q))
   }, [state.shortcuts, state.searchQuery])
 
@@ -77,6 +76,7 @@ export function WorkspaceManagerView() {
         <div className="flex shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary)">
           {tabs.map(tab => {
             const Icon = tab.icon
+
             return (
               <button
                 className={cn(
@@ -98,7 +98,7 @@ export function WorkspaceManagerView() {
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {state.layouts.map(layout => (
-                <LayoutCard key={layout.id} layout={layout} isActive={layout.id === state.activeLayoutId} />
+                <LayoutCard isActive={layout.id === state.activeLayoutId} key={layout.id} layout={layout} />
               ))}
             </div>
             <Button
@@ -200,6 +200,7 @@ function LayoutCard({ layout, isActive }: { layout: WorkspaceLayout; isActive: b
       <div className="mt-2 space-y-1">
         {layout.tabs.map(tab => {
           const Icon = TYPE_ICONS[tab.type] || Activity
+
           return (
             <div className="flex items-center gap-2 text-[0.6rem] text-muted-foreground" key={tab.id}>
               <Icon className="size-2.5 shrink-0" />
@@ -230,8 +231,12 @@ function LayoutCard({ layout, isActive }: { layout: WorkspaceLayout; isActive: b
 
 function formatRelative(ts: number): string {
   const diff = Date.now() - ts
-  if (diff < 60000) return 'now'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+
+  if (diff < 60000) {return 'now'}
+
+  if (diff < 3600000) {return `${Math.floor(diff / 60000)}m ago`}
+
+  if (diff < 86400000) {return `${Math.floor(diff / 3600000)}h ago`}
+
   return `${Math.floor(diff / 86400000)}d ago`
 }

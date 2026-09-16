@@ -1,6 +1,5 @@
-import { Button } from '@/components/ui/button'
-import { Codicon } from '@/components/ui/codicon'
 import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
+import { Codicon } from '@/components/ui/codicon'
 
 export function HelpView() {
   const links = [

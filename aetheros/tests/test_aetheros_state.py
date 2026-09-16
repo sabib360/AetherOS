@@ -3852,6 +3852,230 @@ class TestSessionArchive:
 
 
 
+class TestSessionFolders:
+    """Session folders are lightweight string labels assigned to sessions."""
+
+    def _seed(self, db, sid):
+        db.create_session(session_id=sid, source="cli")
+        db.append_message(session_id=sid, role="user", content=f"hello from {sid}")
+
+    def test_set_and_get_folder(self, db):
+        self._seed(db, "s1")
+        assert db.set_session_folder("s1", "work") is True
+        assert db.get_session_folder("s1") == "work"
+
+    def test_clear_folder_with_none_or_whitespace(self, db):
+        self._seed(db, "s1")
+        db.set_session_folder("s1", "work")
+        assert db.set_session_folder("s1", None) is True
+        assert db.get_session_folder("s1") is None
+        db.set_session_folder("s1", "work")
+        assert db.set_session_folder("s1", "   ") is True
+        assert db.get_session_folder("s1") is None
+
+    def test_folder_sanitized(self, db):
+        self._seed(db, "s1")
+        db.set_session_folder("s1", "  Work   Projects  ")
+        assert db.get_session_folder("s1") == "Work Projects"
+
+    def test_folder_too_long_rejected(self, db):
+        self._seed(db, "s1")
+        with pytest.raises(ValueError):
+            db.set_session_folder("s1", "x" * (db.MAX_TITLE_LENGTH + 1))
+
+    def test_set_folder_missing_row(self, db):
+        assert db.set_session_folder("nope", "work") is False
+
+    def test_list_folders_counts(self, db):
+        self._seed(db, "s1")
+        self._seed(db, "s2")
+        self._seed(db, "s3")
+        db.set_session_folder("s1", "work")
+        db.set_session_folder("s2", "work")
+        db.set_session_folder("s3", "personal")
+
+        folders = {f["folder"]: f["session_count"] for f in db.list_folders()}
+        assert folders == {"work": 2, "personal": 1}
+
+    def test_list_folders_excludes_unassigned(self, db):
+        self._seed(db, "s1")
+        self._seed(db, "s2")
+        db.set_session_folder("s1", "work")
+        folders = db.list_folders()
+        assert folders == [{"folder": "work", "session_count": 1}]
+
+    def test_list_folders_source_filter(self, db):
+        self._seed(db, "s1")
+        db.create_session(session_id="t1", source="telegram")
+        db.set_session_folder("s1", "work")
+        db.set_session_folder("t1", "work")
+        folders = db.list_folders(source="cli")
+        assert folders == [{"folder": "work", "session_count": 1}]
+
+    def test_folder_surfaces_in_listing(self, db):
+        self._seed(db, "s1")
+        db.set_session_folder("s1", "work")
+        rows = db.list_sessions_rich(source="cli", limit=10)
+        assert rows[0]["folder"] == "work"
+
+    def test_folder_filter_in_listing(self, db):
+        self._seed(db, "s1")
+        self._seed(db, "s2")
+        db.set_session_folder("s1", "work")
+        rows = db.list_sessions_rich(source="cli", limit=10, folder="work")
+        assert [s["id"] for s in rows] == ["s1"]
+
+    def test_empty_folder_filter_lists_unassigned(self, db):
+        self._seed(db, "s1")
+        self._seed(db, "s2")
+        db.set_session_folder("s1", "work")
+        rows = db.list_sessions_rich(source="cli", limit=10, folder="")
+        assert [s["id"] for s in rows] == ["s2"]
+
+    def test_folder_persists_after_reopen(self, db):
+        self._seed(db, "s1")
+        db.set_session_folder("s1", "work")
+        db.end_session("s1", "user_exit")
+        db.reopen_session("s1")
+        assert db.get_session_folder("s1") == "work"
+
+
+class TestSessionPin:
+    """Pinned sessions float to the top of listings."""
+
+    def _seed(self, db, sid):
+        db.create_session(session_id=sid, source="cli")
+        db.append_message(session_id=sid, role="user", content=f"hello from {sid}")
+
+    def test_pin_roundtrip(self, db):
+        self._seed(db, "s1")
+        assert db.set_session_pinned("s1", True) is True
+        assert db.is_session_pinned("s1") is True
+        assert db.set_session_pinned("s1", False) is True
+        assert db.is_session_pinned("s1") is False
+
+    def test_pin_missing_row(self, db):
+        assert db.set_session_pinned("nope", True) is False
+        assert db.is_session_pinned("nope") is False
+
+    def test_unpinned_by_default(self, db):
+        self._seed(db, "s1")
+        assert db.is_session_pinned("s1") is False
+
+    def test_pinned_surfaces_in_listing(self, db):
+        self._seed(db, "s1")
+        db.set_session_pinned("s1", True)
+        rows = db.list_sessions_rich(source="cli", limit=10)
+        assert rows[0]["pinned"] == 1
+
+    def test_pinned_first_ordering(self, db):
+        self._seed(db, "old")
+        self._seed(db, "new")
+        db.set_session_pinned("old", True)
+        rows = db.list_sessions_rich(source="cli", limit=10, pinned_first=True)
+        assert [s["id"] for s in rows] == ["old", "new"]
+
+    def test_pinned_first_preserves_group_order(self, db):
+        # Two pinned + one unpinned: pinned group keeps started_at DESC order,
+        # then the unpinned group.
+        self._seed(db, "a")
+        self._seed(db, "b")
+        self._seed(db, "c")
+        db.set_session_pinned("a", True)
+        db.set_session_pinned("c", True)
+        rows = db.list_sessions_rich(source="cli", limit=10, pinned_first=True)
+        ids = [s["id"] for s in rows]
+        assert ids.index("c") < ids.index("b")
+        assert ids.index("a") < ids.index("b")
+
+
+class TestSessionImport:
+    """Import round-trips export_session / export_all output."""
+
+    def _seed(self, db, sid, title=None):
+        db.create_session(session_id=sid, source="cli", model="test")
+        db.append_message(session_id=sid, role="user", content="Hello")
+        db.append_message(session_id=sid, role="assistant", content="Hi")
+        if title:
+            db.set_session_title(sid, title)
+        return db.export_session(sid)
+
+    def test_import_creates_new_id(self, db):
+        export = self._seed(db, "s1")
+        new_id = db.import_session(export)
+        assert new_id is not None
+        assert new_id != "s1"
+        assert db.get_session(new_id) is not None
+
+    def test_import_preserves_messages(self, db):
+        export = self._seed(db, "s1")
+        new_id = db.import_session(export)
+        messages = db.get_messages(new_id)
+        assert len(messages) == 2
+        assert messages[0]["role"] == "user"
+        assert messages[0]["content"] == "Hello"
+        assert messages[1]["role"] == "assistant"
+        assert messages[1]["content"] == "Hi"
+
+    def test_import_preserves_title(self, db):
+        export = self._seed(db, "s1", title="My Session")
+        # Original still holds the title, so the copy gets a numbered variant
+        # (same behavior as /branch) instead of dropping the title.
+        new_id = db.import_session(export)
+        assert db.get_session_title(new_id) == "My Session #2"
+
+    def test_import_restores_title_when_original_gone(self, db):
+        export = self._seed(db, "s1", title="My Session")
+        assert db.delete_session("s1") is True
+        new_id = db.import_session(export)
+        assert db.get_session_title(new_id) == "My Session"
+
+    def test_import_with_source_override(self, db):
+        export = self._seed(db, "s1")
+        new_id = db.import_session(export, source="telegram")
+        assert db.get_session(new_id)["source"] == "telegram"
+
+    def test_import_with_folder_and_pin(self, db):
+        export = self._seed(db, "s1")
+        new_id = db.import_session(export, folder="work", pinned=True)
+        assert db.get_session_folder(new_id) == "work"
+        assert db.is_session_pinned(new_id) is True
+
+    def test_import_keeps_original_id_when_requested(self, db):
+        export = self._seed(db, "s1")
+        # Remove the original so the id is free, then import in place.
+        assert db.delete_session("s1") is True
+        new_id = db.import_session(export, new_id=False)
+        assert new_id == "s1"
+        assert len(db.get_messages("s1")) == 2
+
+    def test_import_collision_rejected(self, db):
+        export = self._seed(db, "s1")
+        with pytest.raises(ValueError):
+            db.import_session(export, new_id=False)
+        # A second import must not clobber the existing row's messages.
+        assert len(db.get_messages("s1")) == 2
+
+    def test_import_rejects_bad_data(self, db):
+        with pytest.raises(ValueError):
+            db.import_session("not-a-dict")
+        assert db.import_session({}) is None
+        assert db.import_session({"messages": []}) is None
+
+    def test_import_roundtrip_equals_export(self, db):
+        export = self._seed(db, "s1", title="RT")
+        db.set_session_folder("s1", "work")
+        db.set_session_pinned("s1", True)
+        export = db.export_session("s1")
+        new_id = db.import_session(export)
+        re_export = db.export_session(new_id)
+        assert len(re_export["messages"]) == 2
+        assert re_export["folder"] == "work"
+        assert re_export["pinned"] == 1
+        # Title collides with the still-live original → numbered variant.
+        assert re_export["title"] == "RT #2"
+
+
 class TestSessionIdSearch:
     """Session id search backs Desktop's Search Sessions UX."""
 

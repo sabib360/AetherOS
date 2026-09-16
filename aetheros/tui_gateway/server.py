@@ -898,7 +898,7 @@ def _wait_agent(session: dict, rid: str, timeout: float = 30.0) -> dict | None:
 def _start_agent_build(sid: str, session: dict) -> None:
     """Start building the real AIAgent for a TUI session, once.
 
-    Classic `hermes` shows the prompt before constructing AIAgent; the TUI used
+    Classic `aetheros` shows the prompt before constructing AIAgent; the TUI used
     to eagerly build it during session.create, making startup feel blocked on
     tool discovery/model metadata even though the composer was visible.  Keep
     the shell responsive by deferring this work until the first prompt (or any
@@ -1016,6 +1016,29 @@ def _start_agent_build(sid: str, session: dict) -> None:
 def _sess_nowait(params, rid):
     s = _sessions.get(params.get("session_id") or "")
     return (s, None) if s else (None, _err(rid, 4001, "session not found"))
+
+
+def _rpc_resolve_session_key(params, rid):
+    """Resolve the session key for an RPC that can target any session.
+
+    ``params["session_id"]`` may be either a live runtime session id (sid)
+    or a persisted session key; both resolve to the DB session key. When
+    omitted, the active live session is used. Returns ``(key, None)`` or
+    ``(None, err)``.
+    """
+    requested = (params.get("session_id") or "").strip()
+    if requested:
+        live = _sessions.get(requested)
+        if live:
+            return live.get("session_key") or requested, None
+        db = _get_db()
+        if db is not None and db.get_session(requested):
+            return requested, None
+        return (None, _err(rid, 4007, f"session not found: {requested}"))
+    session, err = _sess_nowait(params, rid)
+    if err:
+        return (None, err)
+    return session["session_key"], None
 
 
 def _sess(params, rid):
@@ -3721,9 +3744,16 @@ def _(rid, params: dict) -> dict:
         # short; the compression-tip projection in ``list_sessions_rich``
         # can also merge rows.
         fetch_limit = max(limit * 2, 200)
+        folder_filter = params.get("folder")
+        folder_arg = (folder_filter or "").strip() if folder_filter is not None else None
         rows = [
             s
-            for s in db.list_sessions_rich(source=None, limit=fetch_limit)
+            for s in db.list_sessions_rich(
+                source=None,
+                limit=fetch_limit,
+                folder=folder_arg,
+                pinned_first=bool(params.get("pinned_first")),
+            )
             if (s.get("source") or "").strip().lower() not in deny
         ][:limit]
         return _ok(
@@ -3737,6 +3767,8 @@ def _(rid, params: dict) -> dict:
                         "started_at": s.get("started_at") or 0,
                         "message_count": s.get("message_count") or 0,
                         "source": s.get("source") or "",
+                        "folder": s.get("folder") or "",
+                        "pinned": bool(s.get("pinned")),
                     }
                     for s in rows
                 ]
@@ -4253,6 +4285,98 @@ def _(rid, params: dict) -> dict:
         return _err(rid, 4022, str(e))
     except Exception as e:
         return _err(rid, 5007, str(e))
+
+
+@method("session.folder.set")
+def _(rid, params: dict) -> dict:
+    """Assign a folder to a session (or clear it with ``folder: ""``).
+
+    ``params``: ``session_id`` (defaults to the active session), ``folder``
+    (label or empty string to clear). Returns ``{"session_id", "folder"}``.
+    """
+    key, err = _rpc_resolve_session_key(params, rid)
+    if err:
+        return err
+    folder = (params.get("folder") or "").strip() or None
+    db = _get_db()
+    if db is None:
+        return _db_unavailable_error(rid, code=5006)
+    try:
+        if not db.set_session_folder(key, folder):
+            return _err(rid, 4007, f"session not found: {key}")
+        return _ok(rid, {"session_id": key, "folder": folder})
+    except ValueError as e:
+        return _err(rid, 4023, str(e))
+    except Exception as e:
+        return _err(rid, 5006, str(e))
+
+
+@method("session.pin")
+def _(rid, params: dict) -> dict:
+    """Pin or unpin a session.
+
+    ``params``: ``session_id`` (defaults to the active session), ``pinned``
+    (bool). Returns ``{"session_id", "pinned"}``.
+    """
+    key, err = _rpc_resolve_session_key(params, rid)
+    if err:
+        return err
+    db = _get_db()
+    if db is None:
+        return _db_unavailable_error(rid, code=5006)
+    pinned = bool(params.get("pinned", True))
+    try:
+        if not db.set_session_pinned(key, pinned):
+            return _err(rid, 4007, f"session not found: {key}")
+        return _ok(rid, {"session_id": key, "pinned": pinned})
+    except Exception as e:
+        return _err(rid, 5006, str(e))
+
+
+@method("session.folders.list")
+def _(rid, params: dict) -> dict:
+    """List all session folders with per-folder session counts.
+
+    Returns ``{"folders": [{"folder", "session_count"}, ...]}``.
+    """
+    db = _get_db()
+    if db is None:
+        return _db_unavailable_error(rid, code=5006)
+    try:
+        return _ok(rid, {"folders": db.list_folders()})
+    except Exception as e:
+        return _err(rid, 5006, str(e))
+
+
+@method("session.import")
+def _(rid, params: dict) -> dict:
+    """Import a session from an exported session dict.
+
+    ``params``: ``data`` (a dict produced by ``export_session`` /
+    ``export_all``), optional ``folder`` label and ``pinned`` bool. The
+    session is imported as a copy with a fresh id (never overwrites an
+    existing session). Returns ``{"session_id": <new id>}``.
+    """
+    data = params.get("data")
+    if not isinstance(data, dict):
+        return _err(rid, 4024, "data must be a session dict (export_session / export_all output)")
+    db = _get_db()
+    if db is None:
+        return _db_unavailable_error(rid, code=5006)
+    try:
+        new_id = db.import_session(
+            data,
+            new_id=True,
+            folder=(params.get("folder") or "").strip() or None,
+            pinned=bool(params.get("pinned")),
+        )
+        if not new_id:
+            return _err(rid, 4025, "no usable messages in import data")
+        return _ok(rid, {"session_id": new_id})
+    except ValueError as e:
+        return _err(rid, 4026, str(e))
+    except Exception as e:
+        return _err(rid, 5006, str(e))
 
 
 @method("handoff.request")
@@ -7940,14 +8064,14 @@ def _(rid, params: dict) -> dict:
 def _cli_exec_blocked(argv: list[str]) -> str | None:
     """Return user hint if this argv must not run headless in the gateway process."""
     if not argv:
-        return "bare `hermes` is interactive — use `/aetheros chat -q …` or run `aetheros` in another terminal"
+        return "bare `aetheros` is interactive — use `/aetheros chat -q …` or run `aetheros` in another terminal"
     a0 = argv[0].lower()
     if a0 == "setup":
         return "`aetheros setup` needs a full terminal — run it outside the TUI"
     if a0 == "gateway":
         return "`aetheros gateway` is long-running — run it in another terminal"
     if a0 == "sessions" and len(argv) > 1 and argv[1].lower() == "browse":
-        return "`hermes sessions browse` is interactive — use /resume here, or run browse in another terminal"
+        return "`aetheros sessions browse` is interactive — use /resume here, or run browse in another terminal"
     if a0 == "config" and len(argv) > 1 and argv[1].lower() == "edit":
         return "`aetheros config edit` needs $EDITOR in a real terminal"
     return None
@@ -10265,3 +10389,690 @@ def _(rid, params: dict) -> dict:
         return _err(rid, 5002, "command timed out (30s)")
     except Exception as e:
         return _err(rid, 5003, str(e))
+
+
+# ---------------------------------------------------------------------------
+# Memory 2.0 (Master 41): narrow typed IPC over the MemoryService facade.
+# Raw storage / filesystem / DB handles are never exposed; every method
+# returns plain JSON built from measured backend state.
+# ---------------------------------------------------------------------------
+
+_memory2_singleton = None
+_memory2_lock = None
+
+
+def _get_memory2():
+    global _memory2_singleton, _memory2_lock
+    import threading as _th
+
+    if _memory2_lock is None:
+        _memory2_lock = _th.Lock()
+    with _memory2_lock:
+        if _memory2_singleton is None:
+            from aetheros_memory_intelligence.service import MemoryService
+
+            _memory2_singleton = MemoryService()
+            _memory2_singleton.initialize()
+        return _memory2_singleton
+
+
+@method("memory2.search")
+def _(rid, params: dict) -> dict:
+    try:
+        svc = _get_memory2()
+        out = svc.retrieve(
+            params.get("query", ""),
+            project_id=params.get("project_id", ""),
+            task_id=params.get("task_id", ""),
+            top_k=int(params.get("top_k", 8) or 8),
+            budget=int(params.get("budget", 0) or 0),
+            mode=params.get("mode", "hybrid"),
+        )
+        return _ok(rid, out)
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.get")
+def _(rid, params: dict) -> dict:
+    try:
+        rec = _get_memory2().get(params.get("id", ""))
+        if rec is None:
+            return _err(rid, 5104, "not found")
+        return _ok(rid, {"record": rec})
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.explain")
+def _(rid, params: dict) -> dict:
+    try:
+        exp = _get_memory2().explain(params.get("id", ""))
+        if exp is None:
+            return _err(rid, 5104, "not found")
+        return _ok(rid, {"explanation": exp})
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.create")
+def _(rid, params: dict) -> dict:
+    try:
+        from aetheros_memory_intelligence.record import (
+            ProvenanceKind,
+            RecordScope,
+            RecordType,
+        )
+
+        svc = _get_memory2()
+        rtype = params.get("type", "")
+        out = svc.remember(
+            params.get("content", ""),
+            record_type=RecordType(rtype) if rtype else None,
+            scope=RecordScope(params.get("scope", "user")),
+            provenance=ProvenanceKind(params.get("provenance", "user_stated")),
+            project_id=params.get("project_id", ""),
+            task_id=params.get("task_id", ""),
+            user_confirmed=bool(params.get("user_confirmed", False)),
+            explicit=bool(params.get("explicit", True)),
+        )
+        return _ok(rid, out)
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.forget")
+def _(rid, params: dict) -> dict:
+    try:
+        out = _get_memory2().forget(
+            record_id=params.get("id", ""),
+            topic=params.get("topic", ""),
+            project_id=params.get("project_id", ""),
+            all_memories=bool(params.get("all", False)),
+        )
+        return _ok(rid, out)
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.project")
+def _(rid, params: dict) -> dict:
+    try:
+        view = _get_memory2().get_project_memory(params.get("project_id", ""))
+        return _ok(rid, {"project": view})
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.graph")
+def _(rid, params: dict) -> dict:
+    try:
+        g = _get_memory2().get_entity_graph(
+            params.get("entity_id", ""),
+            depth=int(params.get("depth", 1) or 1),
+            project_id=params.get("project_id", ""),
+        )
+        return _ok(rid, {"graph": g})
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.timeline")
+def _(rid, params: dict) -> dict:
+    try:
+        items = _get_memory2().get_timeline(
+            project_id=params.get("project_id", ""),
+            record_type=params.get("type", ""),
+            days=int(params.get("days", 30) or 30),
+            limit=int(params.get("limit", 100) or 100),
+        )
+        return _ok(rid, {"items": items})
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.health")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_memory2().health())
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.consolidate")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_memory2().consolidate())
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+@method("memory2.export")
+def _(rid, params: dict) -> dict:
+    try:
+        import tempfile as _tf
+
+        svc = _get_memory2()
+        fd, tmp = _tf.mkstemp(suffix=".json", prefix="aetheros-memory-export-")
+        import os as _os
+
+        _os.close(fd)
+        from pathlib import Path as _P
+
+        out = svc.export(_P(tmp))
+        # Return inline payload (bounded) instead of a raw file handle.
+        payload = _P(tmp).read_text(encoding="utf-8")
+        try:
+            _os.unlink(tmp)
+        except OSError:
+            pass
+        if len(payload) > 512_000:
+            return _err(rid, 5105, "export too large to return inline; use CLI")
+        import json as _json
+
+        return _ok(rid, {"export": _json.loads(payload), "counts": out})
+    except Exception as e:
+        return _err(rid, 5101, str(e))
+
+
+# ---------------------------------------------------------------------------
+# Swarm Center (Master 42): narrow typed IPC over the swarm orchestrator.
+# Live state only; no simulated agents/messages.
+# ---------------------------------------------------------------------------
+
+_swarm_singleton = None
+_swarm_lock = None
+
+
+def _get_swarm():
+    global _swarm_singleton, _swarm_lock
+    import threading as _th
+
+    if _swarm_lock is None:
+        _swarm_lock = _th.Lock()
+    with _swarm_lock:
+        if _swarm_singleton is None:
+            from aetheros_swarm.orchestrator import MultiAgentOrchestrator
+
+            _swarm_singleton = MultiAgentOrchestrator()
+        return _swarm_singleton
+
+
+def _swarm_run_view(run) -> dict:
+    return {
+        "run_id": run.run_id,
+        "goal": run.goal,
+        "status": run.status,
+        "topology": run.decision.topology.value if run.decision else "",
+        "mode": run.decision.mode if run.decision else "",
+        "roles": run.decision.roles if run.decision else [],
+        "tasks": [
+            {
+                "id": t.id,
+                "goal": t.goal,
+                "state": t.state.value,
+                "role": t.required_role,
+                "agent": t.assigned_agent,
+                "deps": t.dependencies,
+                "error": t.error,
+            }
+            for t in run.tasks
+        ],
+        "agents": [
+            {
+                "id": a.id,
+                "role": a.role,
+                "status": a.status.value,
+                "tools": a.tools,
+                "tokens": a.tokens_used,
+                "cost": a.cost_used_usd,
+                "current_action": a.current_action,
+                "errors": a.errors,
+            }
+            for a in run.agents.values()
+        ],
+        "final": run.final.to_dict() if run.final else None,
+    }
+
+
+@method("swarm.start")
+def _(rid, params: dict) -> dict:
+    try:
+        orch = _get_swarm()
+        run = orch.plan(
+            params.get("goal", ""),
+            force_single=bool(params.get("force_single", False)),
+            project_id=params.get("project_id", ""),
+        )
+        if params.get("execute", False):
+            orch.run(run)
+        return _ok(rid, _swarm_run_view(run))
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.status")
+def _(rid, params: dict) -> dict:
+    try:
+        run = _get_swarm().get_run(params.get("run_id", ""))
+        if run is None:
+            return _err(rid, 5204, "run not found")
+        return _ok(rid, _swarm_run_view(run))
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.stop")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"stopped": _get_swarm().stop(params.get("run_id", ""))})
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.pause")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"paused": _get_swarm().pause(params.get("run_id", ""))})
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.resume")
+def _(rid, params: dict) -> dict:
+    try:
+        run = _get_swarm().resume(params.get("run_id", ""))
+        if run is None:
+            return _err(rid, 5204, "run not found or no checkpoint")
+        return _ok(rid, _swarm_run_view(run))
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.approve")
+def _(rid, params: dict) -> dict:
+    try:
+        ok = _get_swarm().approvals.resolve(
+            params.get("request_id", ""), bool(params.get("approved", True))
+        )
+        return _ok(rid, {"resolved": ok})
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.events")
+def _(rid, params: dict) -> dict:
+    try:
+        orch = _get_swarm()
+        run = orch.get_run(params.get("run_id", ""))
+        if run is None:
+            return _err(rid, 5204, "run not found")
+        evts = orch.events.for_run(run.run_id, after_seq=int(params.get("after_seq", 0) or 0))
+        return _ok(
+            rid,
+            {
+                "events": [
+                    {
+                        "seq": e.seq,
+                        "kind": e.kind,
+                        "task_id": e.task_id,
+                        "agent_id": e.agent_id,
+                        "at": e.timestamp,
+                        "detail": e.detail,
+                    }
+                    for e in evts
+                ]
+            },
+        )
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+@method("swarm.trace")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"trace": _get_swarm().tracer.trace_tree(params.get("run_id", ""))})
+    except Exception as e:
+        return _err(rid, 5201, str(e))
+
+
+# ---------------------------------------------------------------------------
+# Automation Center (Master 43): narrow typed IPC over AutomationService.
+# Live state only; external sends/notifications only fire when authorized.
+# ---------------------------------------------------------------------------
+
+_autonomy_singleton = None
+_autonomy_lock = None
+
+
+def _get_autonomy():
+    global _autonomy_singleton, _autonomy_lock
+    import threading as _th
+
+    if _autonomy_lock is None:
+        _autonomy_lock = _th.Lock()
+    with _autonomy_lock:
+        if _autonomy_singleton is None:
+            from aetheros_autonomy.service import AutomationService
+
+            _autonomy_singleton = AutomationService()
+            _autonomy_singleton.initialize()
+        return _autonomy_singleton
+
+
+@method("automation.create")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_autonomy().create(
+            params.get("definition", {}), owner=params.get("owner", "")))
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.preview")
+def _(rid, params: dict) -> dict:
+    try:
+        p = _get_autonomy().preview(params.get("id", ""))
+        if p is None:
+            return _err(rid, 5304, "not found")
+        return _ok(rid, {"preview": p})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.enable")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"enabled": _get_autonomy().enable(params.get("id", ""))})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.disable")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"disabled": _get_autonomy().disable(params.get("id", ""))})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.delete")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"deleted": _get_autonomy().delete(params.get("id", ""))})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.run")
+def _(rid, params: dict) -> dict:
+    try:
+        r = _get_autonomy().run_now(params.get("id", ""),
+                                    dry_run=bool(params.get("dry_run", False)))
+        if r is None:
+            return _err(rid, 5304, "not found or not enabled")
+        return _ok(rid, {"run": r})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.runs")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"runs": _get_autonomy().runs(
+            params.get("id", ""), int(params.get("limit", 50) or 50))})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.search")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"automations": _get_autonomy().search(
+            query=params.get("query", ""), status=params.get("status", ""),
+            trigger=params.get("trigger", ""), project=params.get("project", ""))})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.build")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_autonomy().build_from_text(
+            params.get("text", ""), tz=params.get("timezone", "UTC")))
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.template")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_autonomy().from_template(
+            params.get("name", ""), params.get("arg", "")))
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.health")
+def _(rid, params: dict) -> dict:
+    try:
+        svc = _get_autonomy()
+        return _ok(rid, {"health": svc.health(), "metrics": svc.metrics()})
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+@method("automation.stop_all")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_autonomy().emergency_stop())
+    except Exception as e:
+        return _err(rid, 5301, str(e))
+
+
+# ---------------------------------------------------------------------------
+# Extensions Center (Master 44): strict typed IPC over ExtensionService.
+# Sender/payload validated by the JSON-RPC dispatcher; extensionIds are
+# opaque strings; no raw renderer/Node/fs access is exposed.
+# ---------------------------------------------------------------------------
+
+_extensions_singleton = None
+_extensions_lock = None
+
+
+def _get_extensions():
+    global _extensions_singleton, _extensions_lock
+    import threading as _th
+
+    if _extensions_lock is None:
+        _extensions_lock = _th.Lock()
+    with _extensions_lock:
+        if _extensions_singleton is None:
+            from aetheros_extensions.service import ExtensionService
+
+            _extensions_singleton = ExtensionService()
+            _extensions_singleton.initialize()
+        return _extensions_singleton
+
+
+@method("extension.list")
+def _(rid, params: dict) -> dict:
+    try:
+        svc = _get_extensions()
+        recs = svc.list(query=params.get("query", ""),
+                        ext_type=params.get("type", ""),
+                        state=params.get("state", ""))
+        return _ok(rid, {"extensions": recs, "total": len(recs)})
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.info")
+def _(rid, params: dict) -> dict:
+    try:
+        info = _get_extensions().info(params.get("id", ""))
+        if info is None:
+            return _err(rid, 5404, "unknown extension")
+        return _ok(rid, {"extension": info})
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.install")
+def _(rid, params: dict) -> dict:
+    try:
+        from pathlib import Path as _P
+
+        src = params.get("source", "")
+        p = _P(src)
+        if not p.exists():
+            return _err(rid, 5404, "source not found")
+        svc = _get_extensions()
+        if p.suffix == ".aetherext":
+            res = svc.install(package=p, source="local_package")
+        elif p.is_dir():
+            res = svc.install(src_dir=p, source="local")
+        else:
+            return _err(rid, 5402, "source must be .aetherext or directory")
+        return _ok(rid, res)
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.uninstall")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().uninstall(params.get("id", "")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.enable")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().enable(params.get("id", "")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.disable")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().disable(params.get("id", "")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.update")
+def _(rid, params: dict) -> dict:
+    try:
+        from pathlib import Path as _P
+
+        src = params.get("source", "")
+        p = _P(src)
+        svc = _get_extensions()
+        kw = {"package": p} if p.suffix == ".aetherext" else {"src_dir": p}
+        return _ok(rid, svc.update(params.get("id", ""), **kw))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.verify")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().verify(params.get("id", "")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.permissions")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().permissions(params.get("id", "")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.revoke")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().revoke_all(params.get("id", "")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.quarantine")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, _get_extensions().quarantine(
+            params.get("id", ""), params.get("reason", "manual quarantine")))
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+@method("extension.events")
+def _(rid, params: dict) -> dict:
+    try:
+        return _ok(rid, {"events": _get_extensions().events(
+            limit=int(params.get("limit", 200) or 200))})
+    except Exception as e:
+        return _err(rid, 5401, str(e))
+
+
+# -- Methods: agent.network.* (Master 46 Agent Network) -------------------
+# Typed IPC backed by aetheros_network.gateway.AgentGateway. All inputs are
+# validated in aetheros_network.ipc; authorization happens in main/backend.
+# The renderer never holds network credentials or raw sockets.
+try:
+    from aetheros_network.ipc import IPC_METHODS as _AGENT_NETWORK_IPC
+
+    def _register_agent_network_methods():
+        for _ipc_name, _ipc_fn in _AGENT_NETWORK_IPC.items():
+            def _wrapper(rid, params, _fn=_ipc_fn):
+                try:
+                    return _ok(rid, _fn(params or {}))
+                except KeyError as e:
+                    return _err(rid, 4404, str(e))
+                except ValueError as e:
+                    return _err(rid, 4400, str(e))
+                except PermissionError as e:
+                    return _err(rid, 4403, str(e))
+                except ConnectionError as e:
+                    return _err(rid, 4402, str(e))
+                except Exception as e:
+                    return _err(rid, 4500, "agent network error: %s" % e)
+
+            _methods[_ipc_name] = _wrapper
+
+    _register_agent_network_methods()
+except Exception as _e:  # pragma: no cover - never break gateway startup
+    print("[agent-network] ipc registration skipped: %s" % _e)
+
+
+# -- Methods: marketplace.* (Agent Marketplace + Economy) -------------------
+# Typed IPC backed by aetheros_agent_market. All inputs validated in
+# aetheros_agent_market.ipc; economics/policy enforced in backend engines.
+try:
+    from aetheros_agent_market.ipc import IPC_METHODS as _AGENT_MARKET_IPC
+
+    def _register_agent_market_methods():
+        for _ipc_name, _ipc_fn in _AGENT_MARKET_IPC.items():
+            def _wrapper(rid, params, _fn=_ipc_fn):
+                try:
+                    return _ok(rid, _fn(params or {}))
+                except KeyError as e:
+                    return _err(rid, 4604, str(e))
+                except ValueError as e:
+                    return _err(rid, 4600, str(e))
+                except PermissionError as e:
+                    return _err(rid, 4603, str(e))
+                except ConnectionError as e:
+                    return _err(rid, 4602, str(e))
+                except Exception as e:
+                    return _err(rid, 4600 + 99, "marketplace error: %s" % e)
+
+            _methods[_ipc_name] = _wrapper
+
+    _register_agent_market_methods()
+except Exception as _e:  # pragma: no cover - never break gateway startup
+    print("[agent-market] ipc registration skipped: %s" % _e)

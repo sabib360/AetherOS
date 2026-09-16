@@ -94,3 +94,81 @@ class NotificationService:
     def close(self):
         self._history.clear()
         self._listeners.clear()
+
+
+# ---------------------------------------------------------------------------
+# Toast action validation (Master 64.1 A2)
+#
+# Notification action payloads are UNTRUSTED INPUT. Approving task123 must
+# verify against live state: the task exists, still awaits approval, the
+# caller is authorized, the grant has not expired, the capability still
+# matches, and policy still permits. The notification itself is never
+# proof of authorization.
+# ---------------------------------------------------------------------------
+
+#: Actions the toast layer may ever carry. Anything else is rejected.
+TOAST_ACTION_ALLOWLIST = frozenset({
+    "approve", "deny", "open", "view", "stop", "retry", "dismiss",
+})
+
+#: Actions that resolve an approval MUST re-authorize (never trust payload).
+APPROVAL_ACTIONS = frozenset({"approve", "deny"})
+
+
+@dataclass
+class ToastActionRequest:
+    action_id: str
+    task_id: str = ""
+    agent_id: str = ""
+    resource_id: str = ""
+    user_id: str = ""
+    expires_at: float = 0.0
+    capability: str = ""
+
+
+@dataclass
+class ToastActionDecision:
+    allowed: bool
+    reasons: list[str] = field(default_factory=list)
+
+
+def validate_toast_action(
+    req: ToastActionRequest,
+    *,
+    now: float | None = None,
+    task_state: dict | None = None,
+    is_authorized: bool = False,
+    policy_permits: bool = True,
+) -> ToastActionDecision:
+    """Validate a toast action against live state.
+
+    `task_state` is the caller's live record for `req.task_id` (keys:
+    status, capability). Pure function — the Electron/backend caller
+    supplies real state; tests inject fixtures.
+    """
+    import time as _time
+
+    now = now if now is not None else _time.time()
+    reasons: list[str] = []
+
+    if req.action_id not in TOAST_ACTION_ALLOWLIST:
+        return ToastActionDecision(False, [f"unknown action '{req.action_id}'"])
+    if req.action_id in ("open", "view", "dismiss"):
+        return ToastActionDecision(True, ["navigation-only action"])
+    if not req.task_id:
+        return ToastActionDecision(False, ["task-bound action without task_id"])
+    if req.expires_at and now > req.expires_at:
+        return ToastActionDecision(False, ["action expired"])
+    if task_state is None:
+        return ToastActionDecision(False, ["task not found"])
+    if task_state.get("status") != "awaiting_approval" and req.action_id in APPROVAL_ACTIONS:
+        reasons.append(f"task status is '{task_state.get('status')}', not awaiting_approval")
+        return ToastActionDecision(False, reasons)
+    if req.capability and task_state.get("capability") and \
+            req.capability != task_state.get("capability"):
+        return ToastActionDecision(False, ["capability mismatch — re-approval required"])
+    if not is_authorized:
+        return ToastActionDecision(False, ["caller not authorized for this task"])
+    if not policy_permits:
+        return ToastActionDecision(False, ["policy no longer permits execution"])
+    return ToastActionDecision(True, ["live state verified"])

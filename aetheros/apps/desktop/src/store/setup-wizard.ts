@@ -136,7 +136,7 @@ const DEFAULT_PROFILE: WizardUserProfile = {
   language: 'en',
   country: '',
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  theme: 'nous',
+  theme: 'aetheros',
   accentColor: '',
   avatar: '',
   developerMode: false,
@@ -204,6 +204,7 @@ const DEFAULT_EXTENSIONS: WizardExtensions = {
 function loadDraft(): Partial<SetupWizardState> | null {
   try {
     const raw = localStorage.getItem('aetheros-setup-wizard-v1')
+
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -286,6 +287,7 @@ export function resumeSetupWizard() {
 
 export function goToStep(step: number) {
   const state = $setupWizard.get()
+
   if (step >= 0 && step < state.totalSteps) {
     patch({ currentStep: step, error: null })
   }
@@ -293,6 +295,7 @@ export function goToStep(step: number) {
 
 export function nextStep() {
   const state = $setupWizard.get()
+
   if (state.currentStep < state.totalSteps - 1) {
     goToStep(state.currentStep + 1)
   }
@@ -321,6 +324,7 @@ export function setProviders(providers: WizardProvider[]) {
 
 export function addProvider(provider: WizardProvider) {
   const current = $setupWizard.get().providers
+
   if (!current.find(p => p.slug === provider.slug)) {
     patch({ providers: [...current, provider] })
   }
@@ -334,6 +338,7 @@ export function updateProviderModels(slug: string, models: WizardModel[]) {
   const providers = $setupWizard.get().providers.map(p =>
     p.slug === slug ? { ...p, models } : p
   )
+
   patch({ providers })
 }
 
@@ -341,6 +346,7 @@ export function updateProviderAuth(slug: string, auth: { apiKey?: string; baseUr
   const providers = $setupWizard.get().providers.map(p =>
     p.slug === slug ? { ...p, ...auth, authenticated: true } : p
   )
+
   patch({ providers })
 }
 
@@ -352,6 +358,7 @@ export function toggleModelFavorite(modelId: string) {
   const models = $setupWizard.get().models.map(m =>
     m.id === modelId ? { ...m, favorite: !m.favorite } : m
   )
+
   patch({ models })
 }
 
@@ -359,6 +366,7 @@ export function updateService(id: string, update: Partial<WizardService>) {
   const services = $setupWizard.get().services.map(s =>
     s.id === id ? { ...s, ...update } : s
   )
+
   patch({ services })
 }
 
@@ -366,6 +374,7 @@ export function toggleService(id: string) {
   const services = $setupWizard.get().services.map(s =>
     s.id === id ? { ...s, enabled: !s.enabled } : s
   )
+
   patch({ services })
 }
 

@@ -629,6 +629,52 @@ class TestIdempotency:
             assert data["status"] == "duplicate"
             assert data["delivery_id"] == "msg_duplicate"
 
+    @pytest.mark.asyncio
+    async def test_headerless_distinct_events_not_dropped_as_duplicates(self):
+        """Two distinct events without any delivery header must both process.
+
+        Regression: the fallback delivery ID used to be a millisecond
+        timestamp, so two distinct events arriving within the same
+        millisecond collided and the second was wrongly dropped as a
+        duplicate.  Header-less events are never dedupable anyway
+        (retries don't carry the key), so they must be treated as unique.
+        """
+        routes = {"idem": {"secret": _INSECURE_NO_AUTH, "prompt": "test"}}
+        adapter = _make_adapter(routes=routes)
+        adapter.handle_message = AsyncMock()
+
+        app = _create_app(adapter)
+        async with TestClient(TestServer(app)) as cli:
+            resp1 = await cli.post("/webhooks/idem", json={"a": 1})
+            resp2 = await cli.post("/webhooks/idem", json={"b": 2})
+            assert resp1.status == 202
+            assert resp2.status == 202
+            assert adapter.handle_message.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_x_request_id_deduplicated_but_distinct_events_survive(self):
+        """X-Request-ID is a valid idempotency key; distinct IDs must not collide."""
+        routes = {"idem": {"secret": _INSECURE_NO_AUTH, "prompt": "test"}}
+        adapter = _make_adapter(routes=routes)
+        adapter.handle_message = AsyncMock()
+
+        app = _create_app(adapter)
+        async with TestClient(TestServer(app)) as cli:
+            resp1 = await cli.post(
+                "/webhooks/idem", json={"a": 1}, headers={"X-Request-ID": "req-1"}
+            )
+            resp2 = await cli.post(
+                "/webhooks/idem", json={"b": 2}, headers={"X-Request-ID": "req-2"}
+            )
+            resp3 = await cli.post(
+                "/webhooks/idem", json={"a": 1}, headers={"X-Request-ID": "req-1"}
+            )
+            assert resp1.status == 202
+            assert resp2.status == 202
+            assert resp3.status == 200  # duplicate of req-1
+            data = await resp3.json()
+            assert data["status"] == "duplicate"
+
 
 # ===================================================================
 # Rate limiting

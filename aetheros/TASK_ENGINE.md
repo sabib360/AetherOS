@@ -117,6 +117,33 @@ Built-in templates (`aetheros_automation/templates/templates.py`):
 | business_automation | Analyze, design, implement, test, deploy |
 | personal_assistant | Understand, gather, execute, confirm |
 
+## Missions (`aetheros_jarvis/mission.py`)
+
+A mission turns a user goal into a plan, attaches concrete steps, requests
+approval when required, and executes each step through the orchestrator.
+
+```bash
+aetheros mission create "ship v2"      # draft
+aetheros mission plan <id> "step one" "step two"
+aetheros mission approve <id>
+aetheros mission run <id>
+aetheros mission show <id>             # final report
+```
+
+Also available in the interactive CLI and messaging gateway as `/mission …`.
+
+Flow:
+- `create()` — a draft ``MissionPlan`` (approval required by default).
+- `plan()` — attach concrete steps; plan enters ``awaiting_approval``.
+- `approve()` — approves or cancels the plan.
+- `execute()` — runs each step through the real ``AgentExecutionEngine``
+  (via ``TaskOrchestrator``) when no custom step executor is installed.
+  Steps that require approval are authorized through the security facade.
+
+The async orchestrator ``run()`` is bridged from the synchronous
+``MissionManager.execute()`` without corrupting any running event loop
+(``asyncio.run`` when no loop is active, otherwise a dedicated worker thread).
+
 ## Validation
 
 The ResultValidator ensures task completeness:

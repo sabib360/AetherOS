@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  $commsNotifications, addNotification, markNotificationRead,
-  markAllNotificationsRead, getFilteredNotifications, updateNotificationRule,
-  setNotificationFilterCategory, setNotificationFilterRead, clearAllNotifications,
+  $commsNotifications, addNotification, clearAllNotifications,
+  getFilteredNotifications, markAllNotificationsRead, markNotificationRead,
+  setNotificationFilterCategory, setNotificationFilterRead, updateNotificationRule,
 } from './communications-notifications'
 
 describe('communications-notifications store', () => {

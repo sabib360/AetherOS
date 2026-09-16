@@ -438,10 +438,11 @@ class StreamingEngine:
 
     def cancel_all(self) -> int:
         count = 0
+        terminal_states = {StreamState.CANCELLED, StreamState.COMPLETED, StreamState.ERROR}
         with self._lock:
             for sid in list(self._streams.keys()):
                 s = self._streams.get(sid)
-                if s and s["state"] in (StreamState.STREAMING, StreamState.CONNECTING, StreamState.RECOVERING):
+                if s and s["state"] not in terminal_states:
                     s["cancel_requested"] = True
                     s["state"] = StreamState.CANCELLED
                     count += 1

@@ -72,7 +72,9 @@ const {
   encryptDesktopSecret: encryptDesktopSecretStrict,
   resolveReadableFileForIpc,
   resolveRequestedPathForIpc,
-  resolveTimeoutMs
+  resolveTimeoutMs,
+  validateApiRequestPath,
+  webviewAttachPolicy
 } = require('./hardening.cjs')
 
 let nodePty = null
@@ -261,10 +263,10 @@ const VENV_ROOT = path.join(ACTIVE_AETHEROS_ROOT, 'venv')
 const DESKTOP_CONNECTION_CONFIG_PATH = path.join(app.getPath('userData'), 'connection.json')
 const DESKTOP_UPDATE_CONFIG_PATH = path.join(app.getPath('userData'), 'updates.json')
 // active-profile.json records which AetherOS profile the desktop launches its
-// local backend as. When set, startAetheros() passes `hermes --profile <name>
+// local backend as. When set, startAetheros() passes `aetheros --profile <name>
 // dashboard …`, which deterministically pins AETHEROS_HOME (see
-// _apply_profile_override in hermes_cli/main.py) and bypasses the sticky
-// ~/.hermes/active_profile file. Unset (null) preserves the legacy behavior:
+// _apply_profile_override in aetheros_cli/main.py) and bypasses the sticky
+// ~/.aetheros/active_profile file. Unset (null) preserves the legacy behavior:
 // no --profile flag, so the backend honors active_profile / default.
 const DESKTOP_PROFILE_CONFIG_PATH = path.join(app.getPath('userData'), 'active-profile.json')
 // Mirrors aetheros_cli.profiles._PROFILE_ID_RE so we never hand the backend a
@@ -286,7 +288,7 @@ const DESKTOP_LOG_BUFFER_MAX_CHARS = 64 * 1024
 // bound — we have seen it reach ~326 GB and exhaust the disk, which then breaks
 // update/install (no room for git/venv/npm temp files).
 //
-// Mirror the Python logs (hermes_logging.py RotatingFileHandler, maxBytes x
+// Mirror the Python logs (aetheros_logging.py RotatingFileHandler, maxBytes x
 // backupCount): cascade live -> .1 -> .2 -> .3, drop the oldest. Steady-state
 // stays bounded at ~(backupCount + 1) x cap however hard the app loops.
 //
@@ -1077,52 +1079,16 @@ function findSystemPython() {
   return null
 }
 
-// findGitBash — locate bash.exe on Windows. AetherOS' terminal tool requires
-// bash (POSIX shell), and on Windows that's almost always Git for Windows'
-// bundled Git Bash. We check the same set of locations tools/environments/
-// local.py:_find_bash() checks at runtime, so a positive result here means
-// the agent will be able to start a terminal too.
-//
-// On non-Windows hosts bash is part of the OS and this just returns the
-// first bash on PATH.
-function findGitBash() {
-  if (!IS_WINDOWS) {
-    return findOnPath('bash')
-  }
-
-  // install.ps1 drops PortableGit at %LOCALAPPDATA%\hermes\git\... — checked
-  // first so users who installed via install.ps1 are detected before we
-  // start probing system-wide locations.
-  const localAppData = process.env.LOCALAPPDATA || ''
-  const candidates = []
-  if (localAppData) {
-    candidates.push(path.join(localAppData, 'aetheros', 'git', 'bin', 'bash.exe'))
-    candidates.push(path.join(localAppData, 'aetheros', 'git', 'usr', 'bin', 'bash.exe'))
-  }
-
-  // Standard Git for Windows install locations.
-  candidates.push(path.join(process.env['ProgramFiles'] || 'C:\\Program Files', 'Git', 'bin', 'bash.exe'))
-  candidates.push(path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'))
-  if (localAppData) {
-    candidates.push(path.join(localAppData, 'Programs', 'Git', 'bin', 'bash.exe'))
-  }
-
-  for (const candidate of candidates) {
-    if (fileExists(candidate)) return candidate
-  }
-
-  // Last resort — bash on PATH (covers WSL bash, MSYS2, custom installs).
-  // On WSL hosts findOnPath itself filters out Windows-binary paths via
-  // isWindowsBinaryPathInWsl, so we won't hand back a wsl.exe shim either.
-  return findOnPath('bash')
-}
-
+// findGitBash is intentionally removed: the desktop shell never needs to
+// resolve a POSIX shell itself. The AetherOS backend's terminal tool locates
+// bash at runtime via tools/environments/local.py:_find_bash(), which checks
+// the same Git-for-Windows locations.
 function getVenvPython(venvRoot) {
   return path.join(venvRoot, IS_WINDOWS ? path.join('Scripts', 'python.exe') : path.join('bin', 'python'))
 }
 
 // resolveGitBinary — locate git.exe on Windows. A fresh installer-driven
-// install only has PortableGit under %LOCALAPPDATA%\hermes\git (never on
+// install only has PortableGit under %LOCALAPPDATA%\aetheros\git (never on
 // PATH), so a bare spawn('git') ENOENTs and self-update checks fail with
 // "Couldn't check for updates". Mirror findGitBash: PortableGit first, then
 // standard Git-for-Windows locations, then PATH. Cached after first probe.
@@ -1154,7 +1120,7 @@ function recentAetherosLog() {
   return aetherosLog.slice(-20).join('\n')
 }
 
-// ─── Self-update (git-pull against the running backend's hermes root) ──────
+// ─── Self-update (git-pull against the running backend's aetheros root) ──────
 
 function readDesktopUpdateConfig() {
   try {
@@ -1422,7 +1388,7 @@ function repairMacUpdaterHelper(updater) {
 
 // Path to the venv shim whose lock decides whether `aetheros update` can write
 // fresh entry points. On Windows this is the file the running backend
-// `hermes.exe` holds open; on POSIX it's never mandatory-locked.
+// `aetheros.exe` holds open; on POSIX it's never mandatory-locked.
 function venvAetherosShimPath(updateRoot) {
   return IS_WINDOWS
     ? path.join(updateRoot, 'venv', 'Scripts', 'aetheros.exe')
@@ -1455,8 +1421,8 @@ function isShimLocked(shimPath) {
 }
 
 // Force-kill the entire process TREE rooted at each PID. Node's child.kill()
-// only signals the direct child, so on Windows a backend `hermes.exe` that
-// spawned its own grandchildren (a `hermes` REPL, a pty terminal session, the
+// only signals the direct child, so on Windows a backend `aetheros.exe` that
+// spawned its own grandchildren (an `aetheros` REPL, a pty terminal session, the
 // gateway) would survive and keep the venv shim locked. taskkill /T /F reaps
 // the whole tree synchronously. Windows-only: this is called solely from the
 // Windows shim-unlock path, and the backend is NOT spawned detached (so it's
@@ -1477,7 +1443,7 @@ function forceKillProcessTree(pid) {
 // it spawned and WAIT for the venv shim to actually unlock. The old code did
 // `aetherosProcess.kill('SIGTERM')` + `app.quit()` fire-and-forget: SIGTERM on
 // Windows doesn't reap the backend's grandchildren, and quit didn't wait for
-// teardown, so the updater raced a still-locked `hermes.exe`, the quarantine
+// teardown, so the updater raced a still-locked `aetheros.exe`, the quarantine
 // rename failed, uv's `pip install` hit "Access is denied", and the git path
 // bailed into a full ZIP re-download that ALSO couldn't write the locked shim —
 // a half-applied install (ryanc's update.log). Here we tree-kill the primary +
@@ -1495,8 +1461,8 @@ async function releaseBackendLockForUpdate(updateRoot) {
 
 // Shared backend teardown + venv-shim unlock wait. Used by BOTH the self-update
 // hand-off and the desktop uninstaller — they have the identical Windows
-// problem: the desktop's backend (and the grandchildren IT spawned — a hermes
-// REPL, a pty terminal, the gateway) keep `hermes.exe` and other files in the
+// problem: the desktop's backend (and the grandchildren IT spawned — an aetheros
+// REPL, a pty terminal, the gateway) keep `aetheros.exe` and other files in the
 // venv mandatory-locked, so any in-place replace/delete of the install tree
 // races a live handle and half-fails (#37532). We tree-kill every backend PID
 // the desktop owns, then poll the shim until it's genuinely writable.
@@ -1556,18 +1522,18 @@ async function applyUpdates(opts = {}) {
   try {
     const updater = resolveUpdaterBinary()
     if (!updater && !IS_WINDOWS) {
-      // macOS/Linux drag-install: no staged Tauri hermes-setup. Unlike Windows
+      // macOS/Linux drag-install: no staged Tauri aetheros-setup. Unlike Windows
       // (where a venv-shim file lock forces the quit→hand-off→rebuild dance),
       // there's no mandatory file locking here, so the desktop can drive the
-      // whole update itself: `aetheros update` (backend) + `hermes desktop
+      // whole update itself: `aetheros update` (backend) + `aetheros desktop
       // --build-only` (OS-aware GUI rebuild), then swap the running .app bundle
       // with the freshly built one and relaunch.
       return await applyUpdatesPosixInApp(opts)
     }
     if (!updater) {
       // No staged updater binary — this is a CLI-installed user (they ran
-      // `hermes desktop`, never the Tauri installer that self-copies
-      // hermes-setup.exe into AETHEROS_HOME). They DO have a working `hermes`
+      // `aetheros desktop`, never the Tauri installer that self-copies
+      // aetheros-setup.exe into AETHEROS_HOME). They DO have a working `aetheros`
       // on PATH / in the venv, so the correct path is the one-liner in their
       // native medium. We show the EXACT command, branch-pinned to the
       // checkout they're on — bare `aetheros update` defaults to main and would
@@ -1606,7 +1572,7 @@ async function applyUpdates(opts = {}) {
 
     // Stop our own backend(s) and wait for the venv shim to unlock BEFORE we
     // spawn the updater. Without this the updater races a still-locked
-    // hermes.exe (held by the backend child / its grandchildren) and the update
+    // aetheros.exe (held by the backend child / its grandchildren) and the update
     // bricks. See releaseBackendLockForUpdate for the full failure analysis.
     await releaseBackendLockForUpdate(updateRoot)
 
@@ -1688,7 +1654,7 @@ function shellQuote(value) {
 }
 
 // macOS/Linux in-app update: backend (`aetheros update`) + OS-aware GUI rebuild
-// (`hermes desktop --build-only`), then atomically swap the running .app bundle
+// (`aetheros desktop --build-only`), then atomically swap the running .app bundle
 // with the freshly built one and relaunch. Degrades to "backend updated,
 // restart to load the new GUI" if the swap can't be performed.
 async function applyUpdatesPosixInApp() {
@@ -1709,7 +1675,7 @@ const aetheros = resolveAetherosCliBinary(updateRoot)
     PATH: [extraPath, process.env.PATH].filter(Boolean).join(path.delimiter)
   }
 
-  // `aetheros update` reaps stale `hermes dashboard` backends (a code update
+  // `aetheros update` reaps stale `aetheros dashboard` backends (a code update
   // leaves the running process serving old Python against the freshly-updated
   // JS bundle). But OUR backend is one of those processes, and killing it
   // mid-update produces the boot→kill→crash loop in #37532 — the desktop
@@ -1747,7 +1713,7 @@ const aetheros = resolveAetherosCliBinary(updateRoot)
   }
 
   emitUpdateProgress({ stage: 'update', message: 'Updating AetherOS (git + dependencies)…', percent: 10 })
-  const updated = await runStreamedUpdate(hermes, ['update', '--yes', ...branchArgs], {
+  const updated = await runStreamedUpdate(aetheros, ['update', '--yes', ...branchArgs], {
     cwd: updateRoot,
     env,
     stage: 'update'
@@ -1758,7 +1724,7 @@ const aetheros = resolveAetherosCliBinary(updateRoot)
   }
 
   emitUpdateProgress({ stage: 'rebuild', message: 'Rebuilding the desktop app…', percent: 60 })
-  const rebuilt = await runStreamedUpdate(hermes, ['desktop', '--build-only'], {
+  const rebuilt = await runStreamedUpdate(aetheros, ['desktop', '--build-only'], {
     cwd: updateRoot,
     env,
     stage: 'rebuild'
@@ -1834,14 +1800,6 @@ fi
   return { ok: true, handedOff: true, rebuiltApp, targetApp }
 }
 
-function readJson(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'))
-  } catch {
-    return null
-  }
-}
-
 function resolveWebDist() {
   const override = process.env.AETHEROS_DESKTOP_WEB_DIST
   if (override && directoryExists(path.resolve(override))) return path.resolve(override)
@@ -1876,7 +1834,7 @@ function resolveRendererIndex() {
   rememberLog(
     `[renderer] index.html not found — the desktop app was packaged without a ` +
       `renderer bundle. Tried: ${candidates.join(', ')}. ` +
-      `Rebuild with: hermes desktop --force-build`
+      `Rebuild with: aetheros desktop --force-build`
   )
   return candidates[0]
 }
@@ -1896,7 +1854,7 @@ function isPackagedInstallPath(dir) {
   })
 }
 
-function resolveHermesCwd() {
+function resolveAetherosCwd() {
   // In a packaged build, `process.cwd()` resolves to the install root (e.g.
   // \`…/win-unpacked\` on Windows or \`/Applications/AetherOS.app/Contents/...\`
   // on macOS). Sessions spawned there leave files inside the app bundle
@@ -1931,7 +1889,7 @@ function sanitizeWorkspaceCwd(cwd) {
   const trimmed = typeof cwd === 'string' ? cwd.trim() : ''
 
   if (!trimmed || isPackagedInstallPath(trimmed)) {
-    return { cwd: resolveHermesCwd(), sanitized: Boolean(trimmed) }
+    return { cwd: resolveAetherosCwd(), sanitized: Boolean(trimmed) }
   }
 
   try {
@@ -1944,7 +1902,7 @@ function sanitizeWorkspaceCwd(cwd) {
     // Fall through to the resolved default.
   }
 
-  return { cwd: resolveHermesCwd(), sanitized: Boolean(trimmed) }
+  return { cwd: resolveAetherosCwd(), sanitized: Boolean(trimmed) }
 }
 
 // Persisted "Default project directory" — surfaced as a setting in the
@@ -2018,7 +1976,7 @@ function resolveAetherosBackend(dashboardArgs) {
 
   // 2. Bundled backend (self-contained packaged app) -- when the app is
   //    packaged, the Python runtime and backend are bundled under
-  //    process.resourcesPath/python/. This is the primary path for
+  //    process.resourcesPath/py/. This is the primary path for
   //    production installations.
   if (IS_PACKAGED && process.resourcesPath) {
     const bundledPython = findBundledPython()
@@ -2037,7 +1995,7 @@ function resolveAetherosBackend(dashboardArgs) {
           shell: false
         }
       }
-      rememberLog(`Bundled Python found at ${bundledPython.python} but hermes_cli not importable.`)
+      rememberLog(`Bundled Python found at ${bundledPython.python} but aetheros_cli not importable.`)
     }
   }
 
@@ -2049,35 +2007,35 @@ function resolveAetherosBackend(dashboardArgs) {
 
   // 4. Existing `aetheros` on PATH from a prior installation.
   if (process.env.AETHEROS_DESKTOP_IGNORE_EXISTING !== '1') {
-    let hermesCommand = null
-    const hermesOverride = process.env.AETHEROS_DESKTOP_HERMES
+    let aetherosCommand = null
+    const aetherosOverride = process.env.AETHEROS_DESKTOP_HERMES
 
-    if (hermesOverride) {
-      const resolvedOverride = findOnPath(hermesOverride)
+    if (aetherosOverride) {
+      const resolvedOverride = findOnPath(aetherosOverride)
       if (resolvedOverride) {
-        hermesCommand = resolvedOverride
-      } else if (!isWindowsBinaryPathInWsl(hermesOverride, { isWsl: IS_WSL })) {
-        hermesCommand = hermesOverride
+        aetherosCommand = resolvedOverride
+      } else if (!isWindowsBinaryPathInWsl(aetherosOverride, { isWsl: IS_WSL })) {
+        aetherosCommand = aetherosOverride
       } else {
-        rememberLog(`Ignoring Windows AetherOS override under WSL: ${hermesOverride}`)
+        rememberLog(`Ignoring Windows AetherOS override under WSL: ${aetherosOverride}`)
       }
     } else {
-      hermesCommand = findOnPath('aetheros')
+      aetherosCommand = findOnPath('aetheros')
     }
 
-    if (hermesCommand) {
-      if (looksLikeDesktopAppBinary(hermesCommand)) {
-        rememberLog(`Ignoring desktop app executable on PATH while resolving AetherOS CLI: ${hermesCommand}`)
-        hermesCommand = null
+    if (aetherosCommand) {
+      if (looksLikeDesktopAppBinary(aetherosCommand)) {
+        rememberLog(`Ignoring desktop app executable on PATH while resolving AetherOS CLI: ${aetherosCommand}`)
+        aetherosCommand = null
       }
     }
 
-    if (hermesCommand) {
-      const shellForProbe = isCommandScript(hermesCommand)
-      if (verifyAetherosCli(hermesCommand, { shell: shellForProbe })) {
+    if (aetherosCommand) {
+      const shellForProbe = isCommandScript(aetherosCommand)
+      if (verifyAetherosCli(aetherosCommand, { shell: shellForProbe })) {
         return {
-          label: `existing AetherOS CLI at ${hermesCommand}`,
-          command: hermesCommand,
+          label: `existing AetherOS CLI at ${aetherosCommand}`,
+          command: aetherosCommand,
           args: dashboardArgs,
           bootstrap: false,
           env: {},
@@ -2086,18 +2044,18 @@ function resolveAetherosBackend(dashboardArgs) {
         }
       }
       rememberLog(
-        `Ignoring existing AetherOS CLI at ${hermesCommand}: --version probe failed.`
+        `Ignoring existing AetherOS CLI at ${aetherosCommand}: --version probe failed.`
       )
     }
   }
 
-  // 5. System Python with hermes_cli module.
+  // 5. System Python with aetheros_cli module.
   const python = findSystemPython()
   if (python) {
     if (canImportAetherosCli(python)) {
       return {
         kind: 'python',
-        label: `installed hermes_cli module via ${python}`,
+        label: `installed aetheros_cli module via ${python}`,
         command: python,
         args: ['-m', 'aetheros_cli.main', ...dashboardArgs],
         bootstrap: false,
@@ -2105,7 +2063,7 @@ function resolveAetherosBackend(dashboardArgs) {
         shell: false
       }
     }
-    rememberLog(`System Python ${python}: hermes_cli is not importable.`)
+    rememberLog(`System Python ${python}: aetheros_cli is not importable.`)
   }
 
   throw new Error(
@@ -2120,13 +2078,13 @@ function findBundledPython() {
   // Check for bundled Python in resources directory.
   // The bundle is a venv (created by uv/pip), so the interpreter lives
   // under Scripts/ on Windows or bin/ on POSIX.
-  // Layout: resources/python/Scripts/python.exe + resources/backend/
+  // Layout: resources/py/Scripts/python.exe + resources/backend/
   const candidates = []
   if (IS_WINDOWS) {
-    candidates.push(path.join(resourcesPath, 'python', 'Scripts', 'python.exe'))
+    candidates.push(path.join(resourcesPath, 'py', 'Scripts', 'python.exe'))
   } else {
-    candidates.push(path.join(resourcesPath, 'python', 'bin', 'python3'))
-    candidates.push(path.join(resourcesPath, 'python', 'bin', 'python'))
+    candidates.push(path.join(resourcesPath, 'py', 'bin', 'python3'))
+    candidates.push(path.join(resourcesPath, 'py', 'bin', 'python'))
   }
 
   for (const pythonPath of candidates) {
@@ -2673,7 +2631,7 @@ function expandUserPath(filePath) {
 
 async function previewFileTarget(rawTarget, baseDir) {
   const raw = String(rawTarget || '').trim()
-  const base = baseDir ? path.resolve(expandUserPath(baseDir)) : resolveHermesCwd()
+  const base = baseDir ? path.resolve(expandUserPath(baseDir)) : resolveAetherosCwd()
   let resolved = resolveRequestedPathForIpc(/^file:/i.test(raw) ? raw : expandUserPath(raw), {
     baseDir: base,
     purpose: 'Preview target'
@@ -2815,7 +2773,7 @@ function closePreviewWatchers() {
   }
 }
 
-async function waitForHermes(baseUrl, token) {
+async function waitForAetheros(baseUrl, token) {
   const deadline = Date.now() + 45_000
   let lastError = null
 
@@ -3821,7 +3779,7 @@ async function buildRemoteConnection(rawUrl, authMode, token, source) {
   if (authMode === 'oauth') {
     // OAuth gateway: auth comes from the session cookies in the OAuth
     // partition. Liveness is NOT "is the access-token cookie present?" —
-    // Portal issues a 24h rotating refresh token (hermes #37247), and the
+    // Portal issues a 24h rotating refresh token (aetheros #37247), and the
     // gateway middleware transparently rotates a fresh ~15-min access token
     // from it on the next authenticated request. So a session with an expired
     // AT cookie but a live RT cookie is still perfectly connectable. We
@@ -4088,7 +4046,7 @@ function resetBootProgressForReconnect() {
   )
 }
 
-function resetHermesConnection() {
+function resetAetherosConnection() {
   connectionPromise = null
 
   if (aetherosProcess && !aetherosProcess.killed) {
@@ -4104,9 +4062,9 @@ function resetHermesConnection() {
 // startAetheros() spawns fresh instead of racing the dying one. Shared by the
 // connection-config and profile switch flows.
 async function teardownPrimaryBackendAndWait() {
-  // Capture the reference before resetHermesConnection() nulls aetherosProcess.
+  // Capture the reference before resetAetherosConnection() nulls aetherosProcess.
   const dying = aetherosProcess && !aetherosProcess.killed ? aetherosProcess : null
-  resetHermesConnection()
+  resetAetherosConnection()
 
   await waitForBackendExit(dying)
 }
@@ -4234,7 +4192,7 @@ async function spawnPoolBackend(profile, entry) {
   // tolerate.
   const remote = await resolveRemoteBackend(profile)
   if (remote) {
-    await waitForHermes(remote.baseUrl, remote.token)
+      await waitForAetheros(remote.baseUrl, remote.token)
     return {
       ...remote,
       profile,
@@ -4246,14 +4204,14 @@ async function spawnPoolBackend(profile, entry) {
   const port = await pickPort()
   const token = crypto.randomBytes(32).toString('base64url')
   // --profile wins over the inherited AETHEROS_HOME env (see _apply_profile_override
-  // step 3 in hermes_cli/main.py), so the child re-homes to this profile.
+  // step 3 in aetheros_cli/main.py), so the child re-homes to this profile.
   const dashboardArgs = ['--profile', profile, 'dashboard', '--no-open', '--host', '127.0.0.1', '--port', String(port)]
   let backend
   let aetherosCwd
   let webDist
   try {
     backend = await ensureRuntime(resolveAetherosBackend(dashboardArgs))
-    aetherosCwd = resolveHermesCwd()
+    aetherosCwd = resolveAetherosCwd()
     webDist = resolveWebDist()
   } catch (error) {
     // These run before the child exists / its exit handler is attached, so a
@@ -4279,7 +4237,13 @@ async function spawnPoolBackend(profile, entry) {
       // Marks this dashboard backend as desktop-spawned so it runs the cron
       // scheduler tick loop (the gateway isn't running under the app).
       AETHEROS_DESKTOP: '1',
-      AETHEROS_WEB_DIST: webDist
+      // The dashboard backend skips its own web-UI build (and serves the
+      // desktop's fresh dist instead of the bundled fallback) only when
+      // HERMES_WEB_DIST is set. AETHEROS_WEB_DIST is kept for legacy compat;
+      // the Python runtime reads HERMES_WEB_DIST exclusively (web_server.py,
+      // aetheros_cli/main.py _build_web_ui gate).
+      AETHEROS_WEB_DIST: webDist,
+      HERMES_WEB_DIST: webDist
     },
     shell: backend.shell,
     stdio: ['ignore', 'pipe', 'pipe']
@@ -4314,7 +4278,7 @@ async function spawnPoolBackend(profile, entry) {
   })
 
   const baseUrl = `http://127.0.0.1:${port}`
-  await Promise.race([waitForHermes(baseUrl, token), startFailed])
+  await Promise.race([waitForAetheros(baseUrl, token), startFailed])
   ready = true
   const authToken = await adoptServedDashboardToken(baseUrl, token, {
     childAlive: () => child.exitCode === null && !child.killed,
@@ -4430,7 +4394,7 @@ async function startAetheros() {
     const remote = await resolveRemoteBackend(primaryProfileKey())
     if (remote) {
       await advanceBootProgress('backend.remote', `Connecting to remote AetherOS backend at ${remote.baseUrl}`, 24)
-      await waitForHermes(remote.baseUrl, remote.token)
+    await waitForAetheros(remote.baseUrl, remote.token)
       updateBootProgress({
         phase: 'backend.ready',
         message: 'Remote AetherOS backend is ready',
@@ -4458,7 +4422,7 @@ async function startAetheros() {
     const token = crypto.randomBytes(32).toString('base64url')
     const dashboardArgs = ['dashboard', '--no-open', '--host', '127.0.0.1', '--port', String(port)]
     // Pin the desktop's chosen profile via the global --profile flag. This is
-    // deterministic (it wins over the sticky ~/.hermes/active_profile file) and
+    // deterministic (it wins over the sticky ~/.aetheros/active_profile file) and
     // resolves AETHEROS_HOME the same way `aetheros -p <name>` does on the CLI. An
     // unset preference keeps the legacy launch so existing installs are
     // unaffected.
@@ -4468,7 +4432,7 @@ async function startAetheros() {
     }
     await advanceBootProgress('backend.runtime', 'Resolving AetherOS runtime', 28)
     const backend = await ensureRuntime(resolveAetherosBackend(dashboardArgs))
-    const aetherosCwd = resolveHermesCwd()
+    const aetherosCwd = resolveAetherosCwd()
     const webDist = resolveWebDist()
 
     await advanceBootProgress('backend.spawn', `Starting AetherOS backend via ${backend.label}`, 84)
@@ -4480,9 +4444,9 @@ aetherosProcess = spawn(backend.command, backend.args, hiddenWindowsChildOptions
         ...process.env,
         // Explicitly pin AETHEROS_HOME for the child so Python's get_aetheros_home()
         // resolves to the SAME location our resolveAetherosHome() picked. Without
-        // this pin, Python falls back to ~/.hermes on every platform — fine on
+        // this pin, Python falls back to ~/.aetheros on every platform — fine on
         // mac/linux (where our default matches), but on Windows our default is
-        // %LOCALAPPDATA%\hermes, which differs from C:\Users\<u>\.hermes.
+        // %LOCALAPPDATA%\aetheros, which differs from C:\Users\<u>\.aetheros.
         // Mismatch would split config / sessions / .env / logs across two
         // directories. install.ps1 sets AETHEROS_HOME via setx; the desktop
         // can't reliably do that, so we set it inline for every spawn.
@@ -4493,7 +4457,12 @@ aetherosProcess = spawn(backend.command, backend.args, hiddenWindowsChildOptions
         // Marks this dashboard backend as desktop-spawned so it runs the cron
         // scheduler tick loop (the gateway isn't running under the app).
         AETHEROS_DESKTOP: '1',
-        AETHEROS_WEB_DIST: webDist
+        // See the pool-backend spawn: the Python runtime reads HERMES_WEB_DIST
+        // to skip the web-UI build and serve the desktop's dist. AETHEROS_WEB_DIST
+        // is legacy; without HERMES_WEB_DIST the backend would attempt a
+        // dev-mode `npm install` (or serve a stale bundled web_dist when packaged).
+        AETHEROS_WEB_DIST: webDist,
+        HERMES_WEB_DIST: webDist
       },
       shell: backend.shell,
       stdio: ['ignore', 'pipe', 'pipe']
@@ -4550,7 +4519,7 @@ aetherosProcess = spawn(backend.command, backend.args, hiddenWindowsChildOptions
 
     const baseUrl = `http://127.0.0.1:${port}`
     await advanceBootProgress('backend.wait', 'Waiting for AetherOS backend to become ready', 90)
-    await Promise.race([waitForHermes(baseUrl, token), backendStartFailed])
+    await Promise.race([waitForAetheros(baseUrl, token), backendStartFailed])
     backendReady = true
     const authToken = await adoptServedDashboardToken(baseUrl, token, {
       // The exit/error handlers null aetherosProcess when the child dies.
@@ -4617,6 +4586,18 @@ function wireCommonWindowHandlers(win) {
 
     event.preventDefault()
     openExternalUrl(url)
+  })
+  // Guests (<webview>) never inherit ambient privileges: enforce the attach
+  // policy even if a compromised renderer crafts the tag with unsafe attrs.
+  win.webContents.on('will-attach-webview', (event, webPreferences, params) => {
+    const decision = webviewAttachPolicy(params)
+    if (!decision.allowed) {
+      event.preventDefault()
+      return
+    }
+    delete webPreferences.preload
+    delete webPreferences.preloadURL
+    Object.assign(webPreferences, decision.webPreferences)
   })
 }
 
@@ -4835,7 +4816,6 @@ function createWindow() {
 ipcMain.handle('aetheros:system:stats', () => getSystemStats())
 
 ipcMain.handle('aetheros:system:health', () => {
-  const stats = getSystemStats()
   const services = []
   if (aetherosProcess && !aetherosProcess.killed) {
     services.push({ id: 'python-runtime', name: 'Python Runtime', status: 'running' })
@@ -4855,7 +4835,7 @@ ipcMain.handle('aetheros:backend:restart', async () => {
     await new Promise(resolve => setTimeout(resolve, 1000))
   }
   connectionPromise = null
-  const result = await ensureBackend(readActiveDesktopProfile())
+  await ensureBackend(readActiveDesktopProfile())
   return { ok: true }
 })
 
@@ -4896,10 +4876,10 @@ ipcMain.handle('aetheros:connection:revalidate', async () => {
     return { ok: true, rebuilt: false }
   } catch {
     // Unreachable remote: drop the stale cache so the renderer's next reconnect
-    // tick rebuilds a fresh, reachable descriptor. resetHermesConnection only
+    // tick rebuilds a fresh, reachable descriptor. resetAetherosConnection only
     // nulls connectionPromise for a remote (no child to SIGTERM).
     rememberLog('Cached remote AetherOS backend failed liveness probe; dropping stale connection.')
-    resetHermesConnection()
+  resetAetherosConnection()
     return { ok: true, rebuilt: true }
   }
 })
@@ -5134,6 +5114,10 @@ async function mergeRemoteProfileSessions(searchParams, remoteProfiles) {
 }
 
 ipcMain.handle('aetheros:api', async (_event, request) => {
+  // Renderer-supplied paths are untrusted input: confine the generic bridge
+  // to same-host references (no absolute URLs, no traversal). The backend
+  // still authenticates every request with the session token.
+  request = { ...(request || {}), path: validateApiRequestPath(request?.path) }
   // Remote-profile session requests would otherwise hit the local primary off
   // each profile's on-disk state.db — fine for local profiles, but a remote
   // profile's sessions live on its remote host, so the UI's IDs 404 (or mutations
@@ -5288,12 +5272,12 @@ ipcMain.handle('aetheros:openExternal', (_event, url) => {
 
 // User-configurable default project directory. The renderer reads this on
 // settings mount and seeds the value into the picker; writing back persists
-// it via writeDefaultProjectDir so resolveHermesCwd picks it up on the next
+// it via writeDefaultProjectDir so resolveAetherosCwd picks it up on the next
 // session spawn (no app restart needed).
 ipcMain.handle('aetheros:setting:defaultProjectDir:get', async () => ({
   dir: readDefaultProjectDir(),
   defaultLabel: app.getPath('home'),
-  resolvedCwd: resolveHermesCwd()
+  resolvedCwd: resolveAetherosCwd()
 }))
 
 ipcMain.handle('aetheros:workspace:sanitize', async (_event, cwd) => sanitizeWorkspaceCwd(cwd))
@@ -5497,7 +5481,7 @@ function terminalShellEnv() {
   env.TERM_PROGRAM = 'AetherOS'
   env.TERM_PROGRAM_VERSION = app.getVersion()
 
-  // Let a hermes/--tui launched in this pane know it's embedded in the desktop
+  // Let an aetheros --tui launched in this pane know it's embedded in the desktop
   // GUI (build_environment_hints surfaces this). Distinct from HERMES_DESKTOP,
   // which marks the agent *backend* and gates cron/gateway behavior.
   env.AETHEROS_DESKTOP_TERMINAL = '1'
@@ -5626,7 +5610,7 @@ ipcMain.handle('aetheros:updates:branch:set', async (_event, name) => {
 })
 
 // Resolve the canonical AetherOS version. For source checkouts reads
-// hermes_cli/__init__.py. For packaged builds falls back to app.getVersion().
+// aetheros_cli/__init__.py. For packaged builds falls back to app.getVersion().
 // Never requires a git checkout or developer source tree at runtime.
 function resolveAetherosVersion() {
   if (IS_PACKAGED) {
@@ -5675,9 +5659,9 @@ ipcMain.handle('aetheros:version', async () => ({
 //
 // The renderer's About → Danger Zone surfaces three options that mirror the
 // CLI exactly: GUI only, Lite (keep user data), Full. We ask the agent to do
-// the actual removal via `hermes uninstall …` so the cross-platform PATH /
+// the actual removal via `aetheros uninstall …` so the cross-platform PATH /
 // registry / service / node-symlink cleanup all lives in one place
-// (hermes_cli/uninstall.py + hermes_cli/gui_uninstall.py).
+// (aetheros_cli/uninstall.py + aetheros_cli/gui_uninstall.py).
 //
 // getUninstallSummary() shells out to `--gui-summary` (a fast, no-side-effect
 // JSON probe) so the UI can gate options on what's actually installed — and
@@ -5773,7 +5757,7 @@ async function runDesktopUninstall(mode) {
   // Interpreter choice (Finding 3): lite/full rmtree the venv that holds the
   // running python.exe. On Windows a running .exe is mandatory-locked, so the
   // rmtree must NOT be driven by the venv's own interpreter — use a system
-  // Python with PYTHONPATH=<agentRoot> so `import hermes_cli` resolves from
+  // Python with PYTHONPATH=<agentRoot> so `import aetheros_cli` resolves from
   // source while the venv is torn down. gui-only doesn't touch the venv, so the
   // venv python is fine there. If no system Python exists (the Windows edge
   // case), fall back to the venv python — gui-only is unaffected; lite/full may
@@ -5830,12 +5814,12 @@ async function runDesktopUninstall(mode) {
   let runnerArgs
   try {
     if (IS_WINDOWS) {
-      scriptPath = path.join(app.getPath('temp'), `hermes-uninstall-${Date.now()}.cmd`)
+      scriptPath = path.join(app.getPath('temp'), `aetheros-uninstall-${Date.now()}.cmd`)
       fs.writeFileSync(scriptPath, buildWindowsCleanupScript(scriptArgs))
       runner = process.env.ComSpec || 'cmd.exe'
       runnerArgs = ['/c', scriptPath]
     } else {
-      scriptPath = path.join(app.getPath('temp'), `hermes-uninstall-${Date.now()}.sh`)
+      scriptPath = path.join(app.getPath('temp'), `aetheros-uninstall-${Date.now()}.sh`)
       fs.writeFileSync(scriptPath, buildPosixCleanupScript(scriptArgs), { mode: 0o755 })
       runner = '/bin/bash'
       runnerArgs = [scriptPath]
@@ -5880,7 +5864,7 @@ ipcMain.handle('aetheros:vscode-theme:fetch', async (_event, id) => fetchMarketp
 ipcMain.handle('aetheros:vscode-theme:search', async (_event, query) => searchMarketplaceThemes(String(query || ''), 20))
 
 // ---------------------------------------------------------------------------
-// hermes:// deep links (e.g. hermes://blueprint/morning-brief?time=08:00).
+// aetheros:// deep links (e.g. aetheros://blueprint/morning-brief?time=08:00).
 // A docs/dashboard "Send to App" button opens this URL; we route it into the
 // running app's chat composer. Three delivery paths: macOS 'open-url',
 // Win/Linux running-app 'second-instance' (argv), Win/Linux cold-start argv.
@@ -5903,7 +5887,7 @@ function handleDeepLink(url) {
     rememberLog(`[deeplink] ignoring malformed url: ${url}`)
     return
   }
-  // hermes://blueprint/<key>?slot=val  -> host="blueprint", path="/<key>"
+  // aetheros://blueprint/<key>?slot=val  -> host="blueprint", path="/<key>"
   const kind = parsed.hostname || ''
   const name = decodeURIComponent((parsed.pathname || '').replace(/^\//, ''))
   const params = {}
@@ -6001,7 +5985,7 @@ app.whenReady().then(() => {
   rememberLog('[startup] Window created')
   rememberLog('[startup] IPC ready')
 
-  // Win/Linux cold start: the launching hermes:// URL is in our own argv.
+  // Win/Linux cold start: the launching aetheros:// URL is in our own argv.
   const _coldStartLink = _extractDeepLink(process.argv)
   if (_coldStartLink) handleDeepLink(_coldStartLink)
 

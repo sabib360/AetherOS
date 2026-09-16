@@ -1,5 +1,6 @@
-import { memo } from 'react'
 import { motion } from 'motion/react'
+import { memo } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 
 const CATEGORIES = [
@@ -22,13 +23,13 @@ function KnowledgeViewComponent() {
       <div className="grid grid-cols-2 gap-2 mb-4">
         {CATEGORIES.map((cat, i) => (
           <motion.button
-            key={cat.name}
-            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.04 }}
             className="flex flex-col items-center gap-1.5 p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.05] hover:border-white/[0.1] transition-all"
+            initial={{ opacity: 0, y: 8 }}
+            key={cat.name}
+            transition={{ delay: i * 0.04 }}
           >
-            <Codicon name={cat.icon} className="size-5 text-[#00d4ff]" />
+            <Codicon className="size-5 text-[#00d4ff]" name={cat.icon} />
             <span className="text-[12px] font-medium text-white/60">{cat.name}</span>
             <span className="text-[10px] text-white/20">{cat.count} articles</span>
           </motion.button>
@@ -44,13 +45,13 @@ function KnowledgeViewComponent() {
         <div className="space-y-1">
           {['Multi-Agent Orchestration', 'Plugin Development Guide', 'Memory Provider API'].map((doc, i) => (
             <motion.div
-              key={doc}
-              initial={{ opacity: 0, x: -5 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.05 }}
               className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/[0.04] cursor-pointer transition-colors"
+              initial={{ opacity: 0, x: -5 }}
+              key={doc}
+              transition={{ delay: i * 0.05 }}
             >
-              <Codicon name="file-text" className="size-3.5 text-white/20" />
+              <Codicon className="size-3.5 text-white/20" name="file-text" />
               <span className="text-[12px] text-white/50 truncate">{doc}</span>
             </motion.div>
           ))}

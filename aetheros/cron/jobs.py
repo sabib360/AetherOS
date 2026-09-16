@@ -311,6 +311,54 @@ def _ensure_aware(dt: datetime) -> datetime:
     return dt.astimezone(target_tz)
 
 
+def _job_zone(job: Optional[Dict[str, Any]]):
+    """Resolve the automation-scoped IANA timezone for a job, if configured.
+
+    Lazy import keeps cron.jobs independent of the automation package at
+    module-load time (the automation package resolves paths/config lazily
+    itself). Any resolution failure falls back to the scheduler default.
+    """
+    if not job:
+        return None
+    try:
+        from automation.schedule_time import job_zone as _resolve
+
+        return _resolve(job)
+    except Exception:
+        logger.debug("Failed to resolve automation timezone", exc_info=True)
+        return None
+
+
+def _decide_missed_run(
+    job: Dict[str, Any],
+    kind: str,
+    lateness_seconds: float,
+    grace_seconds: int,
+    now: datetime,
+) -> tuple:
+    """Resolve the Master-13 missed-run decision for one stale due job.
+
+    Falls back to the legacy catch-up behavior on ANY resolution error so a
+    malformed policy value can never wedge the scheduler: recurring runs past
+    grace fast-forward, everything else fires — exactly as before this
+    function existed.
+    """
+    try:
+        from automation.schedule_time import decide_missed_run
+
+        return decide_missed_run(
+            job,
+            kind=kind or "",
+            lateness_seconds=float(lateness_seconds),
+            grace_seconds=int(grace_seconds),
+            now=now,
+        )
+    except Exception:
+        logger.debug("Missed-policy resolution failed; using legacy catch-up", exc_info=True)
+        fire_late = not (kind in {"cron", "interval"} and lateness_seconds > grace_seconds)
+        return ("fire" if fire_late else "fast_forward"), None
+
+
 def _recoverable_oneshot_run_at(
     schedule: Dict[str, Any],
     now: datetime,
@@ -370,11 +418,21 @@ def _compute_grace_seconds(schedule: dict) -> int:
     return MIN_GRACE
 
 
-def compute_next_run(schedule: Dict[str, Any], last_run_at: Optional[str] = None) -> Optional[str]:
+def compute_next_run(
+    schedule: Dict[str, Any],
+    last_run_at: Optional[str] = None,
+    tz=None,
+) -> Optional[str]:
     """
     Compute the next run time for a schedule.
 
     Returns ISO timestamp string, or None if no more runs.
+
+    ``tz`` (Master 13) optionally scopes *wall-clock* schedules to an
+    automation-specific IANA timezone. It only affects ``cron`` schedules:
+    interval and once schedules are absolute-time based and intentionally
+    DST-immune. When ``tz`` is None the scheduler default timezone applies —
+    byte-for-byte legacy behavior.
     """
     now = _aetheros_now()
 
@@ -409,8 +467,19 @@ def compute_next_run(schedule: Dict[str, Any], last_run_at: Optional[str] = None
         base_time = now
         if last_run_at:
             base_time = _ensure_aware(datetime.fromisoformat(last_run_at))
-        cron = croniter(schedule["expr"], base_time)
-        next_run = cron.get_next(datetime)
+        if tz is not None:
+            # Wall-clock semantics (Master 13): croniter's aware-base math is
+            # unreliable across DST transitions, so compute in the naive wall
+            # clock of `tz` and attach the zone afterward. zoneinfo resolves
+            # the offset per instant; ambiguous fall-back times take the
+            # first occurrence (fold=0) and nonexistent spring-forward times
+            # shift forward — documented behavior for this scheduler.
+            base_wall = base_time.astimezone(tz).replace(tzinfo=None)
+            cron = croniter(schedule["expr"], base_wall)
+            next_run = cron.get_next(datetime).replace(tzinfo=tz)
+        else:
+            cron = croniter(schedule["expr"], base_time)
+            next_run = cron.get_next(datetime)
         return next_run.isoformat()
 
     return None
@@ -537,6 +606,10 @@ def create_job(
     enabled_toolsets: Optional[List[str]] = None,
     workdir: Optional[str] = None,
     no_agent: bool = False,
+    timezone: Optional[str] = None,
+    missed_policy: Optional[str] = None,
+    resource_limits: Optional[Dict[str, Any]] = None,
+    breaker: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Create a new cron job.
@@ -581,6 +654,20 @@ def create_job(
                 and deliver its stdout directly. Empty stdout = silent (no
                 delivery). Requires ``script`` to be set. Ideal for classic
                 watchdogs and periodic alerts that don't need LLM reasoning.
+        timezone: Optional IANA timezone (e.g. "Asia/Kolkata") scoping
+                wall-clock (cron) schedules to that zone, DST-safe. Ignored by
+                interval/once schedules (absolute-time based).
+        missed_policy: One of catch_up | skip | run_on_start |
+                run_next_interval | ask_user. Controls what happens to runs
+                missed while the gateway was offline. Default: catch_up
+                (historical behavior).
+        resource_limits: Optional {"max_runtime_seconds": int, "max_turns": int}.
+                max_runtime_seconds caps total wall-clock runtime per run;
+                max_turns overrides agent.max_turns for this job.
+        breaker: Optional per-job circuit-breaker overrides
+                {"failure_threshold": int, "cooldown_seconds": int}. After
+                ``failure_threshold`` consecutive failures the job pauses for
+                cooldown; repeated openings quarantine it.
 
     Returns:
         The created job dict
@@ -615,6 +702,29 @@ def create_job(
     normalized_toolsets = normalized_toolsets or None
     normalized_workdir = _normalize_workdir(workdir)
     normalized_no_agent = bool(no_agent)
+
+    # Master-13 automation fields — validated fail-closed at create time.
+    try:
+        from automation.model import (
+            normalize_breaker,
+            normalize_missed_policy,
+            normalize_resource_limits,
+            normalize_timezone,
+        )
+
+        _tz = normalize_timezone(timezone)
+        _missed = normalize_missed_policy(missed_policy) if missed_policy else None
+        _limits = normalize_resource_limits(resource_limits)
+        _breaker = normalize_breaker(breaker)
+    except ValueError:
+        raise
+    except ImportError:
+        _tz = str(timezone).strip() if timezone else None
+        _missed = str(missed_policy).strip() if missed_policy else None
+        _limits = resource_limits if isinstance(resource_limits, dict) else None
+        _breaker = breaker if isinstance(breaker, dict) else None
+
+    _initial_zone = _job_zone({"timezone": _tz} if _tz else None)
 
     # no_agent jobs are meaningless without a script — the script IS the job.
     # Surface this as a clear ValueError at create time so bad configs never
@@ -658,7 +768,7 @@ def create_job(
         "paused_at": None,
         "paused_reason": None,
         "created_at": now,
-        "next_run_at": compute_next_run(parsed_schedule),
+        "next_run_at": compute_next_run(parsed_schedule, tz=_initial_zone),
         "last_run_at": None,
         "last_status": None,
         "last_error": None,
@@ -668,7 +778,18 @@ def create_job(
         "origin": origin,  # Tracks where job was created for "origin" delivery
         "enabled_toolsets": normalized_toolsets,
         "workdir": normalized_workdir,
+        # Master-13 automation fields (additive; absent on legacy records)
+        "definition_version": 1,
+        "timezone": _tz or None,
+        "failure_streak": 0,
+        "breaker_opens": 0,
     }
+    if _missed:
+        job["missed_policy"] = _missed
+    if _limits:
+        job["resource_limits"] = _limits
+    if _breaker:
+        job["breaker"] = _breaker
 
     jobs = load_jobs()
     jobs.append(job)
@@ -748,6 +869,51 @@ def update_job(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]
         if job["id"] != job_id:
             continue
 
+        # Validate / normalize Master-13 automation fields if present.
+        try:
+            from automation.model import (
+                WATCHED_FIELDS,
+                definition_fingerprint,
+                normalize_breaker,
+                normalize_missed_policy,
+                normalize_resource_limits,
+                normalize_timezone,
+            )
+
+            if "timezone" in updates:
+                updates["timezone"] = normalize_timezone(updates.get("timezone"))
+            if "missed_policy" in updates and updates.get("missed_policy"):
+                updates["missed_policy"] = normalize_missed_policy(
+                    updates.get("missed_policy")
+                )
+            elif "missed_policy" in updates:
+                updates["missed_policy"] = None
+            if "resource_limits" in updates and updates.get("resource_limits"):
+                updates["resource_limits"] = normalize_resource_limits(
+                    updates.get("resource_limits")
+                )
+            elif "resource_limits" in updates:
+                updates["resource_limits"] = None
+            if "breaker" in updates and updates.get("breaker"):
+                updates["breaker"] = normalize_breaker(updates.get("breaker"))
+            elif "breaker" in updates:
+                updates["breaker"] = None
+            if "trigger" in updates:
+                from automation.triggers import normalize_trigger
+
+                updates["trigger"] = normalize_trigger(updates.get("trigger"))
+            if "workflow" in updates:
+                from automation.workflow import normalize_workflow
+
+                updates["workflow"] = normalize_workflow(updates.get("workflow"))
+        except ImportError:
+            WATCHED_FIELDS = ()
+            definition_fingerprint = None
+
+        pre_fingerprint = (
+            definition_fingerprint(job) if definition_fingerprint else None
+        )
+
         # Validate / normalize workdir if present in updates.  Empty string or
         # None both mean "clear the field" (restore old behaviour).
         if "workdir" in updates:
@@ -765,7 +931,20 @@ def update_job(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]
             updated["skills"] = normalized_skills
             updated["skill"] = normalized_skills[0] if normalized_skills else None
 
-        if schedule_changed:
+        if schedule_changed and updates.get("schedule") is None:
+            # Master-13 event-only mode: schedule=None detaches the cron
+            # schedule; the automation then fires purely from event triggers.
+            updated["schedule"] = None
+            if not _is_event_triggered(updated):
+                raise ValueError(
+                    "schedule can only be cleared on an automation that has an "
+                    "event trigger (set trigger first)"
+                )
+            updated["schedule_display"] = updates.get(
+                "schedule_display", "on event"
+            )
+            updated["next_run_at"] = updates.get("next_run_at")
+        elif schedule_changed:
             updated_schedule = updated["schedule"]
             # The API may pass schedule as a raw string (e.g. "every 10m")
             # instead of a pre-parsed dict.  Normalize it the same way
@@ -778,14 +957,61 @@ def update_job(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]
                 updated_schedule.get("display", updated.get("schedule_display")),
             )
             if updated.get("state") != "paused":
-                updated["next_run_at"] = compute_next_run(updated_schedule)
+                updated["next_run_at"] = compute_next_run(
+                    updated_schedule, tz=_job_zone(updated)
+                )
 
-        if updated.get("enabled", True) and updated.get("state") != "paused" and not updated.get("next_run_at"):
-            updated["next_run_at"] = compute_next_run(updated["schedule"])
+        if (
+            updated.get("enabled", True)
+            and updated.get("state") != "paused"
+            and not updated.get("next_run_at")
+            and updated.get("schedule")
+        ):
+            updated["next_run_at"] = compute_next_run(
+                updated["schedule"], tz=_job_zone(updated)
+            )
+
+        # Master-13 workflow versioning: any edit that changes the definition
+        # (prompt, schedule, delivery, limits, ...) bumps definition_version.
+        # Bookkeeping-only updates (breaker state, streaks) never do. Running
+        # executions keep the version they started with — outputs record it.
+        if (
+            pre_fingerprint is not None
+            and WATCHED_FIELDS
+            and set(WATCHED_FIELDS).intersection(updates.keys())
+        ):
+            post_fingerprint = definition_fingerprint(updated)
+            if post_fingerprint != pre_fingerprint:
+                updated["definition_version"] = int(
+                    updated.get("definition_version") or 1
+                ) + 1
 
         jobs[i] = updated
         save_jobs(jobs)
         return _normalize_job_record(jobs[i])
+    return None
+
+
+def apply_job_field_updates(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Merge internal bookkeeping fields onto a job under the storage lock.
+
+    Used by scheduler-side subsystems (circuit breaker, quarantine) that must
+    persist small field updates atomically without bumping the definition
+    version or recomputing schedules. Immutable fields stay protected.
+    """
+    bad_fields = _IMMUTABLE_JOB_FIELDS.intersection(updates or {})
+    if bad_fields:
+        raise ValueError(
+            f"Cron job field(s) cannot be updated: {', '.join(sorted(bad_fields))}"
+        )
+    with _jobs_file_lock:
+        jobs = load_jobs()
+        for i, job in enumerate(jobs):
+            if job["id"] != job_id:
+                continue
+            job.update(updates)
+            save_jobs(jobs)
+            return copy.deepcopy(job)
     return None
 
 
@@ -811,7 +1037,18 @@ def resume_job(job_id: str) -> Optional[Dict[str, Any]]:
     if not job:
         return None
 
-    next_run_at = compute_next_run(job["schedule"])
+    if _is_event_triggered(job) and not job.get("schedule"):
+        return update_job(
+            job["id"],
+            {
+                "enabled": True,
+                "state": "scheduled",
+                "paused_at": None,
+                "paused_reason": None,
+            },
+        )
+
+    next_run_at = compute_next_run(job["schedule"], tz=_job_zone(job))
     return update_job(
         job["id"],
         {
@@ -863,6 +1100,14 @@ def remove_job(job_id: str) -> bool:
     return False
 
 
+def _is_event_triggered(job: Optional[Dict[str, Any]]) -> bool:
+    """Whether a job is driven by Master-13 event triggers (at least partly)."""
+    if not job:
+        return False
+    trigger = job.get("trigger")
+    return isinstance(trigger, dict) and trigger.get("kind") == "event"
+
+
 def mark_job_run(job_id: str, success: bool, error: Optional[str] = None,
                  delivery_error: Optional[str] = None):
     """
@@ -899,7 +1144,16 @@ def mark_job_run(job_id: str, success: bool, error: Optional[str] = None,
                         return
                 
                 # Compute next run
-                job["next_run_at"] = compute_next_run(job["schedule"], now)
+                if _is_event_triggered(job):
+                    # Event-driven automations go dormant after each run; the
+                    # dispatcher re-arms them on the next matching event.
+                    job["next_run_at"] = None
+                    if job.get("state") != "paused":
+                        job["state"] = "scheduled"
+                    save_jobs(jobs)
+                    return
+
+                job["next_run_at"] = compute_next_run(job["schedule"], now, tz=_job_zone(job))
 
                 # If no next run, decide whether this is terminal completion
                 # (one-shot) or a transient failure (recurring schedule couldn't
@@ -908,7 +1162,7 @@ def mark_job_run(job_id: str, success: bool, error: Optional[str] = None,
                 # missing runtime dep into "job completed" and the user's
                 # schedule quietly goes off. See issue #16265.
                 if job["next_run_at"] is None:
-                    kind = job.get("schedule", {}).get("kind")
+                    kind = (job.get("schedule") or {}).get("kind")
                     if kind in {"cron", "interval"}:
                         job["state"] = "error"
                         if not job.get("last_error"):
@@ -952,11 +1206,11 @@ def advance_next_run(job_id: str) -> bool:
         jobs = load_jobs()
         for job in jobs:
             if job["id"] == job_id:
-                kind = job.get("schedule", {}).get("kind")
+                kind = (job.get("schedule") or {}).get("kind")
                 if kind not in {"cron", "interval"}:
                     return False
                 now = _aetheros_now().isoformat()
-                new_next = compute_next_run(job["schedule"], now)
+                new_next = compute_next_run(job["schedule"], now, tz=_job_zone(job))
                 if new_next and new_next != job.get("next_run_at"):
                     job["next_run_at"] = new_next
                     save_jobs(jobs)
@@ -977,6 +1231,21 @@ def get_due_jobs() -> List[Dict[str, Any]]:
         return _get_due_jobs_locked()
 
 
+def _gate_automation(job: Dict[str, Any]) -> tuple:
+    """Consult the Master-13 breaker/quarantine gate for one job.
+
+    Returns (allowed, reason, half_open). Any failure in the automation layer
+    allows the job through so scheduling never depends on it.
+    """
+    try:
+        from automation.guard import gate_job
+
+        return gate_job(job)
+    except Exception:
+        logger.debug("Automation gate unavailable; allowing job", exc_info=True)
+        return True, "", False
+
+
 def _get_due_jobs_locked() -> List[Dict[str, Any]]:
     """Inner implementation of get_due_jobs(); must be called with _jobs_file_lock held."""
     now = _aetheros_now()
@@ -989,9 +1258,22 @@ def _get_due_jobs_locked() -> List[Dict[str, Any]]:
         if not job.get("enabled", True):
             continue
 
+        # Master-13 safety gate: quarantined automations never fire; an open
+        # circuit breaker holds the job until its cooldown elapses, then one
+        # half-open probe run is allowed (a failure re-opens immediately).
+        _allowed, _reason, _half_open = _gate_automation(job)
+        if not _allowed:
+            continue
+        if _half_open:
+            for rj in raw_jobs:
+                if rj["id"] == job["id"]:
+                    rj["breaker_opened_at"] = None
+                    needs_save = True
+                    break
+
         next_run = job.get("next_run_at")
         if not next_run:
-            schedule = job.get("schedule", {})
+            schedule = (job.get("schedule") or {})
             kind = schedule.get("kind")
 
             # One-shot jobs use a small grace window via the dedicated helper.
@@ -1031,24 +1313,45 @@ def _get_due_jobs_locked() -> List[Dict[str, Any]]:
 
         next_run_dt = _ensure_aware(datetime.fromisoformat(next_run))
         if next_run_dt <= now:
-            schedule = job.get("schedule", {})
+            schedule = (job.get("schedule") or {})
             kind = schedule.get("kind")
 
-            # For recurring jobs, check if the scheduled time is stale
-            # (gateway was down and missed the window). Fast-forward to
-            # the next future occurrence instead of firing a stale run.
-            grace = _compute_grace_seconds(schedule)
-            if kind in {"cron", "interval"} and (now - next_run_dt).total_seconds() > grace:
-                # Job is past its catch-up grace window — this is a stale missed run.
-                # Grace scales with schedule period: daily=2h, hourly=30m, 10min=5m.
-                new_next = compute_next_run(schedule, now.isoformat())
+            lateness = (now - next_run_dt).total_seconds()
+            grace = (
+                _compute_grace_seconds(schedule)
+                if kind in {"cron", "interval"}
+                else ONESHOT_GRACE_SECONDS
+            )
+            action, note = _decide_missed_run(job, kind, lateness, grace, now)
+
+            if action == "expire":
+                # One-shot past its window under a skip-style policy: disable
+                # instead of firing so an expired task never runs late.
+                for rj in raw_jobs:
+                    if rj["id"] == job["id"]:
+                        rj["enabled"] = False
+                        rj["state"] = "skipped"
+                        rj["last_error"] = note
+                        needs_save = True
+                        break
+                logger.info(
+                    "Job '%s' expired without running (%s)",
+                    job.get("name", job["id"]),
+                    note or "missed_policy=skip",
+                )
+                continue
+
+            if action == "fast_forward":
+                # Stale missed run (gateway down / machine asleep): realign to
+                # the next future occurrence instead of firing late.
+                new_next = compute_next_run(schedule, now.isoformat(), tz=_job_zone(job))
                 if new_next:
                     logger.info(
                         "Job '%s' missed its scheduled time (%s, grace=%ds). "
                         "Fast-forwarding to next run: %s",
                         job.get("name", job["id"]),
                         next_run,
-                        grace,
+                        int(grace),
                         new_next,
                     )
                     # Update the job in storage
@@ -1058,6 +1361,13 @@ def _get_due_jobs_locked() -> List[Dict[str, Any]]:
                             needs_save = True
                             break
                     continue  # Skip this run
+                # No computable next occurrence — fall through and fire so the
+                # broken schedule surfaces as a visible error.
+
+            if note:
+                # Policy-recovered late run (run_on_start / ask_user). Attach a
+                # transient marker so delivery carries the recovery notice.
+                job["_missed_recovery"] = note
 
             due.append(job)
 

@@ -1,12 +1,12 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
-  type MindMapNode,
   $smartWorkspace,
   addMindMapNode,
+  type MindMapNode,
   removeCanvasNode,
   updateMindMapNode
 } from '@/store/smart-workspace'
@@ -50,7 +50,9 @@ export function MindMap() {
 
   const getDepth = (id: string, nodes: MindMapNode[]): number => {
     const node = nodes.find(n => n.id === id)
-    if (!node || !node.parentId) return 0
+
+    if (!node || !node.parentId) {return 0}
+
     return 1 + getDepth(node.parentId, nodes)
   }
 
@@ -63,7 +65,7 @@ export function MindMap() {
   }, [])
 
   const handleNodeDragMove = useCallback((e: MouseEvent) => {
-    if (!dragging) return
+    if (!dragging) {return}
     const dx = (e.clientX - dragStart.x) / zoom
     const dy = (e.clientY - dragStart.y) / zoom
     updateMindMapNode(dragging, {
@@ -92,7 +94,7 @@ export function MindMap() {
       : 0
 
     return (
-      <div key={node.id} className="flex" style={{ marginLeft: depth > 0 ? indent : 0 }}>
+      <div className="flex" key={node.id} style={{ marginLeft: depth > 0 ? indent : 0 }}>
         <div className="flex flex-col items-center">
           {depth > 0 && (
             <div className="h-6 w-px bg-(--ui-stroke-tertiary)" />
@@ -174,9 +176,12 @@ export function MindMap() {
 
   const getSubtreeHeight = (nodeId: string): number => {
     const node = state.mindMapNodes.find(n => n.id === nodeId)
-    if (!node) return 44
+
+    if (!node) {return 44}
     const children = state.mindMapNodes.filter(n => n.parentId === nodeId && !n.collapsed)
-    if (children.length === 0) return 44
+
+    if (children.length === 0) {return 44}
+
     return children.reduce((sum, c) => sum + getSubtreeHeight(c.id) + 12, 0) - 12 + 44
   }
 

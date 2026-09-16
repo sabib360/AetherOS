@@ -16,6 +16,7 @@ import { usePageHeader } from "@/contexts/usePageHeader";
 import { useTaskStore } from "@/store/task-store";
 import { TaskGraphView } from "@/components/tasks/TaskGraphView";
 import { AgentActivityFeed } from "@/components/tasks/AgentActivityFeed";
+import { TaskTimeline } from "@/os/TaskTimeline";
 
 function formatTime(ts?: number): string {
   if (!ts) return "\u2014";
@@ -148,6 +149,7 @@ export default function TaskDetailPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="graph">Graph</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
           <TabsTrigger value="agents">Agents</TabsTrigger>
@@ -157,6 +159,10 @@ export default function TaskDetailPage() {
           {currentPlan.tasks.map(task => (
             <TaskCard key={task.id} task={task} onRetry={handleRetry} />
           ))}
+        </TabsContent>
+
+        <TabsContent value="timeline">
+          <TaskTimeline plan={currentPlan} events={events} />
         </TabsContent>
 
         <TabsContent value="graph">

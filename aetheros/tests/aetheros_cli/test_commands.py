@@ -87,6 +87,19 @@ class TestCommandRegistry:
             assert not (cmd.cli_only and cmd.gateway_only), \
                 f"{cmd.name} cannot be both cli_only and gateway_only"
 
+    def test_folder_pin_import_are_session_commands(self):
+        """The folder/pin/import commands must be cli_only Session commands."""
+        for name in ("folder", "pin", "import"):
+            cmd = next(c for c in COMMAND_REGISTRY if c.name == name)
+            assert cmd.category == "Session"
+            assert cmd.cli_only is True
+            assert cmd.gateway_only is False
+
+    def test_folder_pin_import_resolve(self):
+        assert resolve_command("folder").name == "folder"
+        assert resolve_command("pin").name == "pin"
+        assert resolve_command("import").name == "import"
+
 
 # ---------------------------------------------------------------------------
 # resolve_command tests
@@ -385,7 +398,7 @@ class TestSlackNativeSlashes:
 
 
 class TestSlackAppManifest:
-    """Generated Slack app manifest (used by `hermes slack manifest`)."""
+    """Generated Slack app manifest (used by `aetheros slack manifest`)."""
 
     def test_returns_dict(self):
         m = slack_app_manifest()

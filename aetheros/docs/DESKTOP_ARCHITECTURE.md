@@ -256,7 +256,7 @@ Pipeline: Renderer → `slash.exec` (persistent `_SlashWorker` subprocess) → `
 ### Onboarding Flow (`DesktopOnboardingOverlay`)
 
 Multi-step provider selection overlay:
-1. **Picker**: Featured OAuth providers (Nous Portal, OpenAI, Anthropic, etc.) + API key option
+1. **Picker**: Featured OAuth providers (AetherOS, OpenAI, Anthropic, etc.) + API key option
 2. **OAuth flow**: Device code, browser redirect, or external CLI command flow
 3. **Model confirm**: Shows connected provider, default model with pricing/tier, option to change
 4. **Cinematic exit**: Scramble-text decode animation → Begin button

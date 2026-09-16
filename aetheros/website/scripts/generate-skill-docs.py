@@ -518,7 +518,7 @@ def build_catalog_md_optional(entries: list[tuple[dict[str, Any], dict[str, Any]
         "---",
         "sidebar_position: 9",
         'title: "Optional Skills Catalog"',
-        'description: "Official optional skills shipped with aetheros — install via hermes skills install official/<category>/<skill>"',
+        'description: "Official optional skills shipped with aetheros — install via aetheros skills install official/<category>/<skill>"',
         "---",
         "",
         "# Optional Skills Catalog",

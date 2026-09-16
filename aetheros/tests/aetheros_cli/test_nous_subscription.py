@@ -1,7 +1,7 @@
 """Tests for Nous subscription feature detection."""
 
-from aetheros_cli.nous_account import NousPortalAccountInfo, NousToolAccessInfo
-from aetheros_cli import nous_subscription as ns
+from aetheros_cli.aetheros_account import AetherOSAccountInfo, AetherOSToolAccessInfo
+from aetheros_cli import aetheros_subscription as ns
 
 
 _POOL_COVERAGE = {
@@ -14,8 +14,8 @@ _POOL_COVERAGE = {
 }
 
 
-def _account(*, logged_in: bool, paid: bool | None = None) -> NousPortalAccountInfo:
-    return NousPortalAccountInfo(
+def _account(*, logged_in: bool, paid: bool | None = None) -> AetherOSAccountInfo:
+    return AetherOSAccountInfo(
         logged_in=logged_in,
         source="jwt" if logged_in else "none",
         fresh=False,
@@ -23,14 +23,14 @@ def _account(*, logged_in: bool, paid: bool | None = None) -> NousPortalAccountI
     )
 
 
-def _pool_account() -> NousPortalAccountInfo:
+def _pool_account() -> AetherOSAccountInfo:
     """A $0 subscriber with a live free tool pool (no paid access)."""
-    return NousPortalAccountInfo(
+    return AetherOSAccountInfo(
         logged_in=True,
         source="jwt",
         fresh=False,
         paid_service_access=False,
-        tool_access=NousToolAccessInfo(enabled=True, coverage=_POOL_COVERAGE),
+        tool_access=AetherOSToolAccessInfo(enabled=True, coverage=_POOL_COVERAGE),
     )
 
 
@@ -39,14 +39,14 @@ def test_get_nous_subscription_features_recognizes_direct_exa_backend(monkeypatc
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "web")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
     monkeypatch.setattr(ns, "resolve_openai_audio_api_key", lambda: "")
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
 
-    features = ns.get_nous_subscription_features({"web": {"backend": "exa"}})
+    features = ns.get_aetheros_subscription_features({"web": {"backend": "exa"}})
 
     assert features.web.available is True
     assert features.web.active is True
@@ -63,14 +63,14 @@ def test_get_nous_subscription_features_force_fresh_forwards_account_request(mon
         return _account(logged_in=True, paid=True)
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", fake_account_info)
+    monkeypatch.setattr(ns, "get_aetheros_account_info", fake_account_info)
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: False)
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
     monkeypatch.setattr(ns, "resolve_openai_audio_api_key", lambda: "")
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: False)
 
-    features = ns.get_nous_subscription_features({}, force_fresh=True)
+    features = ns.get_aetheros_subscription_features({}, force_fresh=True)
 
     assert features.account_info is not None
     assert features.account_info.paid_service_access is True
@@ -81,7 +81,7 @@ def test_get_nous_subscription_features_prefers_managed_modal_in_auto_mode(monke
     monkeypatch.setattr("tools.tool_backend_helpers.managed_nous_tools_enabled", lambda: True)
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "terminal")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -89,7 +89,7 @@ def test_get_nous_subscription_features_prefers_managed_modal_in_auto_mode(monke
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: True)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: vendor == "modal")
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"terminal": {"backend": "modal", "modal_mode": "auto"}}
     )
 
@@ -102,7 +102,7 @@ def test_get_nous_subscription_features_prefers_managed_modal_in_auto_mode(monke
 def test_get_nous_subscription_features_marks_browser_use_as_managed_when_gateway_ready(monkeypatch):
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: True)
@@ -114,7 +114,7 @@ def test_get_nous_subscription_features_marks_browser_use_as_managed_when_gatewa
         lambda vendor: vendor == "browser-use",
     )
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "browser-use"}}
     )
 
@@ -135,7 +135,7 @@ def test_get_nous_subscription_features_uses_direct_browserbase_when_no_managed_
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: True)
@@ -147,7 +147,7 @@ def test_get_nous_subscription_features_uses_direct_browserbase_when_no_managed_
         lambda vendor: False,  # No managed gateway available
     )
 
-    features = ns.get_nous_subscription_features({})
+    features = ns.get_aetheros_subscription_features({})
 
     assert features.browser.available is True
     assert features.browser.active is True
@@ -161,7 +161,7 @@ def test_get_nous_subscription_features_prefers_camofox_over_managed_browser_use
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -173,7 +173,7 @@ def test_get_nous_subscription_features_prefers_camofox_over_managed_browser_use
         lambda vendor: vendor == "browser-use",
     )
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "browser-use"}}
     )
 
@@ -192,7 +192,7 @@ def test_get_nous_subscription_features_requires_agent_browser_for_browserbase(m
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -200,7 +200,7 @@ def test_get_nous_subscription_features_requires_agent_browser_for_browserbase(m
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: False)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "browserbase"}}
     )
 
@@ -215,7 +215,7 @@ def test_get_nous_subscription_features_does_not_treat_quoted_false_as_gateway_o
 
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "web")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: False)
@@ -223,7 +223,7 @@ def test_get_nous_subscription_features_does_not_treat_quoted_false_as_gateway_o
     monkeypatch.setattr(ns, "has_direct_modal_credentials", lambda: False)
     monkeypatch.setattr(ns, "is_managed_tool_gateway_ready", lambda vendor: vendor == "firecrawl")
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"web": {"backend": "exa", "use_gateway": "false"}}
     )
 
@@ -237,7 +237,7 @@ def test_get_nous_subscription_features_does_not_treat_quoted_false_as_gateway_o
 def test_get_gateway_eligible_tools_ignores_quoted_false_opt_in(monkeypatch):
     # Paid account: entitled to every category, including video.
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda **kw: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(
         ns,
@@ -266,7 +266,7 @@ def _stub_browser_probes(monkeypatch, *, has_agent_browser, chromium, lightpanda
     """
     monkeypatch.setattr(ns, "get_env_value", lambda name: "")
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: has_agent_browser)
@@ -289,7 +289,7 @@ def test_local_browser_unavailable_without_chromium(monkeypatch):
     """
     _stub_browser_probes(monkeypatch, has_agent_browser=True, chromium=False)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "local"}}
     )
 
@@ -302,7 +302,7 @@ def test_local_browser_unavailable_without_chromium(monkeypatch):
 def test_local_browser_available_with_chromium(monkeypatch):
     _stub_browser_probes(monkeypatch, has_agent_browser=True, chromium=True)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "local"}}
     )
 
@@ -321,7 +321,7 @@ def test_local_browser_available_with_lightpanda_without_chromium(monkeypatch):
         monkeypatch, has_agent_browser=True, chromium=False, lightpanda=True
     )
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "local"}}
     )
 
@@ -333,7 +333,7 @@ def test_default_local_browser_unavailable_without_chromium(monkeypatch):
     """The implicit (no cloud_provider) local fallthrough is gated on Chromium too."""
     _stub_browser_probes(monkeypatch, has_agent_browser=True, chromium=False)
 
-    features = ns.get_nous_subscription_features({})
+    features = ns.get_aetheros_subscription_features({})
 
     assert features.browser.available is False
     assert features.browser.current_provider == "Local browser"
@@ -345,7 +345,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
     env = {"BROWSERBASE_API_KEY": "bb-key", "BROWSERBASE_PROJECT_ID": "bb-project"}
     monkeypatch.setattr(ns, "get_env_value", lambda name: env.get(name, ""))
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda: _account(logged_in=False)
+        ns, "get_aetheros_account_info", lambda: _account(logged_in=False)
     )
     monkeypatch.setattr(ns, "_toolset_enabled", lambda config, key: key == "browser")
     monkeypatch.setattr(ns, "_has_agent_browser", lambda: True)
@@ -356,7 +356,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
     monkeypatch.setattr("tools.browser_tool._chromium_installed", lambda: False)
     monkeypatch.setattr("tools.browser_tool._using_lightpanda_engine", lambda: False)
 
-    features = ns.get_nous_subscription_features(
+    features = ns.get_aetheros_subscription_features(
         {"browser": {"cloud_provider": "browserbase"}}
     )
 
@@ -367,7 +367,7 @@ def test_cloud_browserbase_available_without_local_chromium(monkeypatch):
 
 def test_get_gateway_eligible_tools_pool_excludes_video(monkeypatch):
     """A free-tool-pool user is offered the covered tools but NOT video gen."""
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", lambda **kw: _pool_account())
+    monkeypatch.setattr(ns, "get_aetheros_account_info", lambda **kw: _pool_account())
     monkeypatch.setattr(
         ns,
         "_get_gateway_direct_credentials",
@@ -387,7 +387,7 @@ def test_get_gateway_eligible_tools_pool_excludes_video(monkeypatch):
 def test_get_gateway_eligible_tools_empty_when_not_entitled(monkeypatch):
     """A logged-in free user with no pool and no paid access gets nothing."""
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: _account(logged_in=True, paid=False)
+        ns, "get_aetheros_account_info", lambda **kw: _account(logged_in=True, paid=False)
     )
 
     unconfigured, has_direct, already_managed = ns.get_gateway_eligible_tools(
@@ -418,7 +418,7 @@ def _capture_checklist(monkeypatch, *, selected_idx):
 
 def test_prompt_enable_tool_gateway_pool_offers_covered_tools_only(monkeypatch):
     """Pool user's checklist lists web/image/tts/browser and never video."""
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", lambda **kw: _pool_account())
+    monkeypatch.setattr(ns, "get_aetheros_account_info", lambda **kw: _pool_account())
     monkeypatch.setattr(
         ns,
         "_get_gateway_direct_credentials",
@@ -438,7 +438,7 @@ def test_prompt_enable_tool_gateway_pool_offers_covered_tools_only(monkeypatch):
 
 def test_prompt_enable_tool_gateway_writes_only_selected(monkeypatch):
     """Selecting a subset writes use_gateway only for those tools."""
-    monkeypatch.setattr(ns, "get_nous_portal_account_info", lambda **kw: _pool_account())
+    monkeypatch.setattr(ns, "get_aetheros_account_info", lambda **kw: _pool_account())
     monkeypatch.setattr(
         ns,
         "_get_gateway_direct_credentials",
@@ -461,7 +461,7 @@ def test_prompt_enable_tool_gateway_writes_only_selected(monkeypatch):
 def test_prompt_enable_tool_gateway_paid_user_offers_video(monkeypatch):
     """Paid users still get video gen in the offer (regression guard)."""
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: _account(logged_in=True, paid=True)
+        ns, "get_aetheros_account_info", lambda **kw: _account(logged_in=True, paid=True)
     )
     monkeypatch.setattr(
         ns,
@@ -484,12 +484,12 @@ def test_apply_nous_managed_defaults_writes_video_gen_config(monkeypatch):
     monkeypatch.delenv("FAL_KEY", raising=False)
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: False)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
     config = {"model": {"provider": "nous"}}
-    changed = ns.apply_nous_managed_defaults(
+    changed = ns.apply_aetheros_managed_defaults(
         config, enabled_toolsets=["video_gen"],
     )
 
@@ -505,12 +505,12 @@ def test_apply_nous_managed_defaults_writes_image_gen_config(monkeypatch):
     monkeypatch.delenv("FAL_KEY", raising=False)
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: False)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
     config = {"model": {"provider": "nous"}}
-    changed = ns.apply_nous_managed_defaults(
+    changed = ns.apply_aetheros_managed_defaults(
         config, enabled_toolsets=["image_gen"],
     )
 
@@ -525,12 +525,12 @@ def test_apply_nous_managed_defaults_skips_fal_tools_when_key_present(monkeypatc
     monkeypatch.setenv("FAL_KEY", "fal-direct-key")
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: True)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
     config = {"model": {"provider": "nous"}}
-    changed = ns.apply_nous_managed_defaults(
+    changed = ns.apply_aetheros_managed_defaults(
         config, enabled_toolsets=["image_gen", "video_gen"],
     )
 
@@ -547,7 +547,7 @@ def test_apply_nous_managed_defaults_preserves_existing_video_gen_section(monkey
     monkeypatch.delenv("FAL_KEY", raising=False)
     monkeypatch.setattr(ns, "fal_key_is_configured", lambda: False)
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
@@ -555,7 +555,7 @@ def test_apply_nous_managed_defaults_preserves_existing_video_gen_section(monkey
         "model": {"provider": "nous"},
         "video_gen": {"model": "pixverse-v6"},
     }
-    changed = ns.apply_nous_managed_defaults(
+    changed = ns.apply_aetheros_managed_defaults(
         config, enabled_toolsets=["video_gen"],
     )
 
@@ -576,7 +576,7 @@ def test_ensure_nous_portal_access_fast_path_when_already_paid(monkeypatch):
     login_called = {"v": False}
 
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=True, paid=True),
     )
 
@@ -586,7 +586,7 @@ def test_ensure_nous_portal_access_fast_path_when_already_paid(monkeypatch):
 
     monkeypatch.setattr(ns, "_run_nous_portal_login_only", _login)
 
-    assert ns.ensure_nous_portal_access() is True
+    assert ns.ensure_aetheros_portal_access() is True
     assert login_called["v"] is False
 
 
@@ -597,28 +597,28 @@ def test_ensure_nous_portal_access_logs_in_then_grants(monkeypatch):
         _account(logged_in=True, paid=True),   # after login
     ])
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info", lambda **kw: next(states),
+        ns, "get_aetheros_account_info", lambda **kw: next(states),
     )
     monkeypatch.setattr(ns, "_run_nous_portal_login_only", lambda **kw: True)
 
-    assert ns.ensure_nous_portal_access() is True
+    assert ns.ensure_aetheros_portal_access() is True
 
 
 def test_ensure_nous_portal_access_returns_false_when_login_declined(monkeypatch):
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=False, paid=None),
     )
     monkeypatch.setattr(ns, "_run_nous_portal_login_only", lambda **kw: False)
 
-    assert ns.ensure_nous_portal_access() is False
+    assert ns.ensure_aetheros_portal_access() is False
 
 
 def test_ensure_nous_portal_access_false_when_logged_in_but_unpaid(monkeypatch):
     """Logged in already but no paid access â€” no login attempt, returns False."""
     login_called = {"v": False}
     monkeypatch.setattr(
-        ns, "get_nous_portal_account_info",
+        ns, "get_aetheros_account_info",
         lambda **kw: _account(logged_in=True, paid=False),
     )
 
@@ -628,6 +628,6 @@ def test_ensure_nous_portal_access_false_when_logged_in_but_unpaid(monkeypatch):
 
     monkeypatch.setattr(ns, "_run_nous_portal_login_only", _login)
 
-    assert ns.ensure_nous_portal_access() is False
+    assert ns.ensure_aetheros_portal_access() is False
     # Already logged in, so no device-code login should be attempted.
     assert login_called["v"] is False

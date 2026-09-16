@@ -1,8 +1,8 @@
 """
 Security command handlers for Phase 13 of AetherOS Security OS.
 
-These functions implement the ``hermes permissions``, ``hermes secrets``,
-``hermes audit``, ``hermes sandbox``, ``hermes verify``, and ``hermes scan``
+These functions implement the ``aetheros permissions``, ``aetheros secrets``,
+``aetheros audit``, ``aetheros sandbox``, ``aetheros verify``, and ``aetheros scan``
 CLI commands. They are designed to be imported and wired into ``main.py``
 via the existing subcommand dispatch pattern.
 """
@@ -65,7 +65,7 @@ def _format_human(data) -> str:
 # ---------------------------------------------------------------------------
 
 def cmd_permissions(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes permissions <subcommand>``."""
+    """Dispatch ``aetheros permissions <subcommand>``."""
     engine = get_permission_engine()
     sub = getattr(args, "permissions_command", None)
 
@@ -149,7 +149,7 @@ def cmd_permissions(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown permissions subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes permissions <list|grant|revoke|revoke-all|show|request|categories|stats>")
+        print("Usage: aetheros permissions <list|grant|revoke|revoke-all|show|request|categories|stats>")
         return 2
 
 
@@ -158,7 +158,7 @@ def cmd_permissions(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_secrets(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes secrets <subcommand>``."""
+    """Dispatch ``aetheros secrets <subcommand>``."""
     mgr = get_secrets_manager()
     sub = getattr(args, "secrets_command", None)
 
@@ -247,7 +247,7 @@ def cmd_secrets(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown secrets subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes secrets <store|retrieve|list|delete|rotate|info|cleanup|stats|backend>")
+        print("Usage: aetheros secrets <store|retrieve|list|delete|rotate|info|cleanup|stats|backend>")
         return 2
 
 
@@ -256,7 +256,7 @@ def cmd_secrets(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_audit(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes audit <subcommand>``."""
+    """Dispatch ``aetheros audit <subcommand>``."""
     audit = get_audit_logger()
     sub = getattr(args, "audit_command", None)
 
@@ -324,7 +324,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown audit subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes audit <view|search|export|stats|events>")
+        print("Usage: aetheros audit <view|search|export|stats|events>")
         return 2
 
 
@@ -333,7 +333,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_sandbox(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes sandbox <subcommand>``."""
+    """Dispatch ``aetheros sandbox <subcommand>``."""
     mgr = get_sandbox_manager()
     sub = getattr(args, "sandbox_command", None)
 
@@ -426,7 +426,7 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown sandbox subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes sandbox <list|create|destroy|execute|config|backend|stats>")
+        print("Usage: aetheros sandbox <list|create|destroy|execute|config|backend|stats>")
         return 2
 
 
@@ -435,7 +435,7 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_verify(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes verify <subcommand>``."""
+    """Dispatch ``aetheros verify <subcommand>``."""
     sub = getattr(args, "verify_command", None)
 
     if sub == "plugin":
@@ -501,7 +501,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown verify subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes verify <plugin|checksum|dependency|config|sbom>")
+        print("Usage: aetheros verify <plugin|checksum|dependency|config|sbom>")
         return 2
 
 
@@ -510,7 +510,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_scan(args: argparse.Namespace) -> int:
-    """Dispatch ``hermes scan <subcommand>``."""
+    """Dispatch ``aetheros scan <subcommand>``."""
     sub = getattr(args, "scan_command", None)
     json_mode = getattr(args, "json", False)
 
@@ -626,5 +626,165 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
     else:
         print(f"Unknown scan subcommand: {sub}", file=sys.stderr)
-        print("Usage: hermes scan <code|plugin|file|prompt|dependency|all>")
+        print("Usage: aetheros scan <code|plugin|file|prompt|dependency|all>")
         return 2
+
+
+# ---------------------------------------------------------------------------
+# hermes capsule (Master 58)
+# ---------------------------------------------------------------------------
+
+def _capsule_kernel():
+    """Boot an ephemeral kernel with the hypervisor (same pattern as the
+    ``aetheros kernel`` CLI: safe by construction, no daemon)."""
+    from kernel.core.kernel import AgentKernel
+    from kernel.core.types import KernelConfig
+    kernel = AgentKernel(KernelConfig(enable_event_bus=False, checkpoint_interval_seconds=0,
+                                      health_check_interval_seconds=3600))
+    kernel.boot()
+    return kernel
+
+
+def cmd_capsule(args: argparse.Namespace) -> int:
+    """Dispatch ``aetheros capsule <subcommand>``."""
+    sub = getattr(args, "capsule_command", None)
+    as_json = getattr(args, "json", False)
+
+    def out(data) -> int:
+        print(json.dumps(data, indent=2, default=str) if as_json else _format_human(data))
+        return 0
+
+    if sub in ("profiles",):
+        from kernel.core.hypervisor import list_profiles
+        return out([{"name": p.name, "description": p.description,
+                     "capabilities": p.capabilities,
+                     "network": p.network.to_dict()} for p in list_profiles()])
+
+    if sub in ("isolation",):
+        kernel = _capsule_kernel()
+        try:
+            return out(kernel.hypervisor.isolation_status())
+        finally:
+            kernel._shutdown_flag = True
+
+    if sub in ("preview",):
+        kernel = _capsule_kernel()
+        try:
+            return out(kernel.hypervisor.preview(
+                args.objective, getattr(args, "profile", "standard")))
+        finally:
+            kernel._shutdown_flag = True
+
+    if sub in ("benchmark",):
+        kernel = _capsule_kernel()
+        try:
+            from kernel.core.hypervisor.benchmark import run_capsule_benchmarks
+            return out(run_capsule_benchmarks(kernel.hypervisor))
+        finally:
+            kernel._shutdown_flag = True
+
+    if sub in ("leaks",):
+        kernel = _capsule_kernel()
+        try:
+            return out(kernel.hypervisor.leak_scan())
+        finally:
+            kernel._shutdown_flag = True
+
+    if sub in ("list", "ls"):
+        kernel = _capsule_kernel()
+        try:
+            live = kernel.hypervisor.list_capsules()
+            if live:
+                return out({"live": True, "capsules": live})
+            # Fall back to the persisted cross-process registry snapshot.
+            return out(kernel.hypervisor.registry_snapshot())
+        finally:
+            kernel._shutdown_flag = True
+
+    if sub in ("gc",):
+        if not getattr(args, "force", False) and not getattr(args, "dry_run", False):
+            print("Refusing: garbage collection requires --force (or --dry-run).",
+                  file=sys.stderr)
+            return 2
+        kernel = _capsule_kernel()
+        try:
+            return out(kernel.hypervisor.gc(dry_run=getattr(args, "dry_run", False)))
+        finally:
+            kernel._shutdown_flag = True
+
+    # Verbs below need a capsule id (live in this ephemeral kernel) or the
+    # persisted registry (read-only visibility).
+    kernel = _capsule_kernel()
+    try:
+        hyp = kernel.hypervisor
+        if sub == "create":
+            from kernel.core.types import Intent
+            capsule = hyp.create_capsule(
+                Intent(actor=getattr(args, "actor", "human"),
+                       objective=args.objective),
+                getattr(args, "profile", "standard"),
+                parent_capsule_id=getattr(args, "parent", None),
+                start=getattr(args, "start", False))
+            return out(capsule.to_dict())
+
+        cid = getattr(args, "id", None)
+        if sub in ("inspect", "permissions", "resources", "trace") and cid:
+            try:
+                data = {"inspect": hyp.inspect_capsule,
+                        "permissions": hyp.capsule_permissions,
+                        "resources": hyp.capsule_resources,
+                        "trace": hyp.capsule_trace}[sub](cid)
+                return out(data)
+            except KeyError:
+                snap = hyp.registry_snapshot()
+                rec = snap.get("capsules", {}).get(cid)
+                if rec is None:
+                    print(f"BLOCKED: unknown capsule {cid}", file=sys.stderr)
+                    return 1
+                print(json.dumps({**rec, "_registry_snapshot": True},
+                                 indent=2, default=str))
+                return 0
+
+        if sub == "pause" and cid:
+            return out(hyp.pause_capsule(cid).to_dict())
+        if sub == "resume" and cid:
+            return out(hyp.resume_capsule(cid).to_dict())
+        if sub == "checkpoint" and cid:
+            return out(hyp.snapshot_capsule(cid).to_dict())
+        if sub == "restore":
+            return out(hyp.restore_snapshot(args.snapshot).to_dict())
+        if sub == "replay" and cid:
+            from kernel.core.hypervisor import ReplayMode
+            return out(hyp.replay(cid, ReplayMode(getattr(args, "mode", "observe_only"))))
+        if sub == "simulate" and cid:
+            return out(hyp.simulate(cid, args.capability,
+                                    {"url": args.url} if getattr(args, "url", None) else None))
+        if sub == "diff":
+            return out(hyp.diff_capsules(args.a, args.b))
+        if sub == "migrate" and cid:
+            if not getattr(args, "force", False):
+                print("Refusing: migration requires --force.", file=sys.stderr)
+                return 2
+            return out(hyp.migrate_capsule(cid, getattr(args, "destination", "local")))
+        if sub == "quarantine" and cid:
+            if not getattr(args, "force", False):
+                print("Refusing: quarantine requires --force.", file=sys.stderr)
+                return 2
+            return out(hyp.quarantine_capsule(cid, getattr(args, "reason", "operator")).to_dict())
+        if sub == "destroy" and cid:
+            if not getattr(args, "force", False):
+                print("Refusing: destroy requires --force.", file=sys.stderr)
+                return 2
+            from kernel.core.hypervisor import TerminationMode
+            return out(hyp.destroy_capsule(cid, TerminationMode(getattr(args, "mode", "graceful"))))
+
+        print(f"Unknown capsule subcommand: {sub}", file=sys.stderr)
+        print("Usage: aetheros capsule <list|create|inspect|permissions|resources|trace|"
+              "pause|resume|checkpoint|restore|migrate|quarantine|destroy|replay|"
+              "preview|simulate|diff|profiles|isolation|benchmark|gc|leaks>")
+        return 2
+    except (KeyError, ValueError, PermissionError) as exc:
+        print(f"BLOCKED: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        kernel._shutdown_flag = True

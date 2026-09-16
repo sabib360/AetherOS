@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $codeSearch, $searchResults, $resultCount, $selectedResult, setSearchQuery, setSearchType, setSearchResults, selectNextResult, selectPreviousResult, clearSearch } from '../../store/code-search'
+
+import { $codeSearch, $resultCount, $searchResults, setSearchQuery, setSearchType } from '../../store/code-search'
 
 const searchTypes = [
   { id: 'text' as const, label: 'Text' },
@@ -20,18 +21,18 @@ export function CodeSearch() {
         <div className="relative">
           <span className="codicon codicon-search absolute left-2 top-1/2 -translate-y-1/2 text-foreground-secondary text-xs" />
           <input
-            value={search.query}
+            className="w-full pl-7 pr-2 py-1 text-xs bg-surface border border-border rounded placeholder-foreground-secondary outline-none focus:border-accent"
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search code..."
-            className="w-full pl-7 pr-2 py-1 text-xs bg-surface border border-border rounded placeholder-foreground-secondary outline-none focus:border-accent"
+            value={search.query}
           />
         </div>
         <div className="flex gap-0.5 mt-1">
           {searchTypes.map(t => (
             <button
+              className={`px-1.5 py-0.5 text-2xs rounded ${search.searchType === t.id ? 'bg-accent text-white' : 'bg-surface-hover text-foreground-secondary hover:text-foreground'}`}
               key={t.id}
               onClick={() => setSearchType(t.id)}
-              className={`px-1.5 py-0.5 text-2xs rounded ${search.searchType === t.id ? 'bg-accent text-white' : 'bg-surface-hover text-foreground-secondary hover:text-foreground'}`}
             >
               {t.label}
             </button>
@@ -46,10 +47,10 @@ export function CodeSearch() {
       <div className="flex-1 overflow-auto">
         {results.slice(0, 50).map((r, i) => (
           <div
-            key={i}
             className={`px-2 py-1 cursor-pointer hover:bg-surface-hover ${
               search.selectedResultIndex === i ? 'bg-surface-hover' : ''
             }`}
+            key={i}
           >
             <div className="flex items-center gap-1">
               <span className={`codicon codicon-${r.type === 'file' ? 'file' : r.type === 'symbol' ? 'symbol-method' : 'package'} text-2xs`} />

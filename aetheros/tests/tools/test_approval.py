@@ -21,6 +21,22 @@ from tools.approval import (
 )
 
 
+class TestApprovalAuditTrail:
+    def test_hardline_block_emits_permission_denied_audit(self):
+        from aetheros_security.audit import AuditEventType, AuditLogger
+
+        result = approval_module.check_dangerous_command("rm -rf /", "local")
+        assert result["approved"] is False
+
+        audit = AuditLogger()
+        denied = [
+            e for e in audit.get_recent(100)
+            if e["event_type"] == AuditEventType.PERMISSION_DENIED.value
+        ]
+        assert denied
+        assert any(e["details"].get("reason") == "hardline" for e in denied)
+
+
 class TestApprovalModeParsing:
     def test_unquoted_yaml_off_boolean_false_maps_to_off(self):
         with mock_patch("aetheros_cli.config.load_config", return_value={"approvals": {"mode": False}}):
@@ -788,7 +804,7 @@ class TestGatewayProtection:
         assert "self-termination" in desc
 
     def test_killall_aetheros_detected(self):
-        cmd = "killall hermes"
+        cmd = "killall aetheros"
         dangerous, key, desc = detect_dangerous_command(cmd)
         assert dangerous is True
         assert "self-termination" in desc
@@ -924,7 +940,7 @@ class TestHeredocScriptExecution:
 
 
 class TestPgrepKillExpansion:
-    """kill -9 $(pgrep hermes) bypasses the pkill/killall name-matching
+    """kill -9 $(pgrep aetheros) bypasses the pkill/killall name-matching
     pattern because the command substitution is opaque to regex.
 
     See security audit Test 7.
@@ -937,7 +953,7 @@ class TestPgrepKillExpansion:
         assert "pgrep" in desc.lower()
 
     def test_kill_backtick_pgrep_detected(self):
-        cmd = "kill -9 `pgrep hermes`"
+        cmd = "kill -9 `pgrep aetheros`"
         dangerous, _, desc = detect_dangerous_command(cmd)
         assert dangerous is True
 
@@ -948,7 +964,7 @@ class TestPgrepKillExpansion:
 
     def test_pkill_aetheros_still_detected(self):
         """Existing pkill pattern must not regress."""
-        cmd = "pkill -9 hermes"
+        cmd = "pkill -9 aetheros"
         dangerous, _, _ = detect_dangerous_command(cmd)
         assert dangerous is True
 

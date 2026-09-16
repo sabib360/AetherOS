@@ -45,8 +45,8 @@ def test_nous_401_guidance_strings_present():
     source = inspect.getsource(conversation_loop.run_conversation)
 
     # Must tell the user it's an OAuth token problem, NOT an API key problem
-    # (Nous Portal has no API key path â€” auth_type=oauth_device_code only).
-    assert "Nous Portal OAuth token was rejected" in source
+    # (AetherOS has no API key path â€” auth_type=oauth_device_code only).
+    assert "AetherOS OAuth token was rejected" in source
 
     # Must give a concrete re-auth command, not a generic "aetheros setup".
     assert "aetheros portal" in source
@@ -61,7 +61,7 @@ def test_free_slug_hint_for_nous_provider():
     suggest switching providers via ``/model openrouter:<slug>``.
 
     Without this hint, users re-OAuth successfully and then hit the same 401
-    on the next message because Nous Portal doesn't carry the OpenRouter
+    on the next message because AetherOS doesn't carry the OpenRouter
     free-tier slug.
     """
     source = inspect.getsource(conversation_loop.run_conversation)

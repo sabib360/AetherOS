@@ -1,85 +1,62 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
+import { CREDENTIAL_CONTROL_CLASS } from '@/app/settings/credential-key-ui'
+import { ListRow } from '@/app/settings/primitives'
+import { StatusDot, type StatusTone } from '@/components/status-dot'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { StatusDot, type StatusTone } from '@/components/status-dot'
 import { Switch } from '@/components/ui/switch'
-import { ListRow } from '@/app/settings/primitives'
-import { CREDENTIAL_CONTROL_CLASS } from '@/app/settings/credential-key-ui'
+import { Activity, Archive, BarChart3, Brain, FileText, FolderOpen, Globe, Hash, Layers3, Link, Lock, MessageCircle, NotebookTabs, Package, RefreshCw, Search, Send, Sparkles, Trash2, Users, Zap } from '@/lib/icons'
+import { cn } from '@/lib/utils'
 import {
   $knowledge,
-  type AnalyticsStats,
-  type DocumentChunk,
-  type FileType,
-  type KnowledgeBase,
-  type KnowledgeCollection,
-  type KnowledgeDocument,
-  type KnowledgeGraphEdge,
-  type KnowledgeGraphNode,
-  type KnowledgeSection,
-  type KnowledgeSource,
-  type KnowledgeTag,
-  type MemoryEntry,
-  type MemoryType,
-  type ProcessingConfig,
-  type ProcessingStatus,
-  type RAGConfig,
-  type SearchResult,
-  type SearchType,
-  type SecurityConfig,
-  type SyncJob,
   addBase,
-  addChunk,
   addCollection,
   addDocument,
-  addGraphEdge,
   addGraphNode,
   addMemory,
   addSearchResult,
-  addSyncJob,
   addTag,
+  type AnalyticsStats,
   archiveDocument,
-  completeSync,
+  type FileType,
   getArchivedDocuments,
-  getBaseDocuments,
   getFavoriteDocuments,
   getFilteredBases,
   getFilteredDocuments,
   getFilteredMemory,
   getRecentDocuments,
+  type KnowledgeBase,
+  type KnowledgeDocument,
+  type KnowledgeSection,
+  type KnowledgeSource,
+  type MemoryEntry,
+  type MemoryType,
   pinMemory,
-  recalcAnalytics,
+  type ProcessingConfig,
+  type ProcessingStatus,
+  type RAGConfig,
   removeBase,
   removeCollection,
   removeDocument,
   removeMemory,
   removeTag,
   restoreDocument,
-  selectBase,
-  selectCollection,
-  selectDocument,
+  type SearchResult,
+  type SecurityConfig,
   selectMemoryType,
   setKnowledgeSearch,
   setKnowledgeSection,
   setSearchType,
-  tagDocument,
   toggleDocumentFavorite,
   triggerSync,
   unpinMemory,
-  untagDocument,
-  updateBase,
-  updateCollection,
-  updateDocument,
-  updateMemory,
   updateProcessing,
   updateRAG,
-  updateSecurity,
-  updateSyncJob
+  updateSecurity
 } from '@/store/knowledge'
-import { Activity, Archive, BarChart3, Brain, ExternalLink, FileText, FolderOpen, Globe, Hash, HelpCircle, KeyRound, Layers3, Link, Lock, MessageCircle, MoreHorizontal, NotebookTabs, Package, Pin, RefreshCw, Search, Send, Settings, Sparkles, Trash2, Users, Zap } from '@/lib/icons'
-import { cn } from '@/lib/utils'
 
 type TabDef = { id: KnowledgeSection; label: string; icon: typeof NotebookTabs }
 
@@ -101,15 +78,20 @@ const SECTIONS: TabDef[] = [
 ]
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(1)} MB`
+  if (bytes < 1024) {return `${bytes} B`}
+
+  if (bytes < 1048576) {return `${(bytes / 1024).toFixed(1)} KB`}
+
+  if (bytes < 1073741824) {return `${(bytes / 1048576).toFixed(1)} MB`}
+
   return `${(bytes / 1073741824).toFixed(2)} GB`
 }
 
 function formatTime(t: string): string {
   const d = new Date(t); const n = new Date()
-  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+  if (d.toDateString() === n.toDateString()) {return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
@@ -158,10 +140,10 @@ export function KnowledgeView() {
           {state.activeSection === 'search' && (
             <div className="flex items-center gap-1">
               {(['semantic', 'hybrid', 'keyword', 'vector'] as const).map(t => (
-                <button key={t} type="button" onClick={() => setSearchType(t)}
-                  className={cn('rounded px-1.5 py-0.5 text-[0.6rem] font-medium transition-colors',
+                <button className={cn('rounded px-1.5 py-0.5 text-[0.6rem] font-medium transition-colors',
                     state.searchType === t ? 'bg-primary/10 text-primary' : 'text-(--ui-text-tertiary) hover:text-foreground'
-                  )}
+                  )} key={t} onClick={() => setSearchType(t)}
+                  type="button"
                 >{t}</button>
               ))}
             </div>
@@ -180,13 +162,14 @@ export function KnowledgeView() {
       <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-(--ui-stroke-tertiary) px-3">
         {SECTIONS.map(s => {
           const Icon = s.icon
+
           return (
-            <button key={s.id} type="button" onClick={() => setKnowledgeSection(s.id)}
-              className={cn('flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm font-medium transition-colors',
+            <button className={cn('flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm font-medium transition-colors',
                 state.activeSection === s.id
                   ? 'border-primary text-foreground'
                   : 'border-transparent text-(--ui-text-secondary) hover:text-foreground'
-              )}
+              )} key={s.id} onClick={() => setKnowledgeSection(s.id)}
+              type="button"
             >
               <Icon className="size-3.5" />
               <span className="hidden sm:inline">{s.label}</span>
@@ -225,7 +208,7 @@ function BasesPanel() {
   const [url, setUrl] = useState('')
 
   const handleAdd = () => {
-    if (!name.trim()) return
+    if (!name.trim()) {return}
     addBase({ name: name.trim(), description: desc.trim(), source, sourceUrl: url, fileTypes: ['pdf', 'txt', 'md', 'docx'], processingStatus: 'pending', embeddingModel: 'text-embedding-3-small', lastSync: null, syncInterval: 0, autoSync: false, archived: false, tags: [], workspaceId: 'default', size: 0, error: null })
     setName(''); setDesc(''); setUrl(''); setShowForm(false)
   }
@@ -239,10 +222,10 @@ function BasesPanel() {
 
       {showForm && (
         <div className="space-y-3 rounded-lg border border-(--ui-stroke-tertiary) p-4">
-          <Input className="h-7 text-xs" placeholder="Base name..." value={name} onChange={e => setName(e.target.value)} />
-          <Input className="h-7 text-xs" placeholder="Description..." value={desc} onChange={e => setDesc(e.target.value)} />
+          <Input className="h-7 text-xs" onChange={e => setName(e.target.value)} placeholder="Base name..." value={name} />
+          <Input className="h-7 text-xs" onChange={e => setDesc(e.target.value)} placeholder="Description..." value={desc} />
           <div className="flex flex-wrap gap-2">
-            <select className={CREDENTIAL_CONTROL_CLASS} value={source} onChange={e => setSource(e.target.value as any)}>
+            <select className={CREDENTIAL_CONTROL_CLASS} onChange={e => setSource(e.target.value as any)} value={source}>
               <option value="local-folder">Local Folder</option>
               <option value="git-repo">Git Repository</option>
               <option value="github">GitHub</option>
@@ -258,7 +241,7 @@ function BasesPanel() {
               <option value="custom-api">Custom API</option>
             </select>
           </div>
-          <Input className="h-7 text-xs" placeholder="Source URL..." value={url} onChange={e => setUrl(e.target.value)} />
+          <Input className="h-7 text-xs" onChange={e => setUrl(e.target.value)} placeholder="Source URL..." value={url} />
           <div className="flex justify-end gap-2">
             <Button onClick={() => setShowForm(false)} size="xs" variant="ghost">Cancel</Button>
             <Button onClick={handleAdd} size="xs" variant="textStrong">Create</Button>
@@ -276,7 +259,7 @@ function BasesPanel() {
 
       <div className="space-y-2">
         {filtered.map(base => (
-          <BaseCard key={base.id} base={base} />
+          <BaseCard base={base} key={base.id} />
         ))}
       </div>
     </div>
@@ -290,14 +273,14 @@ function BaseCard({ base }: { base: KnowledgeBase }) {
 
   return (
     <div className="rounded-lg border border-(--ui-stroke-tertiary) transition-colors hover:bg-(--chrome-action-hover)">
-      <button type="button" onClick={() => setExpanded(!expanded)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+      <button className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => setExpanded(!expanded)} type="button">
         <span className="inline-flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
           <SourceIcon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium">{base.name}</span>
-            <Badge variant="muted" className="px-1 py-0 text-[0.55rem]">{base.source.replace(/-/g, ' ')}</Badge>
+            <Badge className="px-1 py-0 text-[0.55rem]" variant="muted">{base.source.replace(/-/g, ' ')}</Badge>
             <StatusDot tone={PROC_STATUS_TONES[base.processingStatus]} />
           </div>
           {base.description && <p className="mt-0.5 text-xs text-(--ui-text-tertiary)">{base.description}</p>}
@@ -309,7 +292,7 @@ function BaseCard({ base }: { base: KnowledgeBase }) {
           </div>
         </div>
         <div className="flex items-center gap-1">
-          {base.autoSync && <Badge variant="default" className="px-1 py-0 text-[0.5rem]">Auto</Badge>}
+          {base.autoSync && <Badge className="px-1 py-0 text-[0.5rem]" variant="default">Auto</Badge>}
         </div>
       </button>
       {expanded && (
@@ -322,7 +305,7 @@ function BaseCard({ base }: { base: KnowledgeBase }) {
             <div className="space-y-1">
               <p className="text-[0.65rem] font-medium text-(--ui-text-tertiary)">Documents ({docs.length})</p>
               {docs.slice(0, 5).map(doc => (
-                <div key={doc.id} className="flex items-center gap-2 rounded px-2 py-1 text-xs hover:bg-(--chrome-action-hover)">
+                <div className="flex items-center gap-2 rounded px-2 py-1 text-xs hover:bg-(--chrome-action-hover)" key={doc.id}>
                   <StatusDot tone={PROC_STATUS_TONES[doc.status]} />
                   <span className="min-w-0 flex-1 truncate">{doc.name}</span>
                   <span className="text-(--ui-text-tertiary)">{doc.chunkCount} chunks</span>
@@ -345,7 +328,7 @@ function DocumentsPanel() {
   const [baseId, setBaseId] = useState('')
 
   const handleAdd = () => {
-    if (!name.trim()) return
+    if (!name.trim()) {return}
     addDocument({
       baseId: baseId || 'default', name: name.trim(), fileType,
       size: 0, pageCount: 0, status: 'pending',
@@ -366,13 +349,13 @@ function DocumentsPanel() {
 
       {showForm && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) p-3">
-          <Input className="h-7 w-60 text-xs" placeholder="File name..." value={name} onChange={e => setName(e.target.value)} />
-          <select className={CREDENTIAL_CONTROL_CLASS} value={fileType} onChange={e => setFileType(e.target.value as any)}>
+          <Input className="h-7 w-60 text-xs" onChange={e => setName(e.target.value)} placeholder="File name..." value={name} />
+          <select className={CREDENTIAL_CONTROL_CLASS} onChange={e => setFileType(e.target.value as any)} value={fileType}>
             {(['pdf', 'docx', 'txt', 'md', 'csv', 'excel', 'ppt', 'json', 'yaml', 'xml', 'html', 'epub', 'code', 'zip', 'image', 'audio', 'video'] as FileType[]).map(ft => (
               <option key={ft} value={ft}>{ft.toUpperCase()}</option>
             ))}
           </select>
-          <select className={CREDENTIAL_CONTROL_CLASS} value={baseId} onChange={e => setBaseId(e.target.value)}>
+          <select className={CREDENTIAL_CONTROL_CLASS} onChange={e => setBaseId(e.target.value)} value={baseId}>
             <option value="">Select base...</option>
             {state.bases.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
@@ -389,7 +372,7 @@ function DocumentsPanel() {
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map(doc => (
-          <DocumentCard key={doc.id} doc={doc} />
+          <DocumentCard doc={doc} key={doc.id} />
         ))}
       </div>
     </div>
@@ -397,6 +380,8 @@ function DocumentsPanel() {
 }
 
 function DocumentCard({ doc }: { doc: KnowledgeDocument }) {
+  const knowledge = useStore($knowledge)
+
   return (
     <div className={cn('rounded-lg border border-(--ui-stroke-tertiary) p-3 transition-colors hover:bg-(--chrome-action-hover)', doc.archived && 'opacity-60')}>
       <div className="flex items-start gap-3">
@@ -411,8 +396,9 @@ function DocumentCard({ doc }: { doc: KnowledgeDocument }) {
           </div>
           <div className="mt-0.5 flex flex-wrap gap-1">
             {doc.tags.map(tagId => {
-              const tag = useStore($knowledge).tags.find(t => t.id === tagId)
-              return tag ? <span key={tagId} className="rounded bg-(--ui-row-active-background) px-1 py-0 text-[0.5rem] text-(--ui-text-tertiary)">{tag.name}</span> : null
+              const tag = knowledge.tags.find(t => t.id === tagId)
+
+              return tag ? <span className="rounded bg-(--ui-row-active-background) px-1 py-0 text-[0.5rem] text-(--ui-text-tertiary)" key={tagId}>{tag.name}</span> : null
             })}
           </div>
           <div className="mt-1 flex items-center gap-2 text-[0.55rem] text-(--ui-text-tertiary)">
@@ -444,11 +430,13 @@ function SearchPanel() {
   const [results, setResults] = useState<SearchResult[]>([])
 
   const handleSearch = () => {
-    if (!query.trim()) return
+    if (!query.trim()) {return}
     const q = query.toLowerCase().trim()
+
     const docs = state.documents.filter(d =>
       d.name.toLowerCase().includes(q) || d.tags.some(t => t.toLowerCase().includes(q))
     )
+
     const mockResults: SearchResult[] = docs.slice(0, 10).map((d, i) => ({
       id: `sr-${i}`, documentId: d.id, baseId: d.baseId,
       chunkIndex: 0, content: d.name,
@@ -456,6 +444,7 @@ function SearchPanel() {
       documentName: d.name, fileType: d.fileType,
       highlights: [], metadata: d.metadata
     }))
+
     setResults(mockResults)
     addSearchResult(query.trim(), mockResults)
   }
@@ -463,8 +452,8 @@ function SearchPanel() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex gap-2">
-        <Input className="h-8 flex-1 text-xs" placeholder="Search across all knowledge bases..." value={query}
-          onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} />
+        <Input className="h-8 flex-1 text-xs" onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()}
+          placeholder="Search across all knowledge bases..." value={query} />
         <Button onClick={handleSearch} size="sm" variant="textStrong"><Search className="size-3.5" /> Search</Button>
       </div>
 
@@ -473,7 +462,7 @@ function SearchPanel() {
           <p className="text-xs text-(--ui-text-tertiary)">{results.length} results</p>
           <div className="space-y-2">
             {results.map(r => (
-              <div key={r.id} className="rounded-lg border border-(--ui-stroke-tertiary) p-3 transition-colors hover:bg-(--chrome-action-hover)">
+              <div className="rounded-lg border border-(--ui-stroke-tertiary) p-3 transition-colors hover:bg-(--chrome-action-hover)" key={r.id}>
                 <div className="flex items-center gap-2">
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[0.55rem] font-medium text-primary">
                     {r.fileType.toUpperCase()}
@@ -516,7 +505,7 @@ function MemoryPanel() {
   ]
 
   const handleAdd = () => {
-    if (!content.trim()) return
+    if (!content.trim()) {return}
     addMemory({ type: memType, content: content.trim(), summary: null, source: 'manual', agentId: null, sessionId: null, projectId: null, tags: [], pinned: false, lastAccessed: null, relevanceScore: 0.5, ttl: memType === 'temporary' ? 3600000 : null })
     setContent(''); setShowForm(false)
   }
@@ -525,15 +514,16 @@ function MemoryPanel() {
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex flex-wrap gap-1">
-          <button key="all" type="button" onClick={() => selectMemoryType('all')}
-            className={cn('rounded px-1.5 py-0.5 text-[0.6rem] font-medium transition-colors', state.selectedMemoryType === 'all' ? 'bg-primary/10 text-primary' : 'text-(--ui-text-tertiary) hover:text-foreground')}>
+          <button className={cn('rounded px-1.5 py-0.5 text-[0.6rem] font-medium transition-colors', state.selectedMemoryType === 'all' ? 'bg-primary/10 text-primary' : 'text-(--ui-text-tertiary) hover:text-foreground')} key="all" onClick={() => selectMemoryType('all')}
+            type="button">
             All ({state.memory.length})
           </button>
           {MEMORY_TYPES.map(mt => {
             const count = state.memory.filter(m => m.type === mt.id).length
+
             return (
-              <button key={mt.id} type="button" onClick={() => selectMemoryType(mt.id)}
-                className={cn('rounded px-1.5 py-0.5 text-[0.6rem] font-medium transition-colors', state.selectedMemoryType === mt.id ? 'bg-primary/10 text-primary' : 'text-(--ui-text-tertiary) hover:text-foreground')}>
+              <button className={cn('rounded px-1.5 py-0.5 text-[0.6rem] font-medium transition-colors', state.selectedMemoryType === mt.id ? 'bg-primary/10 text-primary' : 'text-(--ui-text-tertiary) hover:text-foreground')} key={mt.id} onClick={() => selectMemoryType(mt.id)}
+                type="button">
                 {mt.label} ({count})
               </button>
             )
@@ -545,9 +535,9 @@ function MemoryPanel() {
       {showForm && (
         <div className="space-y-2 rounded-lg border border-(--ui-stroke-tertiary) p-3">
           <textarea className={cn('min-h-[60px] w-full resize-none rounded-md border border-(--ui-stroke-tertiary) bg-transparent px-2 py-1.5 text-xs', CREDENTIAL_CONTROL_CLASS)}
-            placeholder="Memory content..." value={content} onChange={e => setContent(e.target.value)} />
+            onChange={e => setContent(e.target.value)} placeholder="Memory content..." value={content} />
           <div className="flex items-center justify-between">
-            <select className={CREDENTIAL_CONTROL_CLASS} value={memType} onChange={e => setMemType(e.target.value as any)}>
+            <select className={CREDENTIAL_CONTROL_CLASS} onChange={e => setMemType(e.target.value as any)} value={memType}>
               {MEMORY_TYPES.map(mt => <option key={mt.id} value={mt.id}>{mt.label}</option>)}
             </select>
             <div className="flex gap-2">
@@ -567,7 +557,7 @@ function MemoryPanel() {
 
       <div className="space-y-2">
         {filtered.map(entry => (
-          <MemoryCard key={entry.id} entry={entry} />
+          <MemoryCard entry={entry} key={entry.id} />
         ))}
       </div>
     </div>
@@ -577,6 +567,7 @@ function MemoryPanel() {
 function MemoryCard({ entry }: { entry: MemoryEntry }) {
   const Icon = MEMORY_ICONS[entry.type]
   const color = MEMORY_COLORS[entry.type]
+
   return (
     <div className="rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5 transition-colors hover:bg-(--chrome-action-hover)">
       <div className="flex items-start gap-3">
@@ -586,7 +577,7 @@ function MemoryCard({ entry }: { entry: MemoryEntry }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium capitalize">{entry.type} Memory</span>
-            {entry.pinned && <Badge variant="default" className="px-1 py-0 text-[0.5rem]">Pinned</Badge>}
+            {entry.pinned && <Badge className="px-1 py-0 text-[0.5rem]" variant="default">Pinned</Badge>}
           </div>
           <p className="mt-0.5 text-xs text-(--ui-text-secondary)">{entry.content}</p>
           {entry.summary && <p className="mt-0.5 text-[0.6rem] italic text-(--ui-text-tertiary)">{entry.summary}</p>}
@@ -616,7 +607,7 @@ function CollectionsPanel() {
   const [color, setColor] = useState('#3B82F6')
 
   const handleAdd = () => {
-    if (!name.trim()) return
+    if (!name.trim()) {return}
     addCollection({ name: name.trim(), description: desc.trim(), color, icon: 'folder' })
     setName(''); setDesc(''); setShowForm(false)
   }
@@ -629,9 +620,9 @@ function CollectionsPanel() {
       </div>
       {showForm && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) p-3">
-          <Input className="h-7 w-48 text-xs" placeholder="Name..." value={name} onChange={e => setName(e.target.value)} />
-          <Input className="h-7 flex-1 text-xs" placeholder="Description..." value={desc} onChange={e => setDesc(e.target.value)} />
-          <input type="color" className="h-7 w-8 cursor-pointer rounded border border-(--ui-stroke-tertiary)" value={color} onChange={e => setColor(e.target.value)} />
+          <Input className="h-7 w-48 text-xs" onChange={e => setName(e.target.value)} placeholder="Name..." value={name} />
+          <Input className="h-7 flex-1 text-xs" onChange={e => setDesc(e.target.value)} placeholder="Description..." value={desc} />
+          <input className="h-7 w-8 cursor-pointer rounded border border-(--ui-stroke-tertiary)" onChange={e => setColor(e.target.value)} type="color" value={color} />
           <Button onClick={handleAdd} size="xs" variant="textStrong">Create</Button>
         </div>
       )}
@@ -643,7 +634,7 @@ function CollectionsPanel() {
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {state.collections.map(coll => (
-          <div key={coll.id} className="rounded-lg border border-(--ui-stroke-tertiary) p-3 transition-colors hover:bg-(--chrome-action-hover)">
+          <div className="rounded-lg border border-(--ui-stroke-tertiary) p-3 transition-colors hover:bg-(--chrome-action-hover)" key={coll.id}>
             <div className="flex items-center gap-3">
               <span className="inline-grid size-8 place-items-center rounded-md text-sm" style={{ backgroundColor: `color-mix(in srgb, ${coll.color} 16%, transparent)` }}>
                 <FolderOpen className="size-4" style={{ color: coll.color }} />
@@ -669,7 +660,7 @@ function TagsPanel() {
   const [color, setColor] = useState('#3B82F6')
 
   const handleAdd = () => {
-    if (!name.trim()) return
+    if (!name.trim()) {return}
     addTag({ name: name.trim(), color })
     setName(''); setShowForm(false)
   }
@@ -682,19 +673,19 @@ function TagsPanel() {
       </div>
       {showForm && (
         <div className="flex items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) p-3">
-          <Input className="h-7 w-40 text-xs" placeholder="Tag name..." value={name} onChange={e => setName(e.target.value)} />
-          <input type="color" className="h-7 w-8 cursor-pointer rounded border border-(--ui-stroke-tertiary)" value={color} onChange={e => setColor(e.target.value)} />
+          <Input className="h-7 w-40 text-xs" onChange={e => setName(e.target.value)} placeholder="Tag name..." value={name} />
+          <input className="h-7 w-8 cursor-pointer rounded border border-(--ui-stroke-tertiary)" onChange={e => setColor(e.target.value)} type="color" value={color} />
           <Button onClick={handleAdd} size="xs" variant="textStrong">Add</Button>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
         {state.tags.map(tag => (
-          <div key={tag.id} className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors hover:opacity-80"
+          <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors hover:opacity-80" key={tag.id}
             style={{ backgroundColor: `color-mix(in srgb, ${tag.color} 16%, transparent)`, color: tag.color }}>
             <Hash className="size-3" />
             <span>{tag.name}</span>
             <span className="opacity-60">({tag.documentCount})</span>
-            <button type="button" onClick={() => { removeTag(tag.id) }} className="ml-0.5 opacity-50 hover:opacity-100">×</button>
+            <button className="ml-0.5 opacity-50 hover:opacity-100" onClick={() => { removeTag(tag.id) }} type="button">×</button>
           </div>
         ))}
       </div>
@@ -704,6 +695,7 @@ function TagsPanel() {
 
 function FavoritesPanel() {
   const favs = getFavoriteDocuments()
+
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <p className="text-sm text-(--ui-text-tertiary)">{favs.length} favorites</p>
@@ -715,7 +707,7 @@ function FavoritesPanel() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {favs.map(doc => <DocumentCard key={doc.id} doc={doc} />)}
+          {favs.map(doc => <DocumentCard doc={doc} key={doc.id} />)}
         </div>
       )}
     </div>
@@ -724,6 +716,7 @@ function FavoritesPanel() {
 
 function RecentPanel() {
   const recent = getRecentDocuments()
+
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <p className="text-sm text-(--ui-text-tertiary)">{recent.length} recently viewed</p>
@@ -734,7 +727,7 @@ function RecentPanel() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {recent.map(doc => <DocumentCard key={doc.id} doc={doc} />)}
+          {recent.map(doc => <DocumentCard doc={doc} key={doc.id} />)}
         </div>
       )}
     </div>
@@ -753,6 +746,7 @@ function SharedPanel() {
 
 function ArchivedPanel() {
   const archived = getArchivedDocuments()
+
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <p className="text-sm text-(--ui-text-tertiary)">{archived.length} archived</p>
@@ -764,7 +758,7 @@ function ArchivedPanel() {
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {archived.map(doc => (
-            <div key={doc.id} className="rounded-lg border border-(--ui-stroke-tertiary) p-3 opacity-60 transition-colors hover:bg-(--chrome-action-hover)">
+            <div className="rounded-lg border border-(--ui-stroke-tertiary) p-3 opacity-60 transition-colors hover:bg-(--chrome-action-hover)" key={doc.id}>
               <div className="flex items-center gap-3">
                 <span className="inline-grid size-8 place-items-center rounded-md text-xs font-bold text-(--ui-text-tertiary) bg-(--ui-row-active-background)">{doc.fileType.toUpperCase()}</span>
                 <div className="min-w-0 flex-1">
@@ -792,6 +786,7 @@ function GraphPanel() {
     for (const doc of state.documents.slice(0, 10)) {
       addGraphNode({ type: 'document', label: doc.name, color: FILE_TYPE_COLORS[doc.fileType] ?? '#6B7280', connections: [] })
     }
+
     for (const agent of ['Research Agent', 'Knowledge Agent', 'Code Agent']) {
       addGraphNode({ type: 'agent', label: agent, color: '#8B5CF6', connections: [] })
     }
@@ -812,7 +807,7 @@ function GraphPanel() {
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {state.graphNodes.map(node => (
-            <div key={node.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2 transition-colors hover:bg-(--chrome-action-hover)">
+            <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2 transition-colors hover:bg-(--chrome-action-hover)" key={node.id}>
               <span className="inline-grid size-7 shrink-0 place-items-center rounded text-[0.55rem] font-bold"
                 style={{ backgroundColor: `color-mix(in srgb, ${node.color} 16%, transparent)`, color: node.color }}>
                 {node.type[0].toUpperCase()}
@@ -850,8 +845,9 @@ function AnalyticsPanel() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {cards.map(c => {
           const val = analytics[c.key]
+
           return (
-          <div key={c.key} className="rounded-lg border border-(--ui-stroke-tertiary) px-3 py-3">
+          <div className="rounded-lg border border-(--ui-stroke-tertiary) px-3 py-3" key={c.key}>
             <div className="flex items-center justify-between">
               <c.icon className="size-4 text-(--ui-text-tertiary)" />
             </div>
@@ -868,7 +864,7 @@ function AnalyticsPanel() {
         <div className="rounded-lg border border-(--ui-stroke-tertiary) p-3">
           <p className="mb-2 text-xs font-semibold">Documents by Type</p>
           {analytics.documentsByType.map(d => (
-            <div key={d.type} className="flex items-center gap-2 py-1">
+            <div className="flex items-center gap-2 py-1" key={d.type}>
               <span className="w-12 text-[0.6rem] text-(--ui-text-tertiary)">{d.type.toUpperCase()}</span>
               <div className="h-1.5 flex-1 rounded-full bg-(--ui-row-active-background)">
                 <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(d.count / Math.max(...analytics.documentsByType.map(x => x.count), 1)) * 100}%` }} />
@@ -882,10 +878,10 @@ function AnalyticsPanel() {
         <div className="rounded-lg border border-(--ui-stroke-tertiary) p-3">
           <p className="mb-2 flex items-center justify-between text-xs font-semibold">
             <span>Recent Searches</span>
-            <button type="button" onClick={() => setShowSearches(!showSearches)} className="text-(--ui-text-tertiary)">{showSearches ? 'Hide' : `Show (${analytics.recentSearches.length})`}</button>
+            <button className="text-(--ui-text-tertiary)" onClick={() => setShowSearches(!showSearches)} type="button">{showSearches ? 'Hide' : `Show (${analytics.recentSearches.length})`}</button>
           </p>
           {showSearches && analytics.recentSearches.map((s, i) => (
-            <div key={i} className="flex items-center justify-between py-0.5 text-[0.6rem]">
+            <div className="flex items-center justify-between py-0.5 text-[0.6rem]" key={i}>
               <span className="truncate text-(--ui-text-secondary)">{s.query}</span>
               <span className="text-(--ui-text-tertiary)">{s.results} results</span>
             </div>
@@ -914,8 +910,9 @@ function SyncPanel() {
       <div className="space-y-1">
         {jobs.map(job => {
           const base = state.bases.find(b => b.id === job.baseId)
+
           return (
-            <div key={job.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5">
+            <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5" key={job.id}>
               <StatusDot tone={job.status === 'success' ? 'good' : job.status === 'error' ? 'bad' : job.status === 'syncing' ? 'warn' : 'muted'} />
               <div className="min-w-0 flex-1">
                 <span className="text-sm font-medium">{base?.name ?? 'Unknown Base'}</span>
@@ -932,7 +929,7 @@ function SyncPanel() {
       <p className="pt-4 text-xs font-semibold text-(--ui-text-tertiary)">Available for sync:</p>
       <div className="space-y-1">
         {state.bases.filter(b => !jobs.some(j => j.baseId === b.id)).map(base => (
-          <div key={base.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5">
+          <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5" key={base.id}>
             <StatusDot tone="muted" />
             <div className="min-w-0 flex-1">
               <span className="text-sm font-medium">{base.name}</span>
@@ -954,8 +951,8 @@ function SettingsPanel() {
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><Lock className="size-4" /> Security</h3>
         <div className="space-y-1">
           {(['workspaceIsolation', 'encryption', 'permissionManagement', 'auditLogs'] as (keyof SecurityConfig)[]).map(key => (
-            <ListRow key={key} action={<Switch checked={state.security[key]} onCheckedChange={c => updateSecurity({ [key]: c })} size="xs" />}
-              description={securityDesc(key)} title={securityLabel(key)} />
+            <ListRow action={<Switch checked={state.security[key]} onCheckedChange={c => updateSecurity({ [key]: c })} size="xs" />} description={securityDesc(key)}
+              key={key} title={securityLabel(key)} />
           ))}
         </div>
       </section>
@@ -964,8 +961,8 @@ function SettingsPanel() {
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><Zap className="size-4" /> Processing</h3>
         <div className="space-y-1">
           {(['ocr', 'vision', 'speechToText', 'metadataExtraction', 'languageDetection', 'deduplication', 'chunking', 'embedding', 'indexing'] as (keyof ProcessingConfig)[]).map(key => (
-            <ListRow key={key} action={<Switch checked={state.processing[key]} onCheckedChange={c => updateProcessing({ [key]: c })} size="xs" />}
-              description={processingDesc(key)} title={processingLabel(key)} />
+            <ListRow action={<Switch checked={state.processing[key]} onCheckedChange={c => updateProcessing({ [key]: c })} size="xs" />} description={processingDesc(key)}
+              key={key} title={processingLabel(key)} />
           ))}
         </div>
       </section>
@@ -974,22 +971,22 @@ function SettingsPanel() {
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><NotebookTabs className="size-4" /> RAG Configuration</h3>
         <div className="space-y-1">
           {(['contextInjection', 'citation', 'sourceTracking', 'confidenceScore', 'multiDocumentRetrieval'] as (keyof RAGConfig)[]).map(key => (
-            <ListRow key={key} action={<Switch checked={state.rag[key] as boolean} onCheckedChange={c => updateRAG({ [key]: c })} size="xs" />}
-              description={ragDesc(key)} title={ragLabel(key)} />
+            <ListRow action={<Switch checked={state.rag[key] as boolean} onCheckedChange={c => updateRAG({ [key]: c })} size="xs" />} description={ragDesc(key)}
+              key={key} title={ragLabel(key)} />
           ))}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-4 px-4">
           <div>
             <p className="text-xs text-(--ui-text-secondary)">Max Context Chunks</p>
-            <select className={cn('mt-1 w-full', CREDENTIAL_CONTROL_CLASS)} value={state.rag.maxContextChunks}
-              onChange={e => updateRAG({ maxContextChunks: Number(e.target.value) })}>
+            <select className={cn('mt-1 w-full', CREDENTIAL_CONTROL_CLASS)} onChange={e => updateRAG({ maxContextChunks: Number(e.target.value) })}
+              value={state.rag.maxContextChunks}>
               {[5, 10, 15, 20, 30, 50].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div>
             <p className="text-xs text-(--ui-text-secondary)">Similarity Threshold</p>
-            <select className={cn('mt-1 w-full', CREDENTIAL_CONTROL_CLASS)} value={state.rag.similarityThreshold}
-              onChange={e => updateRAG({ similarityThreshold: Number(e.target.value) })}>
+            <select className={cn('mt-1 w-full', CREDENTIAL_CONTROL_CLASS)} onChange={e => updateRAG({ similarityThreshold: Number(e.target.value) })}
+              value={state.rag.similarityThreshold}>
               {[0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
@@ -1001,30 +998,36 @@ function SettingsPanel() {
 
 function securityLabel(key: keyof SecurityConfig): string {
   const labels: Record<keyof SecurityConfig, string> = { workspaceIsolation: 'Workspace Isolation', encryption: 'Encryption', permissionManagement: 'Permission Management', auditLogs: 'Audit Logs' }
+
   return labels[key]
 }
 
 function securityDesc(key: keyof SecurityConfig): string {
   const descs: Record<keyof SecurityConfig, string> = { workspaceIsolation: 'Isolate knowledge between workspaces', encryption: 'Encrypt all knowledge at rest', permissionManagement: 'Granular access control per document', auditLogs: 'Log all access and modifications' }
+
   return descs[key]
 }
 
 function processingLabel(key: keyof ProcessingConfig): string {
   const labels: Record<keyof ProcessingConfig, string> = { ocr: 'OCR', vision: 'Vision', speechToText: 'Speech to Text', metadataExtraction: 'Metadata Extraction', languageDetection: 'Language Detection', deduplication: 'Deduplication', chunking: 'Chunking', embedding: 'Embedding', indexing: 'Indexing' }
+
   return labels[key]
 }
 
 function processingDesc(key: keyof ProcessingConfig): string {
   const descs: Record<keyof ProcessingConfig, string> = { ocr: 'Extract text from images and scanned PDFs', vision: 'Analyze images with computer vision', speechToText: 'Transcribe audio content', metadataExtraction: 'Extract metadata from documents', languageDetection: 'Auto-detect document language', deduplication: 'Remove duplicate content', chunking: 'Split documents into processable chunks', embedding: 'Generate vector embeddings', indexing: 'Build search indexes' }
+
   return descs[key]
 }
 
 function ragLabel(key: keyof RAGConfig): string {
   const labels: Record<string, string> = { contextInjection: 'Context Injection', citation: 'Citation', sourceTracking: 'Source Tracking', confidenceScore: 'Confidence Score', multiDocumentRetrieval: 'Multi-Document Retrieval', maxContextChunks: 'Max Context Chunks', similarityThreshold: 'Similarity Threshold' }
+
   return labels[key] ?? key
 }
 
 function ragDesc(key: keyof RAGConfig): string {
   const descs: Record<string, string> = { contextInjection: 'Inject relevant context into prompts', citation: 'Include source citations in responses', sourceTracking: 'Track document sources for responses', confidenceScore: 'Show confidence scores with results', multiDocumentRetrieval: 'Retrieve from multiple documents simultaneously', maxContextChunks: '', similarityThreshold: '' }
+
   return descs[key] ?? ''
 }

@@ -26,17 +26,29 @@ export interface DevicesState {
   filterOS: DeviceOS | null
 }
 
+function detectOS(): DeviceOS {
+  const platform = typeof navigator !== 'undefined' ? navigator.platform.toLowerCase() : ''
+  if (platform.includes('mac')) {return 'macos'}
+  if (platform.includes('linux')) {return 'linux'}
+  return 'windows'
+}
+
 const CURRENT_DEVICE: DeviceInfo = {
   id: 'device-current',
   name: 'This Device',
-  os: 'windows',
-  osVersion: '11.0.22631',
-  appVersion: '0.18.0',
+  os: detectOS(),
+  // Honest empties: no device-provenance backend is connected, so OS
+  // version, app version, and IP are unknown — never invented. The view
+  // renders only fields that are present.
+  osVersion: '',
+  appVersion: '',
   lastActive: new Date().toISOString(),
   online: true,
-  syncStatus: 'synced',
+  // No sync engine is connected: 'offline' states the truth. It must
+  // never read 'synced' without a backend confirming synchronization.
+  syncStatus: 'offline',
   isCurrent: true,
-  ipAddress: '192.168.1.100',
+  ipAddress: '',
   registeredAt: new Date().toISOString(),
 }
 
@@ -48,13 +60,15 @@ export const $deviceFilterOS = atom<DeviceOS | null>(null)
 
 export function registerDevice(device: DeviceInfo) {
   const devices = $devices.get()
-  if (devices.some(d => d.id === device.id)) return
+
+  if (devices.some(d => d.id === device.id)) {return}
   $devices.set([device, ...devices])
 }
 
 export function revokeDevice(deviceId: string) {
   const current = $currentDevice.get()
-  if (current.id === deviceId) return
+
+  if (current.id === deviceId) {return}
   $devices.set($devices.get().filter(d => d.id !== deviceId))
 }
 
@@ -93,9 +107,12 @@ export function setDeviceFilterOS(os: DeviceOS | null) {
 export function getFilteredDevices(): DeviceInfo[] {
   const search = $deviceSearch.get().toLowerCase()
   const filterOS = $deviceFilterOS.get()
+
   return $devices.get().filter(d => {
-    if (filterOS && d.os !== filterOS) return false
-    if (search && !d.name.toLowerCase().includes(search) && !d.id.toLowerCase().includes(search)) return false
+    if (filterOS && d.os !== filterOS) {return false}
+
+    if (search && !d.name.toLowerCase().includes(search) && !d.id.toLowerCase().includes(search)) {return false}
+
     return true
   })
 }

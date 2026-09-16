@@ -1,6 +1,5 @@
 import { useStore } from '@nanostores/react'
 
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -30,9 +29,11 @@ export function AgentStep() {
 
   const toggleExpertise = (value: string) => {
     const current = agent.expertise
+
     const updated = current.includes(value)
       ? current.filter(e => e !== value)
       : [...current, value]
+
     updateAgent({ expertise: updated })
   }
 
@@ -50,22 +51,22 @@ export function AgentStep() {
           <div className="space-y-2">
             <Label htmlFor="agentName">Agent Name</Label>
             <Input
+              className="font-mono text-sm"
               id="agentName"
+              onChange={e => updateAgent({ name: e.target.value })}
               placeholder="AetherOS"
               value={agent.name}
-              onChange={e => updateAgent({ name: e.target.value })}
-              className="font-mono text-sm"
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="agentDescription">Description</Label>
             <Input
+              className="font-mono text-sm"
               id="agentDescription"
+              onChange={e => updateAgent({ description: e.target.value })}
               placeholder="Your personal AI assistant"
               value={agent.description}
-              onChange={e => updateAgent({ description: e.target.value })}
-              className="font-mono text-sm"
             />
           </div>
 
@@ -74,14 +75,14 @@ export function AgentStep() {
             <div className="grid grid-cols-1 gap-2">
               {PERSONALITY_OPTIONS.map(opt => (
                 <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateAgent({ personality: opt.value })}
                   className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-all ${
                     agent.personality === opt.value
                       ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20'
                       : 'border-border hover:border-muted-foreground/30'
                   }`}
+                  key={opt.value}
+                  onClick={() => updateAgent({ personality: opt.value })}
+                  type="button"
                 >
                   <div className={`h-4 w-4 shrink-0 rounded-full border-2 ${
                     agent.personality === opt.value ? 'border-primary bg-primary' : 'border-muted-foreground/30'
@@ -104,14 +105,14 @@ export function AgentStep() {
             <div className="flex flex-wrap gap-2">
               {EXPERTISE_OPTIONS.map(opt => (
                 <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => toggleExpertise(opt.value)}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
                     agent.expertise.includes(opt.value)
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-accent'
                   }`}
+                  key={opt.value}
+                  onClick={() => toggleExpertise(opt.value)}
+                  type="button"
                 >
                   {opt.label}
                 </button>

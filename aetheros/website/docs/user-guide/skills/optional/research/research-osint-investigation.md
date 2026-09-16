@@ -14,7 +14,7 @@ Public-records OSINT investigation framework — SEC EDGAR filings, USAspending 
 
 | | |
 |---|---|
-| Source | Optional — install with `hermes skills install official/research/osint-investigation` |
+| Source | Optional — install with `aetheros skills install official/research/osint-investigation` |
 | Path | `optional-skills/research/osint-investigation` |
 | Version | `0.1.0` |
 | Author | Aetheros (adapted from ShinMegamiBoson/OpenPlanter, MIT) |

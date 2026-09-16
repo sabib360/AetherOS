@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Switch } from '@/components/ui/switch'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
+import { notify } from '@/store/notifications'
 
 interface UpdateItem {
   id: string
@@ -158,17 +158,21 @@ export function UpdatesManagerView() {
     setUpdatingIds(prev => new Set(prev).add(item.id))
     await new Promise(r => setTimeout(r, 2000))
     setUpdates(current => current.map(u => u.id === item.id ? { ...u, installed: true, currentVersion: u.latestVersion } : u))
-    setUpdatingIds(prev => { const next = new Set(prev); next.delete(item.id); return next })
+    setUpdatingIds(prev => { const next = new Set(prev); next.delete(item.id);
+
+ return next })
     notify({ kind: 'success', title: 'Update Installed', message: `${item.name} updated to v${item.latestVersion}` })
   }, [])
 
   const handleUpdateAll = useCallback(async () => {
     setUpdatingAll(true)
     const pending = updates.filter(u => !u.installed)
+
     for (const item of pending) {
       await new Promise(r => setTimeout(r, 800))
       setUpdates(current => current.map(u => u.id === item.id ? { ...u, installed: true, currentVersion: u.latestVersion } : u))
     }
+
     setUpdatingAll(false)
     notify({ kind: 'success', title: 'All Updates Installed', message: `${pending.length} update(s) applied` })
   }, [updates])
@@ -179,15 +183,20 @@ export function UpdatesManagerView() {
 
   const formatDate = (iso: string) => {
     const d = new Date(iso)
+
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
   }
 
   const formatRelativeDate = (iso: string) => {
     const diff = Date.now() - new Date(iso).getTime()
     const days = Math.floor(diff / 86400000)
-    if (days === 0) return 'Today'
-    if (days === 1) return 'Yesterday'
-    if (days < 7) return `${days} days ago`
+
+    if (days === 0) {return 'Today'}
+
+    if (days === 1) {return 'Yesterday'}
+
+    if (days < 7) {return `${days} days ago`}
+
     return formatDate(iso)
   }
 

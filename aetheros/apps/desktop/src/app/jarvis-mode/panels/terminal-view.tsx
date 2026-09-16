@@ -1,16 +1,17 @@
-import { memo, useState } from 'react'
 import { motion } from 'motion/react'
-import { Codicon } from '@/components/ui/codicon'
+import { memo, useState } from 'react'
+
 
 function TerminalViewComponent() {
   const [command, setCommand] = useState('')
+
   const [history, setHistory] = useState<{ cmd: string; output: string }[]>([
     { cmd: 'echo $SHELL', output: '/bin/zsh' },
     { cmd: 'whoami', output: 'aetheros' },
   ])
 
   const handleSubmit = () => {
-    if (!command.trim()) return
+    if (!command.trim()) {return}
     setHistory(prev => [...prev, { cmd: command, output: `[Running in workspace...]\n$ ${command}` }])
     setCommand('')
   }
@@ -25,10 +26,10 @@ function TerminalViewComponent() {
       <div className="flex-1 overflow-y-auto scrollbar-dt mb-3 font-mono">
         {history.map((entry, i) => (
           <motion.div
-            key={i}
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="mb-2"
+            initial={{ opacity: 0 }}
+            key={i}
           >
             <div className="flex items-center gap-2 text-[12px]">
               <span className="text-emerald-400">$</span>
@@ -44,11 +45,11 @@ function TerminalViewComponent() {
       <div className="flex items-center gap-2 p-2 rounded-xl bg-black/40 border border-white/[0.06]">
         <span className="text-emerald-400 text-[13px] font-mono">$</span>
         <input
-          value={command}
+          className="flex-1 bg-transparent text-[13px] font-mono text-white/80 placeholder:text-white/20 outline-none"
           onChange={e => setCommand(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSubmit()}
           placeholder="Enter command..."
-          className="flex-1 bg-transparent text-[13px] font-mono text-white/80 placeholder:text-white/20 outline-none"
+          value={command}
         />
       </div>
     </div>

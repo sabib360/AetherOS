@@ -52,6 +52,8 @@ class CaptureResult:
     window_title: str = ""
     # Raw bytes we sent to Anthropic, for token estimation.
     png_bytes_len: int = 0
+    # Backend notes / diagnostics (e.g. element-model degradation warnings).
+    meta: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -156,3 +158,145 @@ class ComputerUseBackend(ABC):
         import time
         time.sleep(max(0.0, min(seconds, 30.0)))
         return ActionResult(ok=True, action="wait", message=f"waited {seconds:.2f}s")
+
+    # ══════════════════════════════════════════════════════════════════
+    # Unified capability contract (ADDITIVE — non-breaking).
+    #
+    # The methods below are the *optional* extended capabilities a backend
+    # may implement: clipboard, window management, hover/move, screen-size,
+    # region capture, and OCR-backed element search. They exist on the ABC as
+    # concrete defaults that raise NotImplementedError, so existing backends
+    # (CuaDriverBackend, _NoopBackend) keep working without changes while new
+    # platform adapters (Win32, Linux) provide real implementations.
+    #
+    # The tool layer catches NotImplementedError and returns a helpful error
+    # instead of crashing, so a backend that does not support a capability
+    # degrades gracefully.
+    # ══════════════════════════════════════════════════════════════════
+
+    # ── Screen geometry ──────────────────────────────────────────────
+    def get_screen_size(self) -> Tuple[int, int]:
+        """Return (width, height) of the full virtual screen in logical px.
+
+        The virtual screen spans all monitors (may include negative origins
+        on Windows multi-monitor layouts). Returns (0, 0) when unsupported.
+        """
+        raise NotImplementedError("get_screen_size not supported by this backend")
+
+    # ── Pointer motion (hover, no click) ─────────────────────────────
+    def move_mouse(self, x: int, y: int) -> ActionResult:
+        """Move the pointer to logical screen coordinates (x, y) without clicking."""
+        raise NotImplementedError("move_mouse not supported by this backend")
+
+    # ── Clipboard ────────────────────────────────────────────────────
+    def read_clipboard(self) -> ActionResult:
+        """Return the current clipboard text (if any) in ``ActionResult.meta["text"]``."""
+        raise NotImplementedError("read_clipboard not supported by this backend")
+
+    def copy_clipboard(self, text: str) -> ActionResult:
+        """Set the clipboard to ``text``."""
+        raise NotImplementedError("copy_clipboard not supported by this backend")
+
+    def clear_clipboard(self) -> ActionResult:
+        """Empty the clipboard."""
+        raise NotImplementedError("clear_clipboard not supported by this backend")
+
+    # ── Window management ────────────────────────────────────────────
+    def list_windows(self) -> List[Dict[str, Any]]:
+        """Return visible top-level windows with title, pid, and rect."""
+        raise NotImplementedError("list_windows not supported by this backend")
+
+    def get_active_window(self) -> Dict[str, Any]:
+        """Return the currently focused window (title, pid, rect) or {} if none."""
+        raise NotImplementedError("get_active_window not supported by this backend")
+
+    def focus_window(
+        self,
+        identifier: Optional[str] = None,
+        title: Optional[str] = None,
+        pid: Optional[int] = None,
+    ) -> ActionResult:
+        """Bring a window to the foreground.
+
+        One of ``identifier`` (opaque window id from list_windows),
+        ``title`` (case-insensitive substring match) or ``pid`` selects the
+        window. Raises the window (unlike ``focus_app``, which routes input
+        without stealing focus) — callers should be explicit about intent.
+        """
+        raise NotImplementedError("focus_window not supported by this backend")
+
+    def minimize_window(
+        self, identifier: Optional[str] = None, title: Optional[str] = None,
+    ) -> ActionResult:
+        """Minimize a window (iconify). Selection rules match ``focus_window``."""
+        raise NotImplementedError("minimize_window not supported by this backend")
+
+    def maximize_window(
+        self, identifier: Optional[str] = None, title: Optional[str] = None,
+    ) -> ActionResult:
+        """Maximize (or restore) a window. Selection rules match ``focus_window``."""
+        raise NotImplementedError("maximize_window not supported by this backend")
+    def close_window(
+        self, identifier: Optional[str] = None, title: Optional[str] = None,
+    ) -> ActionResult:
+        """Ask a window to close (graceful WM_CLOSE — not a force-kill)."""
+        raise NotImplementedError("close_window not supported by this backend")
+
+    # ── Region capture ───────────────────────────────────────────────
+    def capture_region(
+        self,
+        x: int,
+        y: int,
+        width: int,
+        height: int,
+        mode: str = "vision",
+    ) -> CaptureResult:
+        """Capture a rectangular screen region at logical (x, y).
+
+        ``mode`` is one of "vision" (plain PNG) / "som" / "ax" (both degrade
+        to a plain capture when the backend has no element model for regions).
+        """
+        raise NotImplementedError("capture_region not supported by this backend")
+
+    # ── OCR-backed element search ────────────────────────────────────
+    def find_text(self, text: str, app: Optional[str] = None) -> List[UIElement]:
+        """Locate occurrences of ``text`` on screen via OCR.
+
+        Returns a list of UIElement whose ``label`` holds the matched text
+        and whose ``bounds`` locate it in logical screen space. Empty list
+        when the text is not visible.
+        """
+        raise NotImplementedError("find_text not supported by this backend")
+
+    # ── App / system introspection ───────────────────────────────────
+    def get_system_info(self) -> Dict[str, Any]:
+        """Return OS/CPU/RAM/disk info for the host (read-only, no side effects).
+
+        Shape: ``{"os", "os_version", "architecture", "session_type",
+        "cpu_percent", "memory": {...}, "disk": {...}}``. Empty dict when
+        the backend cannot report it.
+        """
+        raise NotImplementedError("get_system_info not supported by this backend")
+
+    def get_capabilities(self) -> Dict[str, Any]:
+        """Return the actions/capabilities this backend actually implements.
+
+        Shape: ``{"os": str, "platform": {...}, "actions": [..]}`` — lets
+        the model pick a strategy before acting.
+        """
+        raise NotImplementedError("get_capabilities not supported by this backend")
+
+    # ── Application launch / close ───────────────────────────────────
+    def launch_app(self, app: str, path: Optional[str] = None) -> ActionResult:
+        """Launch ``app`` (by name, resolved via PATH) or the executable at
+        ``path``. Returns the spawned PID in ``meta["pid"]`` when known."""
+        raise NotImplementedError("launch_app not supported by this backend")
+
+    def close_app(self, app: str, pid: Optional[int] = None) -> ActionResult:
+        """Gracefully close ``app`` (by name) or the process ``pid``.
+
+        Prefers a polite close request (WM_CLOSE / WM_DELETE_WINDOW) over a
+        force-kill; force-kill is a last resort only when the app name and
+        PID cannot be matched to a window.
+        """
+        raise NotImplementedError("close_app not supported by this backend")

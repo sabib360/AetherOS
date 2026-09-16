@@ -14,9 +14,14 @@ from __future__ import annotations
 
 import enum
 import logging
+import os
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
+
+import httpx
+
+from providers import get_provider_profile
 
 logger = logging.getLogger("aetheros_providers.multi")
 
@@ -113,9 +118,6 @@ class MultiProviderOrchestrator:
         stream = params.get("stream", False)
 
         try:
-            import httpx
-            from providers import get_provider_profile
-
             profile = get_provider_profile(provider)
             if profile is None:
                 return {"error": f"Provider '{provider}' not found", "success": False}
@@ -235,7 +237,6 @@ class MultiProviderOrchestrator:
             "groq": "GROQ_API_KEY",
             "xai": "XAI_API_KEY",
         }
-        import os
         env_var = env_map.get(provider.lower(), f"{provider.upper()}_API_KEY")
         return os.environ.get(env_var)
 

@@ -187,8 +187,16 @@ jobs:
       - name: Run Electron tests
         run: npm run test:desktop:platforms
 
-      - name: Build Windows packages
-        run: npm run dist:win
+      - name: Build Windows application
+        run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=16384
+
+      - name: Check packaging path lengths (MSI MAX_PATH guard)
+        run: npm run dist:win:validate-paths
+
+      - name: Package Windows (NSIS, MSI, portable)
+        run: npm run builder -- --win
         env:
           NODE_OPTIONS: --max-old-space-size=16384
 
@@ -196,11 +204,20 @@ jobs:
         run: |
           ls dist-packaged/
           test -f dist-packaged/AetherOS-*-win-x64.exe || exit 1
+          test -f dist-packaged/AetherOS-*-win-x64.msi || exit 1
+          test -f dist-packaged/AetherOS-*-win-x64-portable.exe || exit 1
 
       - name: Calculate SHA-256
         run: |
           sha256sum dist-packaged/AetherOS-*-win-x64.* > windows-artifacts.sha256
           cat windows-artifacts.sha256
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: dist-packaged/
+          format: spdx-json
+          output-file: windows-sbom.spdx.json
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -211,6 +228,7 @@ jobs:
             dist-packaged/AetherOS-*-win-x64.msi
             dist-packaged/AetherOS-*-win-x64-portable.exe
             windows-artifacts.sha256
+            windows-sbom.spdx.json
           retention-days: 30
 
       - name: Upload Windows artifacts to release
@@ -226,6 +244,35 @@ jobs:
             dist-packaged/AetherOS-*-win-x64.msi
             dist-packaged/AetherOS-*-win-x64-portable.exe
             windows-artifacts.sha256
+            windows-sbom.spdx.json
+
+  # Cross-check: BUILD SHA vs DOWNLOAD SHA must match (Master 78 §34).
+  # Fails closed — a mismatch stops the release before any publish step.
+  artifact-integrity-check:
+    name: Artifact integrity check (upload vs download SHA-256)
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aetheros-linux-artifacts
+          path: linux-down
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aetheros-windows-artifacts
+          path: windows-down
+
+      - name: Verify Linux SHA-256 (downloaded bytes)
+        run: sha256sum -c linux-artifacts.sha256
+        working-directory: linux-down
+
+      - name: Verify Windows SHA-256 (downloaded bytes)
+        run: sha256sum -c windows-artifacts.sha256
+        working-directory: windows-down
 
   # macOS build
   build-macos:

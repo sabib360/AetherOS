@@ -72,7 +72,7 @@ docker run -d \
   aetheros/aetheros gateway run
 ```
 
-入口点在 `exec` 主命令之前，以非 root 用户 `hermes` 在后台启动 `hermes dashboard`。Dashboard 输出在 `docker logs` 中以 `[dashboard]` 为前缀，便于与 gateway 日志区分。
+入口点在 `exec` 主命令之前，以非 root 用户 `hermes` 在后台启动 `aetheros dashboard`。Dashboard 输出在 `docker logs` 中以 `[dashboard]` 为前缀，便于与 gateway 日志区分。
 
 | 环境变量 | 描述 | 默认值 |
 |---------------------|-------------|---------|
@@ -297,7 +297,7 @@ docker run -d \
 4. 将容器的 CMD 作为主程序 exec（`/opt/aetheros/docker/main-wrapper.sh`），根据用户传给 `docker run` 的参数进行路由：
    - 无参数 → `hermes`（默认）
    - 第一个参数是 PATH 上的可执行文件（如 `sleep`、`bash`）→ 直接 exec
-   - 其他情况 → `hermes <args>`（子命令透传）
+   - 其他情况 → `aetheros <args>`（子命令透传）
    主程序退出时容器退出，并使用其退出码。
 
 :::warning 与 pre-s6 镜像的破坏性变更
@@ -305,19 +305,19 @@ docker run -d \
 :::
 
 :::warning 权限模型
-除非你在命令链中保留 `/init`（或等效的旧版 `docker/entrypoint.sh` shim，它会转发到 stage2 hook），否则不要覆盖镜像入口点。s6-overlay 的 `/init` 以 root 运行，以便在首次启动时对卷执行 chown，然后通过 `s6-setuidgid` 为每个受监管的服务**以及**主程序降权至 `hermes` 用户。在官方镜像内以 root 启动 `hermes gateway run` 默认会被拒绝，因为这可能在 `/opt/data` 中留下 root 所有的文件，导致后续 dashboard 或 gateway 启动失败。仅在你有意接受该风险时才设置 `HERMES_ALLOW_ROOT_GATEWAY=1`。
+除非你在命令链中保留 `/init`（或等效的旧版 `docker/entrypoint.sh` shim，它会转发到 stage2 hook），否则不要覆盖镜像入口点。s6-overlay 的 `/init` 以 root 运行，以便在首次启动时对卷执行 chown，然后通过 `s6-setuidgid` 为每个受监管的服务**以及**主程序降权至 `hermes` 用户。在官方镜像内以 root 启动 `aetheros gateway run` 默认会被拒绝，因为这可能在 `/opt/data` 中留下 root 所有的文件，导致后续 dashboard 或 gateway 启动失败。仅在你有意接受该风险时才设置 `HERMES_ALLOW_ROOT_GATEWAY=1`。
 :::
 
 ### Per-profile gateway 监管
 
-在容器内，每个通过 `hermes profile create <name>` 创建的 profile 都会自动在 `/run/service/gateway-<name>/` 注册一个受 s6 监管的 gateway 服务。你在宿主机上运行的生命周期命令在此同样适用：
+在容器内，每个通过 `aetheros profile create <name>` 创建的 profile 都会自动在 `/run/service/gateway-<name>/` 注册一个受 s6 监管的 gateway 服务。你在宿主机上运行的生命周期命令在此同样适用：
 
 ```sh
-hermes profile create coder            # 注册 gateway-coder s6 槽
-hermes -p coder gateway start          # s6-svc -u  → 受监管的 gateway
-hermes -p coder gateway stop           # s6-svc -d  → 服务停止
-hermes -p coder gateway restart        # s6-svc -t  → 向 supervisor 发送 SIGTERM
-hermes profile delete coder            # 拆除 s6 槽
+aetheros profile create coder            # 注册 gateway-coder s6 槽
+aetheros -p coder gateway start          # s6-svc -u  → 受监管的 gateway
+aetheros -p coder gateway stop           # s6-svc -d  → 服务停止
+aetheros -p coder gateway restart        # s6-svc -t  → 向 supervisor 发送 SIGTERM
+aetheros profile delete coder            # 拆除 s6 槽
 ```
 
 **相比 pre-s6 镜像的监管优势：**
@@ -327,7 +327,7 @@ hermes profile delete coder            # 拆除 s6 槽
 - `docker restart` 保留运行中的 gateway：cont-init 协调器读取 `$AETHEROS_HOME/profiles/<name>/gateway_state.json`，若上次记录状态为 `running` 则恢复该槽。已停止的 gateway 保持停止状态。
 - 各 profile 的 gateway 日志持久化于 `$AETHEROS_HOME/logs/gateways/<profile>/current`（由 `s6-log` 轮转），协调器的操作记录在每次启动时追加到 `$AETHEROS_HOME/logs/container-boot.log`。
 
-在容器内执行 `hermes status` 会显示 `Manager: s6 (container supervisor)`。使用 `/command/s6-svstat /run/service/gateway-<name>` 查看原始 supervisor 状态（注意 `/command/` 仅在监管树进程的 PATH 中；从 `docker exec` 调用时请传入绝对路径）。
+在容器内执行 `aetheros status` 会显示 `Manager: s6 (container supervisor)`。使用 `/command/s6-svstat /run/service/gateway-<name>` 查看原始 supervisor 状态（注意 `/command/` 仅在监管树进程的 PATH 中；从 `docker exec` 调用时请传入绝对路径）。
 
 ## 升级
 

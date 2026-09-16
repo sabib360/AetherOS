@@ -19,7 +19,7 @@ readme = "README.md"
 # build. Raise the ceiling once our Rust transitives ship cp314 wheels.
 requires-python = ">=3.11,<3.14"
 authors = [{ name = "AetherOS" }]
-license = { text = "MIT" }
+license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
   # Core — every direct dep is exact-pinned to ==X.Y.Z (no ranges).
@@ -334,7 +334,7 @@ plugins = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["agent", "agent.*", "tools", "tools.*", "aetheros_cli", "aetheros_cli.*", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "cron.*", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*", "aetheros_voice", "aetheros_voice.*", "aetheros_orchestrator", "aetheros_orchestrator.*", "aetheros_automation", "aetheros_automation.*", "memory", "memory.*", "agents", "agents.*", "aetheros_intelligence", "aetheros_intelligence.*", "aetheros_knowledge", "aetheros_knowledge.*", "aetheros_arch", "aetheros_arch.*", "aetheros_providers", "aetheros_providers.*", "aetheros_runtime", "aetheros_runtime.*", "aetheros_memory", "aetheros_memory.*", "aetheros_security", "aetheros_security.*", "aetheros_production", "aetheros_production.*", "aetheros_jarvis", "aetheros_jarvis.*", "aetheros_ocr", "aetheros_ocr.*", "aetheros_vision", "aetheros_vision.*", "aetheros_integrations", "aetheros_integrations.*"]
+include = ["agent", "agent.*", "tools", "tools.*", "aetheros_cli", "aetheros_cli.*", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "cron.*", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*", "aetheros_voice", "aetheros_voice.*", "aetheros_orchestrator", "aetheros_orchestrator.*", "aetheros_automation", "aetheros_automation.*", "memory", "memory.*", "agents", "agents.*", "aetheros_intelligence", "aetheros_intelligence.*", "aetheros_knowledge", "aetheros_knowledge.*", "aetheros_arch", "aetheros_arch.*", "aetheros_providers", "aetheros_providers.*", "aetheros_runtime", "aetheros_runtime.*", "aetheros_memory", "aetheros_memory.*", "aetheros_memory_intelligence", "aetheros_memory_intelligence.*", "aetheros_security", "aetheros_security.*", "aetheros_production", "aetheros_production.*", "aetheros_jarvis", "aetheros_jarvis.*", "aetheros_ocr", "aetheros_ocr.*", "aetheros_vision", "aetheros_vision.*", "aetheros_integrations", "aetheros_integrations.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

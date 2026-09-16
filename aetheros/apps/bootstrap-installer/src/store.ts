@@ -196,13 +196,13 @@ export async function initialize(): Promise<void> {
 
   // Pull static info on mount for the diagnostics footer.
   try {
-    const [logPath, hermesHome, mode] = await Promise.all([
+    const [logPath, aetherosHome, mode] = await Promise.all([
       invoke<string>('get_log_path'),
       invoke<string>('get_aetheros_home'),
       invoke<AppMode>('get_mode')
     ])
     $logPath.set(logPath)
-    $aetherosHome.set(hermesHome)
+    $aetherosHome.set(aetherosHome)
     $mode.set(mode)
   } catch (err) {
     console.warn('failed to fetch installer paths', err)

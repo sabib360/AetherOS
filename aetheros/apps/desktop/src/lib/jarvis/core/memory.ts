@@ -18,6 +18,7 @@ function key(type: MemoryEntry['type'], k: string): string {
 export function remember(type: MemoryEntry['type'], k: string, value: unknown, tags: string[] = []): void {
   const id = key(type, k)
   const existing = store.get(id)
+
   if (existing) {
     store.set(id, { ...existing, value, tags, updatedAt: Date.now(), accessCount: existing.accessCount + 1 })
   } else {
@@ -27,10 +28,13 @@ export function remember(type: MemoryEntry['type'], k: string, value: unknown, t
 
 export function recall<T = unknown>(type: MemoryEntry['type'], k: string): T | undefined {
   const entry = store.get(key(type, k))
+
   if (entry) {
     entry.accessCount++
+
     return entry.value as T
   }
+
   return undefined
 }
 
@@ -40,6 +44,7 @@ export function forget(type: MemoryEntry['type'], k: string): void {
 
 export function searchMemory(query: string, limit = 10): MemoryEntry[] {
   const q = query.toLowerCase()
+
   return Array.from(store.values())
     .filter(e => e.key.toLowerCase().includes(q) || e.tags.some(t => t.toLowerCase().includes(q)))
     .sort((a, b) => b.accessCount - a.accessCount)
@@ -53,6 +58,7 @@ export function getAllMemory(): MemoryEntry[] {
 export function getMemoryStats(): { total: number; byType: Record<string, number> } {
   const byType: Record<string, number> = {}
   store.forEach(e => { byType[e.type] = (byType[e.type] ?? 0) + 1 })
+
   return { total: store.size, byType }
 }
 

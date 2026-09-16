@@ -6,17 +6,17 @@ under ``~/.aetheros/logs/``.
 
 Usage examples::
 
-    hermes logs                    # last 50 lines of agent.log
-    hermes logs -f                 # follow agent.log in real time
-    hermes logs errors             # last 50 lines of errors.log
-    hermes logs gateway -n 100    # last 100 lines of gateway.log
-    hermes logs gui -f            # follow gui.log (dashboard/pty/ws)
-    hermes logs desktop -f        # follow desktop.log (Electron app boot/backend)
-    hermes logs --level WARNING    # only WARNING+ lines
-    hermes logs --session abc123   # filter by session ID substring
-    hermes logs --component tools  # only tool-related lines
-    hermes logs --since 1h         # lines from the last hour
-    hermes logs --since 30m -f     # follow, starting 30 min ago
+    aetheros logs                    # last 50 lines of agent.log
+    aetheros logs -f                 # follow agent.log in real time
+    aetheros logs errors             # last 50 lines of errors.log
+    aetheros logs gateway -n 100    # last 100 lines of gateway.log
+    aetheros logs gui -f            # follow gui.log (dashboard/pty/ws)
+    aetheros logs desktop -f        # follow desktop.log (Electron app boot/backend)
+    aetheros logs --level WARNING    # only WARNING+ lines
+    aetheros logs --session abc123   # filter by session ID substring
+    aetheros logs --component tools  # only tool-related lines
+    aetheros logs --since 1h         # lines from the last hour
+    aetheros logs --since 30m -f     # follow, starting 30 min ago
 """
 
 import re

@@ -302,7 +302,7 @@ _LOGIN_HTML_TEMPLATE = """\
 </head>
 <body>
 <main>
-  <div class="brand">Nous<span class="dot"></span>Research</div>
+  <div class="brand">AetherOS</div>
   <div class="card">
     <h1>Sign in</h1>
     <p class="subtitle">Choose a sign-in method to continue to the Aetheros dashboard.</p>
@@ -392,9 +392,9 @@ _EMPTY_HTML = """\
 <h1>Sign-in unavailable</h1>
 <p>This dashboard is bound to a non-loopback host but no authentication
 providers are installed.</p>
-<p>Install <code>plugins/dashboard-auth-nous</code> (default) or another
-auth provider, or restart with <code>--insecure</code> to bypass the
-auth gate (not recommended on untrusted networks).</p>
+<p>Install the bundled <code>plugins/dashboard_auth/aetheros</code> provider
+(default) or another auth provider, or restart with <code>--insecure</code> to
+bypass the auth gate (not recommended on untrusted networks).</p>
 </main>
 </body>
 </html>

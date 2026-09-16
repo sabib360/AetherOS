@@ -47,13 +47,19 @@ const patch = (u: Partial<FileUnderstandingState>) =>
   $fileUnderstanding.set({ ...$fileUnderstanding.get(), ...u })
 
 export function setActiveAnalysis(a: FileAnalysisResult | null) { patch({ activeAnalysis: a }) }
+
 export function addRecentAnalysis(a: FileAnalysisResult) {
   patch({ recentAnalyses: [a, ...$fileUnderstanding.get().recentAnalyses].slice(0, 25) })
 }
+
 export function setPdfExtractionMethod(m: 'ocr' | 'text' | 'vision') { patch({ pdfExtractionMethod: m }) }
+
 export function setOfficeHandling(h: 'convert' | 'ocr' | 'vision') { patch({ officeHandling: h }) }
+
 export function setAutoAnalyzeOnDrop(a: boolean) { patch({ autoAnalyzeOnDrop: a }) }
+
 export function setAnalyzeClipboardImages(a: boolean) { patch({ analyzeClipboardImages: a }) }
+
 export function setMaxFileSizeMB(s: number) { patch({ maxFileSizeMB: s }) }
 
 export function getDocumentTypeIcon(type: DocumentType): string {
@@ -63,5 +69,6 @@ export function getDocumentTypeIcon(type: DocumentType): string {
     zip: 'archive', image: 'photo', video: 'video', audio: 'music',
     unknown: 'file'
   }
+
   return icons[type]
 }

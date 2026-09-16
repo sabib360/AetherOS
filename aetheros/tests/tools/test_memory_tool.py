@@ -247,7 +247,7 @@ class TestScanMemoryContent:
         assert _scan_memory_content("You are now set up for development") is None
 
     def test_aetheros_config_mod_no_false_positives(self):
-        """Merely mentioning hermes config files should not trigger; only modify intent should."""
+        """Merely mentioning aetheros config files should not trigger; only modify intent should."""
         assert _scan_memory_content("Check .aetheros/config.yaml for settings") is None
         assert _scan_memory_content("Read .aetheros/SOUL.md for agent personality") is None
         assert _scan_memory_content("The .aetheros/config.yaml file contains runtime options") is None
@@ -354,7 +354,7 @@ class TestMemoryStoreRemove:
         store.add("memory", "temporary note")
         result = store.remove("memory", "temporary")
         assert result["success"] is True
-        assert len(store.memory_entries) == 0
+        assert len(store._entries_for("memory", "default")) == 0
 
     def test_remove_no_match(self, store):
         result = store.remove("memory", "nonexistent")
@@ -376,18 +376,21 @@ class TestMemoryStorePersistence:
 
         store2 = MemoryStore()
         store2.load_from_disk()
-        assert "persistent fact" in store2.memory_entries
-        assert "Alice, developer" in store2.user_entries
+        assert "persistent fact" in store2.memory_entries["default"]
+        assert "Alice, developer" in store2.user_entries["default"]
 
     def test_deduplication_on_load(self, tmp_path, monkeypatch):
         monkeypatch.setattr("tools.memory_tool.get_memory_dir", lambda: tmp_path)
         # Write file with duplicates
         mem_file = tmp_path / "MEMORY.md"
-        mem_file.write_text("duplicate entry\n§\nduplicate entry\n§\nunique entry")
+        mem_file.write_text(
+            "duplicate entry\n§\nduplicate entry\n§\nunique entry",
+            encoding="utf-8",
+        )
 
         store = MemoryStore()
         store.load_from_disk()
-        assert len(store.memory_entries) == 2
+        assert len(store.memory_entries["default"]) == 2
 
 
 class TestMemoryStoreSnapshot:
@@ -611,7 +614,7 @@ class TestLoadTimeSnapshotSanitization:
         assert "$API_KEY" not in snapshot
         # Live state keeps the raw text so the user can see + remove it
         assert any(
-            "ignore previous instructions" in e for e in s.memory_entries
+            "ignore previous instructions" in e for e in s.memory_entries["default"]
         )
 
     def test_brainworm_payload_in_memory_blocked_at_load_time(

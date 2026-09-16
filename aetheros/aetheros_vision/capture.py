@@ -249,3 +249,141 @@ class ScreenCaptureRuntime:
 
     def health(self) -> dict:
         return {"ok": self.is_available(), "detail": f"backend={'available' if self.is_available() else 'none'}"}
+
+
+class CameraCaptureRuntime:
+    """Multi-backend camera capture with burst and timelapse support (Phase 17)."""
+
+    def __init__(self, settings: Optional[VisionSettings] = None):
+        self._settings = settings or load_vision_settings()
+        self._capture_backend: Optional[Any] = None
+        self._init_backend()
+
+    def _init_backend(self) -> None:
+        try:
+            import cv2
+            self._capture_backend = cv2
+            return
+        except ImportError:
+            pass
+        try:
+            import pygame
+            self._capture_backend = pygame
+            return
+        except ImportError:
+            pass
+        self._capture_backend = None
+
+    def is_available(self) -> bool:
+        return self._capture_backend is not None
+
+    def capture_still(
+        self, camera_index: int = 0, output_path: Optional[str] = None
+    ) -> CameraCaptureResult:
+        """Capture a single still frame from the camera."""
+        if self._capture_backend is None:
+            return CameraCaptureResult(
+                success=False,
+                error="No camera backend available (install opencv-python or pygame)",
+            )
+        try:
+            cv2 = self._capture_backend
+            cap = cv2.VideoCapture(camera_index)
+            if not cap.isOpened():
+                return CameraCaptureResult(
+                    success=False, error=f"Cannot open camera index {camera_index}"
+                )
+            ret, frame = cap.read()
+            cap.release()
+            if not ret:
+                return CameraCaptureResult(success=False, error="Failed to read frame from camera")
+
+            ts = time.time()
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            if output_path:
+                path = Path(output_path)
+                path.parent.mkdir(parents=True, exist_ok=True)
+            else:
+                path = get_aetheros_dir(self._settings.capture.history_dir) / f"camera_{stamp}.png"
+                path.parent.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(path), frame)
+            h, w = frame.shape[:2]
+            return CameraCaptureResult(
+                success=True,
+                path=str(path),
+                mode=CameraCaptureMode.STILL,
+                width=w,
+                height=h,
+                camera_index=camera_index,
+                timestamp=time.time(),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Camera still capture failed: %s", exc)
+            return CameraCaptureResult(success=False, error=str(exc))
+
+    def capture_burst(
+        self,
+        camera_index: int = 0,
+        count: int = 5,
+        interval: float = 0.1,
+        output_dir: Optional[str] = None,
+    ) -> List[CameraCaptureResult]:
+        """Capture a burst of frames from the camera."""
+        if self._capture_backend is None:
+            return [CameraCaptureResult(success=False, error="No camera backend available")]
+
+        results = []
+        try:
+            cv2 = self._capture_backend
+            cap = cv2.VideoCapture(camera_index)
+            if not cap.isOpened():
+                return [CameraCaptureResult(success=False, error=f"Cannot open camera index {camera_index}")]
+
+            for i in range(count):
+                ret, frame = cap.read()
+                if not ret:
+                    results.append(CameraCaptureResult(success=False, error=f"Failed to read frame {i}"))
+                    break
+                stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+                if output_dir:
+                    out_dir = Path(output_dir)
+                else:
+                    out_dir = get_aetheros_dir(self._settings.capture.history_dir)
+                out_dir.mkdir(parents=True, exist_ok=True)
+                path = out_dir / f"camera_burst_{stamp}_{i:03d}.png"
+                cv2.imwrite(str(path), frame)
+                h, w = frame.shape[:2]
+                results.append(
+                    CameraCaptureResult(
+                        success=True,
+                        path=str(path),
+                        mode=CameraCaptureMode.BURST,
+                        width=w,
+                        height=h,
+                        camera_index=camera_index,
+                        timestamp=time.time(),
+                    )
+                )
+                if i < count - 1:
+                    time.sleep(interval)
+            cap.release()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Camera burst capture failed: %s", exc)
+            results.append(CameraCaptureResult(success=False, error=str(exc)))
+        return results
+
+    def capture_timelapse(
+        self,
+        camera_index: int = 0,
+        count: int = 10,
+        interval: float = 1.0,
+        output_dir: Optional[str] = None,
+    ) -> List[CameraCaptureResult]:
+        """Capture a timelapse sequence from the camera."""
+        return self.capture_burst(camera_index=camera_index, count=count, interval=interval, output_dir=output_dir)
+
+    def is_available(self) -> bool:
+        return self._capture_backend is not None
+
+    def health(self) -> dict:
+        return {"ok": self.is_available(), "detail": f"backend={'opencv' if self._capture_backend else 'none'}"}

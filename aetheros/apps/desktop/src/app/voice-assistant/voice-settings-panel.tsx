@@ -24,7 +24,7 @@ import {
   setVoiceActivationKeyword,
   setVoiceActivationSensitivity
 } from '@/store/voice-assistant'
-import type { VoiceActivationMode, VoiceAssistantState, VoiceProcessingState } from '@/store/voice-assistant'
+import type { VoiceActivationMode } from '@/store/voice-assistant'
 
 const STT_PROVIDERS = [
   { value: 'whisper', label: 'OpenAI Whisper' },
@@ -102,7 +102,7 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-sm font-medium">Activation Mode</div>
             <div className="text-xs text-(--ui-text-tertiary)">How the voice assistant is triggered</div>
           </div>
-          <Select value={state.activationMode} onValueChange={v => setActivationMode(v as VoiceActivationMode)}>
+          <Select onValueChange={v => setActivationMode(v as VoiceActivationMode)} value={state.activationMode}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -168,7 +168,7 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-sm font-medium">STT Provider</div>
             <div className="text-xs text-(--ui-text-tertiary)">Speech recognition engine</div>
           </div>
-          <Select value={state.sttProvider} onValueChange={setSttProvider}>
+          <Select onValueChange={setSttProvider} value={state.sttProvider}>
             <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
@@ -197,7 +197,7 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-sm font-medium">TTS Provider</div>
             <div className="text-xs text-(--ui-text-tertiary)">Speech synthesis engine</div>
           </div>
-          <Select value={state.ttsProvider} onValueChange={setTtsProvider}>
+          <Select onValueChange={setTtsProvider} value={state.ttsProvider}>
             <SelectTrigger className="w-44">
               <SelectValue />
             </SelectTrigger>
@@ -222,7 +222,7 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-sm font-medium">Voice</div>
             <div className="text-xs text-(--ui-text-tertiary)">TTS voice selection</div>
           </div>
-          <Select value={state.ttsVoice} onValueChange={setTtsVoice}>
+          <Select onValueChange={setTtsVoice} value={state.ttsVoice}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -274,8 +274,8 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-xs text-(--ui-text-tertiary)">Suppression strength</div>
           </div>
           <Select
-            value={state.noiseSuppression.mode}
             onValueChange={v => setNoiseSuppression({ mode: v as 'standard' | 'aggressive' | 'low' })}
+            value={state.noiseSuppression.mode}
           >
             <SelectTrigger className="w-32">
               <SelectValue />
@@ -331,8 +331,8 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-xs text-(--ui-text-tertiary)">{state.microphones.length} device(s) detected</div>
           </div>
           <Select
-            value={state.selectedMicrophoneId ?? ''}
             onValueChange={v => setSelectedMicrophoneId(v || null)}
+            value={state.selectedMicrophoneId ?? ''}
           >
             <SelectTrigger className="w-44">
               <SelectValue placeholder="System default" />
@@ -352,8 +352,8 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-xs text-(--ui-text-tertiary)">{state.speakers.length} device(s) detected</div>
           </div>
           <Select
-            value={state.selectedSpeakerId ?? ''}
             onValueChange={v => setSelectedSpeakerId(v || null)}
+            value={state.selectedSpeakerId ?? ''}
           >
             <SelectTrigger className="w-44">
               <SelectValue placeholder="System default" />
@@ -376,7 +376,7 @@ export function VoiceSettingsPanel({ onClose }: VoiceSettingsPanelProps) {
             <div className="text-sm font-medium">Assistant Size</div>
             <div className="text-xs text-(--ui-text-tertiary)">Floating assistant window size</div>
           </div>
-          <Select value={state.assistantSize} onValueChange={v => setAssistantSize(v as 'compact' | 'normal' | 'expanded')}>
+          <Select onValueChange={v => setAssistantSize(v as 'compact' | 'normal' | 'expanded')} value={state.assistantSize}>
             <SelectTrigger className="w-28">
               <SelectValue />
             </SelectTrigger>

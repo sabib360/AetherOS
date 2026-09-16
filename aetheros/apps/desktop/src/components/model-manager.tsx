@@ -1,16 +1,13 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Codicon } from '@/components/ui/codicon'
 import { Input } from '@/components/ui/input'
 import {
   Check,
-  ChevronDown,
-  ChevronRight,
-  KeyRound,
   Loader2,
   Settings
 } from '@/lib/icons'
-import { Codicon } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
 
 
@@ -90,8 +87,8 @@ export function ModelManager({
             Connect an AI provider to start using AetherOS. You can add multiple providers and switch between them anytime.
           </p>
         </div>
-        <Button onClick={onAdd} size="lg" className="px-8 gap-2">
-          <Codicon name="add" className="size-4" />
+        <Button className="px-8 gap-2" onClick={onAdd} size="lg">
+          <Codicon className="size-4" name="add" />
           Configure Provider
         </Button>
       </div>
@@ -103,7 +100,7 @@ export function ModelManager({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 max-w-xs">
-          <Codicon name="search" className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Codicon className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" name="search" />
           <Input
             className="pl-8 h-9 text-sm"
             onChange={e => setSearch(e.target.value)}
@@ -113,18 +110,18 @@ export function ModelManager({
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={onRefresh} size="sm" variant="ghost">
-            <Codicon name="refresh" className="size-4" />
+            <Codicon className="size-4" name="refresh" />
           </Button>
           <Button onClick={onImport} size="sm" variant="ghost">
-            <Codicon name="cloud-download" className="size-4" />
+            <Codicon className="size-4" name="cloud-download" />
             Import
           </Button>
           <Button onClick={onExport} size="sm" variant="ghost">
-            <Codicon name="cloud-upload" className="size-4" />
+            <Codicon className="size-4" name="cloud-upload" />
             Export
           </Button>
           <Button onClick={onAdd} size="sm">
-            <Codicon name="add" className="size-4 mr-1" />
+            <Codicon className="size-4 mr-1" name="add" />
             Add Provider
           </Button>
         </div>
@@ -151,7 +148,7 @@ export function ModelManager({
             </div>
           ) : (
             filtered.map(provider => (
-              <div key={provider.id} className="group grid grid-cols-[1fr_1.5fr_100px_1fr_60px_80px_60px] gap-2 items-center px-4 py-3 text-sm transition-colors hover:bg-muted/20">
+              <div className="group grid grid-cols-[1fr_1.5fr_100px_1fr_60px_80px_60px] gap-2 items-center px-4 py-3 text-sm transition-colors hover:bg-muted/20" key={provider.id}>
                 {/* Provider */}
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={cn(
@@ -216,10 +213,10 @@ export function ModelManager({
                     </span>
                   ) : (
                     <Button
+                      className="text-xs text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={() => onSetDefault(provider.id)}
                       size="xs"
                       variant="ghost"
-                      className="text-xs text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       Set
                     </Button>
@@ -234,26 +231,26 @@ export function ModelManager({
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-1">
                   <Button
+                    className="opacity-0 group-hover:opacity-100 transition-opacity"
                     disabled={testingId === provider.id || provider.status !== 'connected'}
                     onClick={() => handleTest(provider.id)}
                     size="xs"
-                    variant="ghost"
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
                     title="Test connection"
+                    variant="ghost"
                   >
                     {testingId === provider.id
                       ? <Loader2 className="size-3.5 animate-spin" />
-                      :                      <Codicon name="beaker" className="size-3.5" />
+                      :                      <Codicon className="size-3.5" name="beaker" />
                     }
                   </Button>
                   <div className="relative">
                     <Button
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={() => setMenuOpen(menuOpen === provider.id ? null : provider.id)}
                       size="xs"
                       variant="ghost"
-                      className="opacity-0 group-hover:opacity-100 transition-opacity"
                     >
-                      <Codicon name="kebab-vertical" className="size-3.5" />
+                      <Codicon className="size-3.5" name="kebab-vertical" />
                     </Button>
                     {menuOpen === provider.id && (
                       <>
@@ -264,7 +261,7 @@ export function ModelManager({
                             onClick={() => { onEdit(provider.id); setMenuOpen(null) }}
                             type="button"
                           >
-                            <Codicon name="gear" className="size-3.5" />
+                            <Codicon className="size-3.5" name="gear" />
                             Edit
                           </button>
                           <button
@@ -272,7 +269,7 @@ export function ModelManager({
                             onClick={() => { onDuplicate(provider.id); setMenuOpen(null) }}
                             type="button"
                           >
-                            <Codicon name="copy" className="size-3.5" />
+                            <Codicon className="size-3.5" name="copy" />
                             Duplicate
                           </button>
                           <button
@@ -281,7 +278,7 @@ export function ModelManager({
                             onClick={() => { handleTest(provider.id); setMenuOpen(null) }}
                             type="button"
                           >
-                            <Codicon name="beaker" className="size-3.5" />
+                            <Codicon className="size-3.5" name="beaker" />
                             Test Connection
                           </button>
                           <hr className="my-1 border-border" />
@@ -290,7 +287,7 @@ export function ModelManager({
                             onClick={() => { onDelete(provider.id); setMenuOpen(null) }}
                             type="button"
                           >
-                            <Codicon name="trash" className="size-3.5" />
+                            <Codicon className="size-3.5" name="trash" />
                             Delete
                           </button>
                         </div>

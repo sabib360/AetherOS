@@ -414,7 +414,7 @@ def _case_preserving_replacement(replacement: str):
     """Return a re.sub replacement fn that lowercases the result when the
     matched text was all-lowercase.
 
-    Keeps ``OpenClaw`` → ``Aetheros`` but maps ``openclaw`` → ``hermes`` so a
+    Keeps ``OpenClaw`` → ``Aetheros`` but maps ``openclaw`` → ``aetheros`` so a
     filesystem path like ``~/.openclaw/config.yaml`` rewrites to
     ``~/.aetheros/config.yaml`` (the real Aetheros home) instead of the broken
     ``~/.Aetheros/config.yaml``.
@@ -1533,7 +1533,7 @@ class Migrator:
                             None,
                             "skipped",
                             f"Provider '{provider_name}' uses a {raw_key['source']}-backed SecretRef "
-                            f"that cannot be auto-migrated. Add this key manually via: hermes config set",
+                            f"that cannot be auto-migrated. Add this key manually via: aetheros config set",
                         )
                     continue
 
@@ -2940,7 +2940,7 @@ class Migrator:
                 "WhatsApp uses QR-code pairing, not token-based auth. Your allowlist",
                 "was migrated, but you must re-pair the device by running:",
                 "",
-                "    hermes whatsapp",
+                "    aetheros whatsapp",
                 "",
             ])
 
@@ -3116,7 +3116,7 @@ def main() -> int:
         print("    1. Review ~/.aetheros/config.yaml")
         print("    2. Run: aetheros mcp list")
         if any(i["kind"] == "cron-jobs" and i["status"] == "archived" for i in items):
-            print("    3. Recreate cron jobs: hermes cron")
+            print("    3. Recreate cron jobs: aetheros cron")
         if report.get("output_dir"):
             print(f"    → Full report: {report['output_dir']}/MIGRATION_NOTES.md")
     elif not args.execute:

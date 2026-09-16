@@ -1,20 +1,19 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Switch } from '@/components/ui/switch'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import {
   Activity,
   AlertTriangle,
   Cpu,
-  Globe as Network,
-  Monitor,
   Monitor as HardDrive,
-  Save,
+  Monitor,
+  Globe as Network,
   Trash2
 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
@@ -51,8 +50,9 @@ export function ResourceManagerView() {
         updateMetric('gpu', gpu)
         updateMetric('disk', disk)
 
-        if (cpu > 85) addAlert({ id: `alert-${Date.now()}`, metric: 'cpu', message: 'CPU usage critically high', timestamp: Date.now(), severity: 'critical' })
-        if (mem > 90) addAlert({ id: `alert-${Date.now()}`, metric: 'memory', message: 'Memory usage critically high', timestamp: Date.now(), severity: 'critical' })
+        if (cpu > 85) {addAlert({ id: `alert-${Date.now()}`, metric: 'cpu', message: 'CPU usage critically high', timestamp: Date.now(), severity: 'critical' })}
+
+        if (mem > 90) {addAlert({ id: `alert-${Date.now()}`, metric: 'memory', message: 'Memory usage critically high', timestamp: Date.now(), severity: 'critical' })}
 
         setProcesses([
           { id: 'p1', name: 'aetheros-gateway', pid: 1234, cpu: randBetween(0, 10), memory: randBetween(50, 200), status: 'running' },
@@ -67,7 +67,8 @@ export function ResourceManagerView() {
         setNetwork({ rx: randBetween(1, 50), tx: randBetween(1, 20), connections: randBetween(5, 30) })
       }, 2000)
     }
-    return () => { if (pollRef.current) clearInterval(pollRef.current) }
+
+    return () => { if (pollRef.current) {clearInterval(pollRef.current)} }
   }, [state.monitoringActive])
 
   const tabs = [
@@ -106,6 +107,7 @@ export function ResourceManagerView() {
         <div className="flex shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary)">
           {tabs.map(tab => {
             const Icon = tab.icon
+
             return (
               <button
                 className={cn(
@@ -233,9 +235,9 @@ export function ResourceManagerView() {
         {state.selectedTab === 'network' && state.network && (
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <div className="grid gap-4 sm:grid-cols-3">
-              <NetworkStatCard label="Download" value={`${state.network.rx} MB/s`} icon={Network} />
-              <NetworkStatCard label="Upload" value={`${state.network.tx} MB/s`} icon={Network} />
-              <NetworkStatCard label="Connections" value={String(state.network.connections)} icon={Activity} />
+              <NetworkStatCard icon={Network} label="Download" value={`${state.network.rx} MB/s`} />
+              <NetworkStatCard icon={Network} label="Upload" value={`${state.network.tx} MB/s`} />
+              <NetworkStatCard icon={Activity} label="Connections" value={String(state.network.connections)} />
             </div>
           </div>
         )}
@@ -246,6 +248,7 @@ export function ResourceManagerView() {
 
 function MetricCard({ metric }: { metric: { id: string; label: string; value: number; unit: string; max: number; thresholds: { warning: number; critical: number } } }) {
   const ratio = metric.value / metric.max
+
   return (
     <div className="rounded-xl border border-(--ui-stroke-tertiary) p-4">
       <div className="flex items-center justify-between">

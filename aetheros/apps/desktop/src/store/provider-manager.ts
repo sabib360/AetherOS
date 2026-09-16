@@ -203,6 +203,7 @@ export function updateProvider(slug: string, update: Partial<ManagerProvider>) {
   const providers = $providerManager.get().providers.map(p =>
     p.slug === slug ? { ...p, ...update } : p
   )
+
   patch({ providers })
 }
 
@@ -218,6 +219,7 @@ export function updateModel(modelId: string, update: Partial<ManagerModel>) {
   const models = $providerManager.get().models.map(m =>
     m.id === modelId ? { ...m, ...update } : m
   )
+
   patch({ models })
 }
 
@@ -225,6 +227,7 @@ export function toggleModelFavorite(modelId: string) {
   const models = $providerManager.get().models.map(m =>
     m.id === modelId ? { ...m, favorite: !m.favorite } : m
   )
+
   patch({ models })
 }
 
@@ -232,6 +235,7 @@ export function toggleModelPin(modelId: string) {
   const models = $providerManager.get().models.map(m =>
     m.id === modelId ? { ...m, pinned: !m.pinned } : m
   )
+
   patch({ models })
 }
 
@@ -239,6 +243,7 @@ export function toggleModelHidden(modelId: string) {
   const models = $providerManager.get().models.map(m =>
     m.id === modelId ? { ...m, hidden: !m.hidden, pinned: false } : m
   )
+
   patch({ models })
 }
 
@@ -246,6 +251,7 @@ export function setModelRoles(modelId: string, roles: ModelRole[]) {
   const models = $providerManager.get().models.map(m =>
     m.id === modelId ? { ...m, roles } : m
   )
+
   patch({ models })
 }
 
@@ -283,6 +289,7 @@ export function updateRouterRule(task: string, update: Partial<RouterRule>) {
   const rules = $providerManager.get().routerRules.map(r =>
     r.task === task ? { ...r, ...update } : r
   )
+
   patch({ routerRules: rules })
 }
 

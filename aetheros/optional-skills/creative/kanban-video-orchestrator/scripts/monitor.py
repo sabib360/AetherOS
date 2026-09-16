@@ -32,7 +32,7 @@ def aetheros_available() -> bool:
 
 def kanban_list(tenant: str) -> list[dict]:
     """Returns parsed task rows. Falls back to plain stdout parsing if JSON
-    output isn't supported by the installed hermes CLI."""
+    output isn't supported by the installed aetheros CLI."""
     try:
         out = subprocess.run(
             ["aetheros", "kanban", "list", "--tenant", tenant, "--json"],
@@ -172,7 +172,7 @@ def main():
     args = ap.parse_args()
 
     if not aetheros_available():
-        print("ERROR: 'hermes' CLI not found in PATH", file=sys.stderr)
+        print("ERROR: 'aetheros' CLI not found in PATH", file=sys.stderr)
         sys.exit(1)
 
     if args.once:

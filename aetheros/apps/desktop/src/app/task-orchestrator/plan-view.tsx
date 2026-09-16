@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { cn } from '@/lib/utils'
+
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import type { OrchestrationPlan, ExecutionState } from '@/store/task-orchestrator'
+import { cn } from '@/lib/utils'
+import type { ExecutionState, OrchestrationPlan } from '@/store/task-orchestrator'
 
 interface Props {
   plan: OrchestrationPlan | null
@@ -89,13 +89,13 @@ export function PlanView({ plan, executionState }: Props) {
 
           return (
             <div
-              key={task.id}
               className={cn(
                 'rounded-lg border p-3 transition-all',
                 isCompleted && 'border-green-500/30 bg-green-500/5',
                 isRunning && 'border-blue-500/30 bg-blue-500/5',
                 isFailed && 'border-red-500/30 bg-red-500/5',
               )}
+              key={task.id}
             >
               <div className="flex items-start gap-3">
                 <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
@@ -108,11 +108,11 @@ export function PlanView({ plan, executionState }: Props) {
                     <span className={cn('font-medium text-sm', isCompleted && 'line-through text-muted-foreground')}>
                       {task.name}
                     </span>
-                    <Badge variant="outline" className={cn('text-[10px] h-5', ROLE_COLORS[task.agentRole] ?? '')}>
+                    <Badge className={cn('text-[10px] h-5', ROLE_COLORS[task.agentRole] ?? '')} variant="outline">
                       {task.agentRole}
                     </Badge>
                     {task.requiresApproval && (
-                      <Badge variant="outline" className="text-[10px] h-5 text-yellow-600 border-yellow-500/30 bg-yellow-500/10">
+                      <Badge className="text-[10px] h-5 text-yellow-600 border-yellow-500/30 bg-yellow-500/10" variant="outline">
                         approval
                       </Badge>
                     )}
@@ -169,6 +169,7 @@ function StatusDot({ status }: { status: string }) {
     pending: 'bg-gray-400', running: 'bg-blue-500 animate-pulse', completed: 'bg-green-500',
     failed: 'bg-red-500', cancelled: 'bg-gray-400', paused: 'bg-yellow-500'
   }
+
   return <span className={cn('h-2 w-2 shrink-0 rounded-full', colors[status] ?? 'bg-gray-400')} />
 }
 
@@ -179,5 +180,6 @@ function RiskBadge({ level }: { level: string }) {
     high: 'bg-orange-500/10 text-orange-600 border-orange-500/30',
     critical: 'bg-red-500/10 text-red-600 border-red-500/30'
   }
-  return <Badge variant="outline" className={cn(colors[level] ?? '')}>{level}</Badge>
+
+  return <Badge className={cn(colors[level] ?? '')} variant="outline">{level}</Badge>
 }

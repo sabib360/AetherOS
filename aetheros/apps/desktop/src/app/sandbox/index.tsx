@@ -1,12 +1,25 @@
 import { useStore } from '@nanostores/react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
+import {
+  AlertTriangle,
+  Eye,
+  Globe,
+  Monitor as HardDrive,
+  Lock,
+  Mic as Microphone,
+  Monitor,
+  Terminal,
+  Wrench,
+  Zap
+} from '@/lib/icons'
+import { cn } from '@/lib/utils'
+import { notify } from '@/store/notifications'
 import {
   $sandbox,
-  addSandboxEvent,
   setDefaultPolicy,
   setGlobalFileSystemRestriction,
   setGlobalNetworkBlock,
@@ -15,22 +28,7 @@ import {
   updatePermission,
   updatePlugin
 } from '@/store/sandbox'
-import type { PermissionRule, SandboxResource, SandboxedPlugin } from '@/store/sandbox'
-import {
-  AlertTriangle,
-  Eye,
-  Globe,
-  Lock,
-  Mic as Microphone,
-  Monitor,
-  Monitor as HardDrive,
-  Save,
-  Terminal,
-  Wrench,
-  Zap
-} from '@/lib/icons'
-import { cn } from '@/lib/utils'
-import { notify } from '@/store/notifications'
+import type { PermissionRule, SandboxedPlugin, SandboxResource } from '@/store/sandbox'
 
 const RESOURCE_ICONS: Record<SandboxResource, any> = {
   filesystem: HardDrive,
@@ -60,6 +58,7 @@ const RESOURCE_LABELS: Record<SandboxResource, string> = {
 
 export function SandboxView() {
   const state = useStore($sandbox)
+
   const tabs = [
     { id: 'plugins' as const, label: 'Plugins', icon: Lock },
     { id: 'permissions' as const, label: 'Permissions', icon: Lock },
@@ -82,6 +81,7 @@ export function SandboxView() {
         <div className="flex shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary)">
           {tabs.map(tab => {
             const Icon = tab.icon
+
             return (
               <button
                 className={cn(
@@ -153,8 +153,8 @@ export function SandboxView() {
                   </div>
                   <select
                     className="rounded-md border border-(--ui-stroke-tertiary) bg-transparent px-2 py-1 text-xs text-foreground"
-                    value={state.defaultPolicy}
                     onChange={e => setDefaultPolicy(e.target.value as any)}
+                    value={state.defaultPolicy}
                   >
                     <option value="allow">Allow</option>
                     <option value="deny">Deny</option>
@@ -168,8 +168,8 @@ export function SandboxView() {
                   </div>
                   <select
                     className="rounded-md border border-(--ui-stroke-tertiary) bg-transparent px-2 py-1 text-xs text-foreground"
-                    value={state.isolationLevel}
                     onChange={e => setIsolationLevel(e.target.value as any)}
+                    value={state.isolationLevel}
                   >
                     <option value="strict">Strict</option>
                     <option value="moderate">Moderate</option>
@@ -235,7 +235,7 @@ function SandboxPluginCard({ plugin }: { plugin: SandboxedPlugin }) {
       {plugin.networkAccess !== 'none' && (
         <div className="mt-2 flex flex-wrap gap-1">
           {plugin.allowedDomains.map(domain => (
-            <Badge key={domain} className="bg-(--ui-bg-quinary) text-muted-foreground" variant="secondary">{domain}</Badge>
+            <Badge className="bg-(--ui-bg-quinary) text-muted-foreground" key={domain} variant="secondary">{domain}</Badge>
           ))}
         </div>
       )}
@@ -245,6 +245,7 @@ function SandboxPluginCard({ plugin }: { plugin: SandboxedPlugin }) {
 
 function PermissionRow({ permission }: { permission: PermissionRule }) {
   const Icon = RESOURCE_ICONS[permission.resource]
+
   return (
     <div className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-accent/60">
       <div className="flex items-center gap-2">

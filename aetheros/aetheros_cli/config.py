@@ -51,7 +51,7 @@ def _backup_corrupt_config(config_path: Path) -> Optional[Path]:
     This snapshots the corrupted file to ``config.yaml.corrupt.<ts>.bak`` so
     the user can diff/repair it. Unlike Gemini CLI's policy-file recovery
     (which resets the live file to a clean state), we deliberately leave
-    ``config.yaml`` in place: hermes never silently mutates the user's config,
+    ``config.yaml`` in place: aetheros never silently mutates the user's config,
     and leaving it means a hand-fixed file is re-read on the next load. The
     backup is best-effort — any failure (permissions, symlink, disk full) is
     swallowed so config loading is never blocked by backup problems.
@@ -132,7 +132,7 @@ def _warn_config_parse_failure(config_path: Path, exc: Exception) -> None:
         msg += f" A copy of the corrupted file was saved to {backup_path}."
     logger.warning(msg)
     try:
-        sys.stderr.write(f"⚠️  hermes config: {msg}\n")
+        sys.stderr.write(f"⚠️  aetheros config: {msg}\n")
         sys.stderr.flush()
     except Exception:
         pass
@@ -672,7 +672,7 @@ def _secure_dir(path):
     """Set directory to owner-only access (0700 by default). No-op on Windows.
 
     Skipped in managed mode — the NixOS module sets group-readable
-    permissions (0750) so interactive users in the hermes group can
+    permissions (0750) so interactive users in the aetheros group can
     share state with the gateway service.
 
     The mode can be overridden via the AETHEROS_HOME_MODE environment variable
@@ -1716,6 +1716,55 @@ DEFAULT_CONFIG = {
         "provider": "",
     },
 
+    # Memory & Knowledge Intelligence Fabric (aetheros_memory_intelligence).
+    # Extends the built-in memory platform with provenance, trust, boundaries,
+    # poisoning/injection defense, secure retrieval, grounding/citations and
+    # cache-safe context assembly.  The fabric is inert unless enabled; it
+    # composes aetheros_memory primitives rather than replacing them.
+    "memory_intelligence": {
+        "enabled": True,
+        # Default isolation boundary for fabric writes/reads.  "user" is the
+        # strictest: entries are only visible to their owning user.  Looser:
+        # workspace / session / agent / system.
+        "default_boundary": "user",
+        # Write-pipeline defense gates.
+        "poison_defense_enabled": True,
+        "secret_scan_enabled": True,
+        "dedup_enabled": True,
+        "versioning_enabled": True,
+        "conflict_detection_enabled": True,
+        "retention_enabled": True,
+        # Retrieval knobs.
+        "retrieval_top_k": 8,
+        "retrieval_min_score": 0.25,
+        "retrieval_enable_semantic": False,
+        "retrieval_enable_keyword": True,
+        # Below this confidence a retrieved entry is dropped from context
+        # (grounding threshold).
+        "grounding_min_confidence": 0.3,
+        # Context block budget (tokens) for assembled memory context.
+        "context_token_budget": 2400,
+        # Scope-isolated retrieval cache.
+        "cache_enabled": True,
+        "cache_ttl_seconds": 300,
+        "loop_guard_enabled": True,
+        # Retention defaults.
+        "retention_default_ttl": 0.0,
+        "retention_decay_days": 90,
+        # Optional embedding bridge.  When set, semantic retrieval is enabled
+        # through the aetheros_memory EmbeddingEngine.  Empty = keyword-only.
+        "embedding_provider": "",
+        "embedding_model": "",
+        # Append-only tamper-evident audit log beside the store.
+        "audit_enabled": True,
+        "audit_max_entries": 10000,
+    },
+
+    "multimodal": {
+        "enabled": True,
+        "description": "Master switch for multimodal perception and interaction features.",
+    },
+
     # Subagent delegation — override the provider:model used by delegate_task
     # so child agents can run on a different (cheaper/faster) provider and model.
     # Uses the same runtime provider resolution as CLI/gateway startup, so all
@@ -2058,6 +2107,131 @@ DEFAULT_CONFIG = {
         # for restricted networks, audited environments, or air-gapped
         # systems where any runtime install is unacceptable.
         "allow_lazy_installs": True,
+        # Where provider API keys are stored by the key-management surface
+        # (`aetheros providers key ...`).  env = ~/.aetheros/.env (default,
+        # unchanged).  keychain = OS secure credential store (Windows
+        # Credential Manager / macOS Keychain / Linux Secret Service) with an
+        # optional .env mirror so the runtime keeps working.  auto = keychain
+        # when the OS store is available, else env.
+        "api_key_storage": "env",
+        # Security Control Plane — deterministic, model-independent
+        # enforcement (see aetheros_security). These knobs configure the
+        # composed layer that completes the zero-trust posture.
+        "control_plane": {
+            # Tool authorization boundary: when enabled, agent sessions
+            # provision a zero-trust security context and every tool call is
+            # checked against the tool authorization service (manifest +
+            # authz engine) before execution. Opt-in until E2E-soak-tested;
+            # sessions started with this off skip provisioning entirely and
+            # behave exactly as before Master 12.
+            "tool_authorization": False,
+            # Schema-lite runtime argument validation (Phase 8): when
+            # enabled, tool calls failing required-field or basic type
+            # checks are rejected with error_type=invalid_arguments before
+            # dispatch. Off by default — coercion alone remains legacy.
+            "arg_validation": False,
+            # Data flow guard: gate sensitive/secret data crossing external
+            # boundaries. Secret data never leaves; sensitive requires an
+            # explicit allow flow or this global switch.
+            "data_flow_guard": True,
+            "allow_external_sensitive": False,
+            # Action guard defaults: risk tier above which human approval is
+            # required, dry-run threshold, dual-control threshold, and the
+            # bulk-action detection threshold (item count).
+            "action_guard": {
+                "require_approval_above": "R3_HIGH",
+                "dry_run_required_above": "R3_HIGH",
+                "dual_control_above": "R4_CRITICAL",
+                "bulk_threshold": 100,
+            },
+            # Resource budgets (named). Unset dimensions are unlimited.
+            "budgets": {
+                "agent_default": {
+                    "tool_calls": 200,
+                    "cost_usd": 20.0,
+                    "time_seconds": 1800,
+                },
+            },
+            # Policy-controlled kill switches, default state. Flipped at
+            # runtime via `aetheros security kill-switch <name> on|off`.
+            "kill_switches": {
+                "disable_autonomous_actions": False,
+                "disable_external_network": False,
+                "disable_tool_execution": False,
+                "disable_agent_delegation": False,
+                "disable_remote_control": False,
+                "disable_model_provider": False,
+            },
+        },
+    },
+
+    "communication": {
+        # Agent Communication Fabric — inter-agent messaging configuration
+        # (aetheros_comm). See aetheros_comm/config.py for the canonical
+        # defaults; keys below mirror them so `aetheros setup` surfaces them.
+        # Protocol versions this build speaks (protocol negotiation).
+        "protocol_versions": ["1.0"],
+        # Message size / nesting limits.
+        "message_limits": {
+            "max_message_bytes": 262144,
+            "max_payload_bytes": 196608,
+            "max_metadata_bytes": 32768,
+            "max_field_length": 512,
+            "max_depth": 32,
+            "max_capabilities": 256,
+        },
+        # Request/response timeouts.
+        "timeouts": {
+            "request_default_seconds": 30.0,
+            "heartbeat_stale_seconds": 60.0,
+        },
+        # Authentication / signing (HMAC message integrity + replay guard).
+        "authentication": {
+            "require_signature": True,
+            "signing_key_path": "",
+        },
+        # Rate limits for inter-agent traffic.
+        "rate_limits": {
+            "messages_per_second": 100,
+            "requests_per_agent": 500,
+            "requests_per_mission": 5000,
+            "delegation_requests_per_agent": 50,
+            "broadcasts_per_agent_per_hour": 60,
+        },
+        # Trust zones + explicit cross-zone allowances.
+        # cross_zone_allowances: "ZONE_1->ZONE_3": ["capability", ...]
+        "trust_zones": {
+            "default_zone": "ZONE_1",
+            "cross_zone_allowances": {},
+        },
+        "retry": {
+            "max_attempts": 3,
+            "base_delay_seconds": 0.2,
+            "max_delay_seconds": 5.0,
+        },
+        "circuit_breaker": {
+            "failure_threshold": 5,
+            "open_timeout_seconds": 10.0,
+        },
+        "backpressure": {
+            "max_in_flight": 32,
+            "queue_limit": 512,
+        },
+        "fallback": {
+            "enabled": True,
+        },
+        "audit": {
+            "enabled": True,
+        },
+        "broadcast": {
+            "allowed_agents": ["orchestrator", "coordinator", "security"],
+        },
+        "replay": {
+            "retention_seconds": 3600.0,
+        },
+        "idempotency": {
+            "ttl_seconds": 86400.0,
+        },
     },
 
     "cron": {
@@ -2070,6 +2244,73 @@ DEFAULT_CONFIG = {
         # Also overridable via HERMES_CRON_MAX_PARALLEL env var.
         "max_parallel_jobs": None,
     },
+
+    # Master-13 automation defaults — applied to scheduled automations that
+    # don't set their own per-job values. Manage automations (schedules,
+    # policies, limits, breaker, quarantine, emergency stop) with
+    # `aetheros automation --help`.
+    "automation": {
+        # What happens to a run missed while the gateway was offline:
+        #   catch_up         fire if late by <= half the period (historical)
+        #   skip             never fire late; realign to next occurrence
+        #   run_next_interval same as skip
+        #   run_on_start     run once immediately after restart (bounded by
+        #                    missed_policy_max_age_hours), then resume schedule
+        #   ask_user         run_on_start + delivery asks whether to keep it
+        "missed_policy": "catch_up",
+        # Bound for run_on_start / ask_user: runs later than this are
+        # fast-forwarded instead of fired.
+        "missed_policy_max_age_hours": 24,
+        # Safe mode: execute and persist outputs, but suppress every external
+        # delivery from background automation. Quarantine alerts still deliver
+        # (they are safety-critical).
+        "safe_mode": False,
+        # Circuit breaker: N consecutive failures pause the automation for
+        # cooldown_seconds; M openings total quarantine it until you run
+        # `aetheros automation recover <name>`.
+        "breaker": {
+            "failure_threshold": 5,
+            "cooldown_seconds": 3600,
+            "quarantine_after_opens": 3,
+        },
+        # Event triggers (Master 13 Phases 9-17): automations can fire from a
+        # normalized event bus (file changes, webhooks, lifecycle events).
+        "triggers": {
+            "enabled": True,
+            # Global cap on event→automation dispatches (sliding window).
+            "max_dispatches_per_minute": 30,
+        },
+        # File watchers feed file.created/modified/deleted events. Empty
+        # allowed_roots means the feature is OFF — nothing is ever scanned
+        # until roots are explicitly allowlisted here.
+        "file_watchers": {
+            "allowed_roots": [],
+            "poll_interval_seconds": 5.0,
+            "debounce_seconds": 2.0,
+            "max_files_per_root": 20000,
+            "max_events_per_cycle": 200,
+        },
+        # Workflow engine defaults (Master 13 Phases 18-26). Per-step values
+        # on the automation's workflow spec take precedence.
+        "workflow": {
+            # Approval gates expire to DENIED after this long (never execute).
+            "approval_timeout_seconds": 3600,
+        },
+        # Notification preferences for automation lifecycle events. Critical
+        # events (quarantine, waiting-approval) always notify regardless of
+        # these settings.
+        "notifications": {
+            # Empty = default lifecycle set. Supports prefix match ("file.*").
+            "events": [],
+            # Local-time quiet hours; non-critical notifications inside the
+            # window are suppressed.
+            "quiet_hours": {"start": None, "end": None},
+            "min_priority": "normal",
+        },
+        # Terminal workflow-run record retention.
+        "history": {"retention_days": 30},
+    },
+
 
     # Kanban multi-agent coordination — controls the dispatcher loop that
     # spawns workers for ready tasks. The dispatcher ticks every N seconds
@@ -2184,6 +2425,54 @@ DEFAULT_CONFIG = {
         "level": "INFO",       # Minimum level for agent.log: DEBUG, INFO, WARNING
         "max_size_mb": 5,      # Max size per log file before rotation
         "backup_count": 3,     # Number of rotated backup files to keep
+    },
+
+    # Observability — unified diagnostics, health, incidents and self-healing
+    # (`aetheros platform observability`).  Enables the in-process telemetry
+    # facade: trace context, structured events, incident dedup, cost estimates
+    # and safe recovery.  Metadata is collected by default; prompt/response
+    # content capture is always OFF unless `capture_content` is enabled.
+    "observability": {
+        "enabled": True,
+        # Retain telemetry rows (events/spans/incidents/evaluations) for this
+        # many days before automatic cleanup.  0 disables deletion.
+        "retention_days": 30,
+        # Capture sensitive content (prompts, tool arguments) in telemetry.
+        # Strongly recommended to keep OFF; content is redacted before write.
+        "capture_content": False,
+        # Deterministic incident thresholds (error count / latency in ms).
+        "incident_thresholds": {
+            "error_spike_count": 5,
+            "latency_spike_ms": 10000,
+            "window_seconds": 300,
+        },
+        # Self-healing: allow safe, reversible automatic recovery actions.
+        "recovery_enabled": True,
+        "recovery_max_attempts": 3,
+    },
+
+    # Reliability & self-healing layer (aetheros_reliability).
+    # Watchdog, crash recovery, backup/restore, Safe/Recovery/Degraded modes.
+    "reliability": {
+        "enabled": True,
+        # Watchdog cadence (seconds between monitoring passes).
+        "watchdog_interval": 10,
+        # Seconds without a heartbeat before a component is presumed dead.
+        "heartbeat_timeout": 60,
+        # Restart backoff: base (s) × 2^attempt, capped at max, with jitter.
+        "backoff_base": 2,
+        "backoff_max": 300,
+        "backoff_jitter": 0.2,
+        # Restarts within the reset window that trip crash-loop protection.
+        "crash_loop_threshold": 3,
+        "crash_loop_reset_seconds": 300,
+        # Budget for automatic recovery attempts before requiring human action.
+        "recovery_max_attempts": 3,
+        # Backup retention (keep the newest N archives; the only valid backup
+        # is never deleted).
+        "backup_keep": 5,
+        # Seconds of grace per graceful-shutdown stage.
+        "shutdown_stage_timeout": 15,
     },
 
     # Remotely-hosted model catalog manifest.  When enabled, the CLI fetches
@@ -3260,7 +3549,7 @@ OPTIONAL_ENV_VARS = {
         "category": "messaging",
     },
     "MATRIX_USER_ID": {
-        "description": "Matrix user ID (e.g. @hermes:example.org)",
+        "description": "Matrix user ID (e.g. @aetheros:example.org)",
         "prompt": "Matrix user ID (@user:server)",
         "url": None,
         "password": False,
@@ -3397,7 +3686,7 @@ OPTIONAL_ENV_VARS = {
         "category": "messaging",
     },
     "IRC_CHANNEL": {
-        "description": "IRC channel to join (e.g. #hermes)",
+        "description": "IRC channel to join (e.g. #aetheros)",
         "prompt": "IRC channel",
         "url": None,
         "password": False,
@@ -4902,7 +5191,7 @@ def migrate_config(interactive: bool = True, quiet: bool = False) -> Dict[str, A
                 print()
             save_config(config)
         else:
-            print("  Set later with: hermes config set <key> <value>")
+            print("  Set later with: aetheros config set <key> <value>")
 
     return results
 
@@ -5370,7 +5659,7 @@ _FALLBACK_COMMENT = """
 #
 # Supported providers:
 #   openrouter   (OPENROUTER_API_KEY)  — routes to any model
-#   openai-codex (OAuth — hermes auth) — OpenAI Codex
+#   openai-codex (OAuth — aetheros auth) — OpenAI Codex
 #   zai          (ZAI_API_KEY)         — Z.AI / GLM
 #   kimi-coding  (KIMI_API_KEY)        — Kimi / Moonshot
 #   kimi-coding-cn (KIMI_CN_API_KEY)   — Kimi / Moonshot (China)
@@ -5401,7 +5690,7 @@ _COMMENTED_SECTIONS = """
 #
 # Supported providers:
 #   openrouter   (OPENROUTER_API_KEY)  — routes to any model
-#   openai-codex (OAuth — hermes auth) — OpenAI Codex
+#   openai-codex (OAuth — aetheros auth) — OpenAI Codex
 #   zai          (ZAI_API_KEY)         — Z.AI / GLM
 #   kimi-coding  (KIMI_API_KEY)        — Kimi / Moonshot
 #   kimi-coding-cn (KIMI_CN_API_KEY)   — Kimi / Moonshot (China)

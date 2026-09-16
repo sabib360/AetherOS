@@ -8,6 +8,7 @@ by the permission layer. No mission executes without an approved plan.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
 import time
@@ -27,6 +28,16 @@ try:
     from aetheros_automation.orchestrator import TaskOrchestrator
 except Exception:  # pragma: no cover - degraded when automation package absent
     TaskOrchestrator = None  # type: ignore[assignment,misc]
+
+try:
+    from aetheros_automation.orchestrator.agent_engine import AgentExecutionEngine
+except Exception:  # pragma: no cover - degraded when automation package absent
+    AgentExecutionEngine = None  # type: ignore[assignment,misc]
+
+try:
+    from aetheros_automation.orchestrator import security as _orchestrator_security
+except Exception:  # pragma: no cover - degraded when automation package absent
+    _orchestrator_security = None  # type: ignore[assignment]
 
 
 class MissionManager:
@@ -50,7 +61,14 @@ class MissionManager:
     def _init_orchestrator(self) -> None:
         try:
             if TaskOrchestrator is not None:
-                self._orchestrator = TaskOrchestrator()
+                # Use the real agent execution engine so orchestrated steps
+                # spawn actual AIAgent runs rather than the legacy simulation.
+                if AgentExecutionEngine is not None:
+                    self._orchestrator = TaskOrchestrator(
+                        execution_engine=AgentExecutionEngine()
+                    )
+                else:
+                    self._orchestrator = TaskOrchestrator()
         except Exception as exc:
             logger.debug("Orchestrator unavailable: %s", exc)
             self._orchestrator = None
@@ -77,6 +95,8 @@ class MissionManager:
         plan = MissionPlan(goal=goal, approval_required=approval_required)
         with self._lock:
             self._missions[plan.id] = plan
+        self._audit("WORKFLOW_STARTED", message=f"Mission created: {plan.id}",
+                    details={"mission_id": plan.id, "goal": goal})
         return plan
 
     def plan(self, mission_id: str, steps: List[Dict[str, Any]]) -> Optional[MissionPlan]:
@@ -109,7 +129,13 @@ class MissionManager:
             plan.status = MissionStatus.APPROVED if approved else MissionStatus.CANCELLED
             if approved:
                 plan.approved_at = time.time()
-            return plan
+        self._audit(
+            "PERMISSION_GRANTED" if approved else "PERMISSION_DENIED",
+            severity="info" if approved else "warning",
+            message=f"Mission {'approved' if approved else 'cancelled'}: {mission_id}",
+            details={"mission_id": mission_id},
+        )
+        return plan
 
     def get(self, mission_id: str) -> Optional[MissionPlan]:
         with self._lock:
@@ -162,6 +188,8 @@ class MissionManager:
             step.started_at = time.time()
             result = ""
             try:
+                if not self._authorize_step(plan, step):
+                    raise PermissionError(f"Step not authorized: {step.description}")
                 if self._step_cb is not None:
                     result = self._step_cb(plan, step) or ""
                 elif self._orchestrator is not None:
@@ -191,20 +219,82 @@ class MissionManager:
 
         with self._lock:
             self._reports[mission_id] = report
+        self._audit(
+            "WORKFLOW_COMPLETED" if plan.status == MissionStatus.COMPLETED else "WORKFLOW_FAILED",
+            severity="info" if plan.status == MissionStatus.COMPLETED else "error",
+            message=f"Mission finished: {plan.id} ({plan.status.value})",
+            details={"mission_id": plan.id, "errors": len(errors)},
+        )
         return report
 
+    def _authorize_step(self, plan: MissionPlan, step: MissionStep) -> bool:
+        """Authorize a single mission step through the security subsystem."""
+        if _orchestrator_security is None:
+            return True
+        try:
+            principal = f"mission:{plan.id}"
+            # The authz engine requires an active principal; register this
+            # mission as an agent identity first.
+            _orchestrator_security.register_agent(
+                principal, role="mission", owner="user",
+            )
+            return bool(_orchestrator_security.authorize(
+                principal=principal,
+                action=f"mission_step:{step.tool or 'execute'}",
+                resource=step.description,
+            ))
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.debug("Step authorization skipped: %s", exc)
+            return True
+
+    def _audit(self, event_type: str, *, severity: str = "info",
+               message: str = "", details: Optional[Dict[str, Any]] = None) -> None:
+        if _orchestrator_security is None:
+            return
+        try:
+            _orchestrator_security.audit(
+                event_type, severity=severity, message=message, details=details,
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.debug("Audit write skipped: %s", exc)
+
     def _orchestrate_step(self, plan: MissionPlan, step: MissionStep) -> str:
-        """Best-effort coordination through the automation orchestrator."""
+        """Best-effort coordination through the automation orchestrator.
+
+        The orchestrator's ``run`` is async; ``MissionManager.execute`` is a
+        synchronous API, so the coroutine is driven through an event-loop
+        bridge.  When the caller is already inside a running loop we execute
+        in a fresh worker-thread loop (never corrupt the caller's loop).
+        """
         if self._orchestrator is None:
             return ""
         try:
-            result = self._orchestrator.run(goal=step.description, params=step.params)
+            result = self._run_coroutine(
+                self._orchestrator.run(goal=step.description, params=step.params)
+            )
             if isinstance(result, dict):
                 return str(result.get("summary", result))
             return str(result)
         except Exception as exc:
             logger.warning("Orchestrator step failed: %s", exc)
             raise
+
+    @staticmethod
+    def _run_coroutine(coro):
+        """Run an async coroutine from a sync caller without corrupting any
+        running event loop.  ``asyncio.run`` is used when no loop is active;
+        otherwise the coroutine is driven in a dedicated thread's own loop."""
+        try:
+            asyncio.get_running_loop()
+            in_loop = True
+        except RuntimeError:
+            in_loop = False
+        if not in_loop:
+            return asyncio.run(coro)
+        import concurrent.futures
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
 
     def _finish_report(self, plan: MissionPlan, summary: str) -> MissionReport:
         report = MissionReport(

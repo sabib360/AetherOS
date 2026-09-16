@@ -17,7 +17,7 @@ export function OutputPanel() {
       </div>
       <div className="flex-1 overflow-auto p-2 text-foreground space-y-0.5">
         {lines.map((line, i) => (
-          <div key={i} className="text-xs text-foreground-secondary">{line}</div>
+          <div className="text-xs text-foreground-secondary" key={i}>{line}</div>
         ))}
       </div>
     </div>

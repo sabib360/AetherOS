@@ -7,36 +7,36 @@ import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import {
   $automation,
+  autoLayout,
+  type AutomationState,
+  copySelection,
   createWorkflow,
+  deleteSelection,
   deleteWorkflow,
   duplicateWorkflow,
-  setActiveTab,
-  setActiveWorkflow,
-  toggleWorkflowEnabled,
-  undo,
+  pasteClipboard,
   redo,
   resetCanvas,
-  autoLayout,
+  selectAll,
+  setActiveTab,
+  setActiveWorkflow,
   setShowMiniMap,
   setSnapToGrid,
-  selectAll,
-  deleteSelection,
-  copySelection,
-  pasteClipboard,
-  type AutomationState,
+  toggleWorkflowEnabled,
+  undo,
 } from '@/store/automation'
 
 import { WorkflowCanvas } from './canvas/workflow-canvas'
-import { NodePalette } from './panels/node-palette'
-import { VariablesPanel } from './panels/variables-panel'
-import { SecretsPanel } from './panels/secrets-panel'
-import { WorkflowScheduler } from './panels/workflow-scheduler'
-import { WorkflowHistory } from './panels/workflow-history'
-import { TemplatesGallery } from './templates/templates-gallery'
-import { MarketplaceView } from './templates/marketplace-view'
-import { TriggerConfigModal } from './nodes/trigger-config'
 import { ActionConfigModal } from './nodes/action-config'
 import { ConditionConfigModal } from './nodes/condition-config'
+import { TriggerConfigModal } from './nodes/trigger-config'
+import { NodePalette } from './panels/node-palette'
+import { SecretsPanel } from './panels/secrets-panel'
+import { VariablesPanel } from './panels/variables-panel'
+import { WorkflowHistory } from './panels/workflow-history'
+import { WorkflowScheduler } from './panels/workflow-scheduler'
+import { MarketplaceView } from './templates/marketplace-view'
+import { TemplatesGallery } from './templates/templates-gallery'
 
 type TabId = AutomationState['activeTab']
 
@@ -58,31 +58,36 @@ export function AutomationView() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo() }
+
     if ((e.metaKey || e.ctrlKey) && e.key === 'z' && e.shiftKey) { e.preventDefault(); redo() }
+
     if ((e.metaKey || e.ctrlKey) && e.key === 'a') { e.preventDefault(); selectAll() }
+
     if ((e.metaKey || e.ctrlKey) && e.key === 'c') { e.preventDefault(); copySelection() }
+
     if ((e.metaKey || e.ctrlKey) && e.key === 'v') { e.preventDefault(); pasteClipboard() }
+
     if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelection() }
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background" tabIndex={0} onKeyDown={handleKeyDown}>
+    <div className="flex h-full flex-col overflow-hidden bg-background" onKeyDown={handleKeyDown} tabIndex={0}>
       <header className="flex shrink-0 items-center justify-between border-b border-(--ui-stroke-tertiary) px-4 py-2">
         <div className="flex items-center gap-3">
           <h1 className="text-lg font-semibold tracking-tight">Automation</h1>
-          <Separator orientation="vertical" className="h-5" />
+          <Separator className="h-5" orientation="vertical" />
           <div className="flex items-center gap-1">
             {TABS.map(tab => (
               <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                   state.activeTab === tab.id
                     ? 'bg-(--ui-control-hover-background) text-foreground'
                     : 'text-(--ui-text-tertiary) hover:text-foreground'
                 )}
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                type="button"
               >
                 <Codicon name={tab.icon as any} size="0.875rem" />
                 {tab.label}
@@ -94,32 +99,32 @@ export function AutomationView() {
           {state.activeTab === 'editor' && activeWorkflow && (
             <>
               <button
-                type="button"
-                onClick={() => setSnapToGrid(!state.snapToGrid)}
                 className={cn('rounded p-1 text-(--ui-text-tertiary) hover:text-foreground', state.snapToGrid && 'text-foreground')}
+                onClick={() => setSnapToGrid(!state.snapToGrid)}
                 title="Toggle Snap to Grid"
+                type="button"
               >
                 <Codicon name="grid" size="0.875rem" />
               </button>
               <button
-                type="button"
-                onClick={() => setShowMiniMap(!state.showMiniMap)}
                 className={cn('rounded p-1 text-(--ui-text-tertiary) hover:text-foreground', state.showMiniMap && 'text-foreground')}
+                onClick={() => setShowMiniMap(!state.showMiniMap)}
                 title="Toggle Mini Map"
+                type="button"
               >
                 <Codicon name="map" size="0.875rem" />
               </button>
-              <button type="button" onClick={autoLayout} className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" title="Auto Layout">
+              <button className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" onClick={autoLayout} title="Auto Layout" type="button">
                 <Codicon name="layout" size="0.875rem" />
               </button>
-              <button type="button" onClick={resetCanvas} className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" title="Reset View">
+              <button className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" onClick={resetCanvas} title="Reset View" type="button">
                 <Codicon name="screen-normal" size="0.875rem" />
               </button>
-              <Separator orientation="vertical" className="h-5" />
-              <button type="button" onClick={undo} className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" title="Undo">
+              <Separator className="h-5" orientation="vertical" />
+              <button className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" onClick={undo} title="Undo" type="button">
                 <Codicon name="undo" size="0.875rem" />
               </button>
-              <button type="button" onClick={redo} className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" title="Redo">
+              <button className="rounded p-1 text-(--ui-text-tertiary) hover:text-foreground" onClick={redo} title="Redo" type="button">
                 <Codicon name="redo" size="0.875rem" />
               </button>
             </>
@@ -129,11 +134,11 @@ export function AutomationView() {
 
       <div className="flex items-center gap-2 border-b border-(--ui-stroke-tertiary) px-4 py-1.5">
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <Codicon name="run-all" size="1rem" className="text-(--ui-text-tertiary)" />
+          <Codicon className="text-(--ui-text-tertiary)" name="run-all" size="1rem" />
           <select
-            value={state.activeWorkflowId ?? ''}
-            onChange={e => setActiveWorkflow(e.target.value || null)}
             className="max-w-[240px] truncate rounded border-0 bg-transparent text-sm font-medium text-foreground focus:outline-none focus:ring-0"
+            onChange={e => setActiveWorkflow(e.target.value || null)}
+            value={state.activeWorkflowId ?? ''}
           >
             {state.workflows.map(w => (
               <option key={w.id} value={w.id}>{w.name}</option>
@@ -152,9 +157,9 @@ export function AutomationView() {
         </div>
         <div className="flex items-center gap-1">
           <button
-            type="button"
-            onClick={() => setShowCreateDialog(true)}
             className="flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+            onClick={() => setShowCreateDialog(true)}
+            type="button"
           >
             <Codicon name="add" size="0.875rem" />
             New
@@ -162,28 +167,30 @@ export function AutomationView() {
           {activeWorkflow && (
             <>
               <button
-                type="button"
-                onClick={() => toggleWorkflowEnabled(activeWorkflow.id)}
                 className={cn(
                   'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
                   activeWorkflow.enabled
                     ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
                     : 'bg-primary/10 text-primary hover:bg-primary/20'
                 )}
+                onClick={() => toggleWorkflowEnabled(activeWorkflow.id)}
+                type="button"
               >
                 {activeWorkflow.enabled ? 'Disable' : 'Enable'}
               </button>
               <button
-                type="button"
-                onClick={() => { const d = duplicateWorkflow(activeWorkflow.id); if (d) setActiveWorkflow(d.id) }}
                 className="rounded-md px-2 py-1 text-xs text-(--ui-text-tertiary) hover:text-foreground"
+                onClick={() => { const d = duplicateWorkflow(activeWorkflow.id);
+
+ if (d) {setActiveWorkflow(d.id)} }}
+                type="button"
               >
                 <Codicon name="copy" size="0.875rem" />
               </button>
               <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(activeWorkflow.id)}
                 className="rounded-md px-2 py-1 text-xs text-(--ui-text-tertiary) hover:text-destructive"
+                onClick={() => setShowDeleteConfirm(activeWorkflow.id)}
+                type="button"
               >
                 <Codicon name="trash" size="0.875rem" />
               </button>
@@ -201,12 +208,12 @@ export function AutomationView() {
             ) : (
               <div className="flex h-full items-center justify-center">
                 <div className="text-center">
-                  <Codicon name="run-all" size="2rem" className="mx-auto mb-3 text-(--ui-text-tertiary)" />
+                  <Codicon className="mx-auto mb-3 text-(--ui-text-tertiary)" name="run-all" size="2rem" />
                   <p className="text-sm text-(--ui-text-tertiary)">No workflow selected</p>
                   <button
-                    type="button"
-                    onClick={() => setShowCreateDialog(true)}
                     className="mt-3 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+                    onClick={() => setShowCreateDialog(true)}
+                    type="button"
                   >
                     Create Workflow
                   </button>
@@ -245,16 +252,16 @@ export function AutomationView() {
             <h2 className="mb-4 text-base font-semibold">Create Workflow</h2>
             <input
               autoFocus
+              className="mb-4 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-2 text-sm text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+              onChange={e => setWorkflowName(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && workflowName.trim()) { const w = createWorkflow(workflowName.trim()); setWorkflowName(''); setShowCreateDialog(false); setActiveWorkflow(w.id) } }}
+              placeholder="Enter workflow name..."
               type="text"
               value={workflowName}
-              onChange={e => setWorkflowName(e.target.value)}
-              placeholder="Enter workflow name..."
-              className="mb-4 w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-2 text-sm text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
-              onKeyDown={e => { if (e.key === 'Enter' && workflowName.trim()) { const w = createWorkflow(workflowName.trim()); setWorkflowName(''); setShowCreateDialog(false); setActiveWorkflow(w.id) } }}
             />
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => { setShowCreateDialog(false); setWorkflowName('') }}>Cancel</Button>
-              <Button size="sm" onClick={() => { if (workflowName.trim()) { const w = createWorkflow(workflowName.trim()); setWorkflowName(''); setShowCreateDialog(false); setActiveWorkflow(w.id) } }}>Create</Button>
+              <Button onClick={() => { setShowCreateDialog(false); setWorkflowName('') }} size="sm" variant="ghost">Cancel</Button>
+              <Button onClick={() => { if (workflowName.trim()) { const w = createWorkflow(workflowName.trim()); setWorkflowName(''); setShowCreateDialog(false); setActiveWorkflow(w.id) } }} size="sm">Create</Button>
             </div>
           </div>
         </div>
@@ -266,8 +273,8 @@ export function AutomationView() {
             <h2 className="mb-2 text-base font-semibold">Delete Workflow?</h2>
             <p className="mb-4 text-sm text-(--ui-text-tertiary)">This action cannot be undone.</p>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
-              <Button variant="destructive" size="sm" onClick={() => { deleteWorkflow(showDeleteConfirm); setShowDeleteConfirm(null) }}>Delete</Button>
+              <Button onClick={() => setShowDeleteConfirm(null)} size="sm" variant="ghost">Cancel</Button>
+              <Button onClick={() => { deleteWorkflow(showDeleteConfirm); setShowDeleteConfirm(null) }} size="sm" variant="destructive">Delete</Button>
             </div>
           </div>
         </div>

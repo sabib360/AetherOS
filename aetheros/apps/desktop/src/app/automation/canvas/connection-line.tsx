@@ -1,6 +1,4 @@
-import { type MouseEvent as ReactMouseEvent } from 'react'
 
-import { cn } from '@/lib/utils'
 import type { Connection, WorkflowNode } from '@/store/automation'
 
 interface ConnectionLineProps {
@@ -26,28 +24,28 @@ export function ConnectionLine({ connection, sourceNode, targetNode, isSelected,
       style={{ overflow: 'visible' }}
     >
       <path
+        className="transition-colors"
         d={path}
         fill="none"
         stroke={isSelected ? 'var(--color-primary)' : 'var(--ui-stroke-tertiary)'}
         strokeWidth={isSelected ? 2.5 : 1.5}
-        className="transition-colors"
       />
       <path
+        className="pointer-events-auto cursor-pointer"
         d={path}
         fill="none"
+        onClick={onClick}
         stroke="transparent"
         strokeWidth={12}
-        className="pointer-events-auto cursor-pointer"
-        onClick={onClick}
       />
       {isSelected && (
         <circle
+          className="pointer-events-auto cursor-pointer"
           cx={targetX}
           cy={targetY}
-          r={4}
           fill="var(--color-primary)"
-          className="pointer-events-auto cursor-pointer"
           onClick={onClick}
+          r={4}
         />
       )}
     </svg>

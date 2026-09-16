@@ -1,9 +1,10 @@
+import { useState } from 'react'
+
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+
 import { SettingSection } from './primitives'
-import { useState } from 'react'
 
 export function AdvancedSettings() {
   const [hardwareAccel, setHardwareAccel] = useState(true)
@@ -12,7 +13,7 @@ export function AdvancedSettings() {
 
   return (
     <div className="space-y-6">
-      <SettingSection title="Performance" description="Performance and hardware settings">
+      <SettingSection description="Performance and hardware settings" title="Performance">
         <div className="flex items-center justify-between">
           <div>
             <Label>Hardware Acceleration</Label>
@@ -22,7 +23,7 @@ export function AdvancedSettings() {
         </div>
       </SettingSection>
 
-      <SettingSection title="Updates" description="Update preferences">
+      <SettingSection description="Update preferences" title="Updates">
         <div className="flex items-center justify-between">
           <div>
             <Label>Automatic Updates</Label>
@@ -32,7 +33,7 @@ export function AdvancedSettings() {
         </div>
       </SettingSection>
 
-      <SettingSection title="Privacy" description="Privacy and data collection">
+      <SettingSection description="Privacy and data collection" title="Privacy">
         <div className="flex items-center justify-between">
           <div>
             <Label>Telemetry</Label>
@@ -42,7 +43,7 @@ export function AdvancedSettings() {
         </div>
       </SettingSection>
 
-      <SettingSection title="Data" description="Data management">
+      <SettingSection description="Data management" title="Data">
         <div className="flex gap-2">
           <Button className="text-xs" onClick={() => {}} size="sm" variant="outline">
             Clear Cache

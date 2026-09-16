@@ -14,10 +14,10 @@ import {
   FILE_BROWSER_PANE_ID,
   setSidebarOpen
 } from '@/store/layout'
+import { $sidebarCollapsed } from '@/store/navigation'
 import { $paneWidthOverride } from '@/store/panes'
 import { $connection } from '@/store/session'
 import { isSecondaryWindow } from '@/store/windows'
-import { $sidebarCollapsed } from '@/store/navigation'
 
 import { SIDEBAR_COLLAPSE_MEDIA_QUERY } from '../layout-constants'
 

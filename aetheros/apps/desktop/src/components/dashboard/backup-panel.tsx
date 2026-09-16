@@ -52,7 +52,7 @@ export function BackupPanel() {
           </div>
         </dl>
         <div className="mt-4 flex items-center gap-2 border-t border-(--ui-stroke-tertiary)/50 pt-3">
-          <Button size="sm" onClick={() => setBackupState({ status: 'running' })}>
+          <Button onClick={() => setBackupState({ status: 'running' })} size="sm">
             Backup Now
           </Button>
           <Button size="sm" variant="outline">
@@ -71,7 +71,10 @@ function formatTimestamp(ts: number): string {
   const d = new Date(ts)
   const now = new Date()
   const diff = now.getTime() - d.getTime()
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+
+  if (diff < 3600000) {return `${Math.floor(diff / 60000)}m ago`}
+
+  if (diff < 86400000) {return `${Math.floor(diff / 3600000)}h ago`}
+
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }

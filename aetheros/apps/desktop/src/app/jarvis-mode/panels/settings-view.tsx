@@ -1,12 +1,13 @@
 import { useStore } from '@nanostores/react'
-import { memo, useCallback } from 'react'
 import { motion } from 'motion/react'
+import { memo } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 import {
   $jarvisMode,
   $jarvisVoiceMode,
-  toggleJarvisMode,
   setJarvisVoiceMode,
+  toggleJarvisMode,
   type VoiceMode
 } from '@/store/jarvis-mode'
 
@@ -20,12 +21,12 @@ function SettingsToggle({ label, description, enabled, onChange }: {
         <div className="text-[11px] text-white/30 mt-0.5">{description}</div>
       </div>
       <button
-        onClick={() => onChange(!enabled)}
         className={`relative w-10 h-5 rounded-full transition-all duration-300 ${enabled ? 'bg-[#00d4ff]' : 'bg-white/[0.1]'}`}
+        onClick={() => onChange(!enabled)}
       >
         <motion.div
-          className="absolute top-0.5 size-4 rounded-full bg-white shadow-sm"
           animate={{ x: enabled ? 20 : 2 }}
+          className="absolute top-0.5 size-4 rounded-full bg-white shadow-sm"
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
         />
       </button>
@@ -35,6 +36,7 @@ function SettingsToggle({ label, description, enabled, onChange }: {
 
 function VoiceModeSelector() {
   const voiceMode = useStore($jarvisVoiceMode)
+
   const options: { value: VoiceMode; label: string }[] = [
     { value: 'off', label: 'Off' },
     { value: 'push-to-talk', label: 'Push to Talk' },
@@ -48,13 +50,13 @@ function VoiceModeSelector() {
       <div className="flex gap-1">
         {options.map(opt => (
           <button
-            key={opt.value}
-            onClick={() => setJarvisVoiceMode(opt.value)}
             className={`flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
               voiceMode === opt.value
                 ? 'bg-[#00d4ff]/20 text-[#00d4ff] border border-[#00d4ff]/30'
                 : 'bg-white/[0.04] text-white/30 border border-transparent hover:text-white/50'
             }`}
+            key={opt.value}
+            onClick={() => setJarvisVoiceMode(opt.value)}
           >
             {opt.label}
           </button>
@@ -78,7 +80,7 @@ function SettingsViewComponent() {
         <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06]">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex items-center justify-center size-10 rounded-xl bg-gradient-to-br from-[#0066ff] to-[#00d4ff]">
-              <Codicon name="hubot" className="size-5 text-white" />
+              <Codicon className="size-5 text-white" name="hubot" />
             </div>
             <div>
               <div className="text-[14px] font-semibold text-white/90">Jarvis Mode</div>
@@ -86,12 +88,12 @@ function SettingsViewComponent() {
             </div>
             <div className="ml-auto">
               <button
-                onClick={toggleJarvisMode}
                 className={`relative w-12 h-6 rounded-full transition-all duration-300 ${jarvisEnabled ? 'bg-[#00d4ff]' : 'bg-white/[0.1]'}`}
+                onClick={toggleJarvisMode}
               >
                 <motion.div
-                  className="absolute top-0.5 size-5 rounded-full bg-white shadow-md"
                   animate={{ x: jarvisEnabled ? 26 : 2 }}
+                  className="absolute top-0.5 size-5 rounded-full bg-white shadow-md"
                   transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                 />
               </button>
@@ -101,26 +103,26 @@ function SettingsViewComponent() {
           <VoiceModeSelector />
         </div>
 
-        <SettingsToggle label="Animations" description="Animated backgrounds and transitions" enabled onChange={() => {}} />
-        <SettingsToggle label="GPU Effects" description="Hardware-accelerated visual effects" enabled onChange={() => {}} />
-        <SettingsToggle label="Performance Mode" description="Reduce visual fidelity for speed" enabled={false} onChange={() => {}} />
-        <SettingsToggle label="Developer Mode" description="Show advanced debugging info" enabled={false} onChange={() => {}} />
-        <SettingsToggle label="Auto Model Selection" description="Let Jarvis choose the best model" enabled onChange={() => {}} />
+        <SettingsToggle description="Animated backgrounds and transitions" enabled label="Animations" onChange={() => {}} />
+        <SettingsToggle description="Hardware-accelerated visual effects" enabled label="GPU Effects" onChange={() => {}} />
+        <SettingsToggle description="Reduce visual fidelity for speed" enabled={false} label="Performance Mode" onChange={() => {}} />
+        <SettingsToggle description="Show advanced debugging info" enabled={false} label="Developer Mode" onChange={() => {}} />
+        <SettingsToggle description="Let Jarvis choose the best model" enabled label="Auto Model Selection" onChange={() => {}} />
 
         <div className="p-4 rounded-xl bg-white/[0.03] border border-white/[0.06]">
           <div className="text-[13px] font-medium text-white/70 mb-3">System</div>
           <div className="space-y-2">
             <button className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/[0.04] text-left transition-colors">
               <span className="text-[12px] text-white/50">Clear All Memories</span>
-              <Codicon name="trash" className="size-3.5 text-white/20" />
+              <Codicon className="size-3.5 text-white/20" name="trash" />
             </button>
             <button className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/[0.04] text-left transition-colors">
               <span className="text-[12px] text-white/50">Reset Jarvis Mode</span>
-              <Codicon name="refresh" className="size-3.5 text-white/20" />
+              <Codicon className="size-3.5 text-white/20" name="refresh" />
             </button>
             <button className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/[0.04] text-left transition-colors">
               <span className="text-[12px] text-red-400/60">Exit Jarvis Mode</span>
-              <Codicon name="sign-out" className="size-3.5 text-red-400/60" />
+              <Codicon className="size-3.5 text-red-400/60" name="sign-out" />
             </button>
           </div>
         </div>

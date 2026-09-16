@@ -31,10 +31,11 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
   const streamUrl = src.startsWith('blob:') || src.startsWith('data:') ? src : mediaStreamUrl(src)
 
   const drawWaveform = useCallback(() => {
-    if (!canvasRef.current || !analyserRef.current) return
+    if (!canvasRef.current || !analyserRef.current) {return}
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
 
     const analyser = analyserRef.current
     const bufferLength = analyser.frequencyBinCount
@@ -49,13 +50,17 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
 
     const sliceWidth = canvas.width / bufferLength
     let x = 0
+
     for (let i = 0; i < bufferLength; i++) {
       const v = dataArray[i] / 128.0
       const y = (v * canvas.height) / 2
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
+
+      if (i === 0) {ctx.moveTo(x, y)}
+      else {ctx.lineTo(x, y)}
+
       x += sliceWidth
     }
+
     ctx.lineTo(canvas.width, canvas.height / 2)
     ctx.stroke()
 
@@ -63,11 +68,13 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
   }, [])
 
   const setupAnalyser = useCallback(() => {
-    if (!audioRef.current) return
+    if (!audioRef.current) {return}
+
     try {
       if (!ctxRef.current) {
         ctxRef.current = new AudioContext()
       }
+
       const ctx = ctxRef.current
       const source = ctx.createMediaElementSource(audioRef.current)
       const analyser = ctx.createAnalyser()
@@ -83,7 +90,8 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
   }, [drawWaveform])
 
   const togglePlay = useCallback(() => {
-    if (!audioRef.current) return
+    if (!audioRef.current) {return}
+
     if (playState === 'playing') {
       audioRef.current.pause()
     } else {
@@ -92,7 +100,7 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
   }, [playState])
 
   const handleSeek = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audioRef.current || !duration) return
+    if (!audioRef.current || !duration) {return}
     const rect = e.currentTarget.getBoundingClientRect()
     const ratio = (e.clientX - rect.left) / rect.width
     audioRef.current.currentTime = ratio * duration
@@ -100,22 +108,27 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
 
   useEffect(() => {
     const audio = audioRef.current
-    if (!audio) return
+
+    if (!audio) {return}
 
     const onLoad = () => {
       setDuration(audio.duration)
       setPlayState('idle')
       setError(null)
     }
+
     const onPlay = () => {
       setPlayState('playing')
       setupAnalyser()
     }
+
     const onPause = () => setPlayState('paused')
+
     const onEnded = () => {
       setPlayState('ended')
       onEnded?.()
     }
+
     const onTimeUpdate = () => setCurrentTime(audio.currentTime)
     const onError = () => setError('Failed to load audio')
 
@@ -137,14 +150,17 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
       audio.removeEventListener('ended', onEnded)
       audio.removeEventListener('timeupdate', onTimeUpdate)
       audio.removeEventListener('error', onError)
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
-      if (ctxRef.current) ctxRef.current.close()
+
+      if (rafRef.current) {cancelAnimationFrame(rafRef.current)}
+
+      if (ctxRef.current) {ctxRef.current.close()}
     }
   }, [autoPlay, onEnded, setupAnalyser])
 
   const formatTime = (t: number) => {
     const m = Math.floor(t / 60)
     const s = Math.floor(t % 60)
+
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
@@ -154,7 +170,7 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
     <div className={cn('flex flex-col gap-2 rounded-lg border p-3', className)}>
       <div className="flex items-center gap-2 text-xs text-(--ui-text-tertiary)">{fileName || 'Audio'}</div>
 
-      <canvas ref={canvasRef} className="h-8 w-full rounded" width={300} height={32} />
+      <canvas className="h-8 w-full rounded" height={32} ref={canvasRef} width={300} />
 
       <div
         className="relative h-1 cursor-pointer rounded-full bg-(--ui-stroke-tertiary)"
@@ -176,17 +192,17 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
               ? 'bg-(--ui-accent, #6366f1) text-white'
               : 'bg-(--ui-stroke-tertiary) hover:bg-(--ui-stroke-secondary)'
           )}
-          onClick={togglePlay}
           disabled={playState === 'loading' || !!error}
+          onClick={togglePlay}
           type="button"
         >
           {playState === 'playing' ? (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-              <rect x="2" y="2" width="3.5" height="10" rx="1" />
-              <rect x="8.5" y="2" width="3.5" height="10" rx="1" />
+            <svg fill="currentColor" height="14" viewBox="0 0 14 14" width="14">
+              <rect height="10" rx="1" width="3.5" x="2" y="2" />
+              <rect height="10" rx="1" width="3.5" x="8.5" y="2" />
             </svg>
           ) : (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+            <svg fill="currentColor" height="14" viewBox="0 0 14 14" width="14">
               <polygon points="3,1 13,7 3,13" />
             </svg>
           )}
@@ -202,11 +218,12 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
             onClick={() => {
               const next = Math.max(0.25, playbackRate - 0.25)
               setPlaybackRate(next)
-              if (audioRef.current) audioRef.current.playbackRate = next
+
+              if (audioRef.current) {audioRef.current.playbackRate = next}
             }}
             type="button"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg fill="none" height="12" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 12 12" width="12">
               <path d="M6 2L2 6l4 4" />
             </svg>
           </button>
@@ -218,39 +235,41 @@ export function AudioPlayer({ src, fileName, className, autoPlay, onEnded }: Aud
             onClick={() => {
               const next = Math.min(4, playbackRate + 0.25)
               setPlaybackRate(next)
-              if (audioRef.current) audioRef.current.playbackRate = next
+
+              if (audioRef.current) {audioRef.current.playbackRate = next}
             }}
             type="button"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg fill="none" height="12" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 12 12" width="12">
               <path d="M6 10L10 6 6 2" />
             </svg>
           </button>
         </div>
 
         <div className="flex flex-1 items-center gap-1">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <svg fill="none" height="12" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 12 12" width="12">
             <path d="M1 4.5v3M3.5 3v6M6 1.5v9M8.5 3v6M11 4.5v3" opacity={volume > 0.5 ? 1 : 0.3} />
           </svg>
           <input
             className="h-1 flex-1 cursor-pointer accent-(--ui-accent, #6366f1)"
             max={1}
             min={0}
-            step={0.01}
-            type="range"
-            value={volume}
             onChange={e => {
               const v = parseFloat(e.target.value)
               setVolume(v)
-              if (audioRef.current) audioRef.current.volume = v
+
+              if (audioRef.current) {audioRef.current.volume = v}
             }}
+            step={0.01}
+            type="range"
+            value={volume}
           />
         </div>
       </div>
 
       {error && <div className="text-xs text-(--ui-error)">{error}</div>}
 
-      <audio ref={audioRef} preload="metadata" src={streamUrl} />
+      <audio preload="metadata" ref={audioRef} src={streamUrl} />
     </div>
   )
 }

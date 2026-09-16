@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   $browserPermissions,
-  addPermissionRequest, grantPermission, denyPermission,
-  blockDomain, unblockDomain, setComputerUseEnabled, clearSessionGrants,
+  addPermissionRequest, blockDomain, clearSessionGrants,
+  denyPermission, grantPermission, setComputerUseEnabled, unblockDomain,
 } from './browser-permissions'
 
 describe('browser-permissions store', () => {

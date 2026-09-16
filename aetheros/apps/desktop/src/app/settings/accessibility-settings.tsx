@@ -5,8 +5,8 @@ import { Switch } from '@/components/ui/switch'
 import {
   $accessibility,
   setAnnouncementVolume,
-  setCaptionStyle,
   setCaptionsEnabled,
+  setCaptionStyle,
   setContrastMode,
   setCustomFontSize,
   setFocusIndicatorEnabled,
@@ -77,7 +77,7 @@ export function AccessibilitySettings() {
             <div className="text-sm font-medium">Contrast Mode</div>
             <div className="text-xs text-(--ui-text-tertiary)">Color contrast preset</div>
           </div>
-          <Select value={state.contrastMode} onValueChange={v => setContrastMode(v as ContrastMode)}>
+          <Select onValueChange={v => setContrastMode(v as ContrastMode)} value={state.contrastMode}>
             <SelectTrigger className="w-36">
               <SelectValue />
             </SelectTrigger>
@@ -95,7 +95,7 @@ export function AccessibilitySettings() {
             <div className="text-sm font-medium">Font Size</div>
             <div className="text-xs text-(--ui-text-tertiary)">UI text size</div>
           </div>
-          <Select value={state.fontSize} onValueChange={v => setFontSize(v as FontSize)}>
+          <Select onValueChange={v => setFontSize(v as FontSize)} value={state.fontSize}>
             <SelectTrigger className="w-28">
               <SelectValue />
             </SelectTrigger>
@@ -193,7 +193,7 @@ export function AccessibilitySettings() {
             <div className="text-sm font-medium">Caption Style</div>
             <div className="text-xs text-(--ui-text-tertiary)">Caption appearance</div>
           </div>
-          <Select value={state.captionStyle} onValueChange={v => setCaptionStyle(v as CaptionStyle)}>
+          <Select onValueChange={v => setCaptionStyle(v as CaptionStyle)} value={state.captionStyle}>
             <SelectTrigger className="w-36">
               <SelectValue />
             </SelectTrigger>

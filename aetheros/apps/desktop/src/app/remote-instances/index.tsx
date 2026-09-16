@@ -1,27 +1,27 @@
 import { useCallback, useMemo, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import {
-  $remoteInstances,
   $activeInstanceId,
   $remoteConnected,
+  $remoteInstances,
   $remoteLoading,
   addRemoteInstance,
   connect,
   disconnect,
   reconnect,
+  type RemoteInstance,
+  type RemoteInstanceStatus,
   removeRemoteInstance,
   updateInstanceHealth,
   updateInstanceLatency,
-  type RemoteInstance,
-  type RemoteInstanceStatus,
 } from '@/store/remote-agent'
 
 interface AddInstanceForm {
@@ -49,12 +49,15 @@ export function RemoteInstancesView() {
   )
 
   const handleAddInstance = useCallback(() => {
-    if (!form.name.trim() || !form.host.trim() || !form.port.trim()) return
+    if (!form.name.trim() || !form.host.trim() || !form.port.trim()) {return}
     const port = parseInt(form.port, 10)
+
     if (isNaN(port) || port < 1 || port > 65535) {
       notifyError('Invalid port number', 'Invalid Port')
+
       return
     }
+
     const instance: RemoteInstance = {
       id: `remote-${Date.now()}`,
       name: form.name.trim(),
@@ -67,6 +70,7 @@ export function RemoteInstancesView() {
       healthCheck: null,
       errorMessage: null,
     }
+
     addRemoteInstance(instance)
     setForm(INITIAL_FORM)
     setShowAddDialog(false)
@@ -75,6 +79,7 @@ export function RemoteInstancesView() {
 
   const handleConnect = useCallback(async (instance: RemoteInstance) => {
     setConnectingId(instance.id)
+
     try {
       await connect(instance.id)
       updateInstanceLatency(instance.id, Math.floor(Math.random() * 50) + 5)
@@ -99,6 +104,7 @@ export function RemoteInstancesView() {
 
   const handleReconnect = useCallback(async (instance: RemoteInstance) => {
     setConnectingId(instance.id)
+
     try {
       await reconnect(instance.id)
       notify({ kind: 'success', title: 'Reconnected', message: `Reconnected to ${instance.name}` })
@@ -113,6 +119,7 @@ export function RemoteInstancesView() {
     if (activeInstanceId === instance.id) {
       disconnect()
     }
+
     removeRemoteInstance(instance.id)
     notify({ kind: 'info', title: 'Instance Removed', message: `${instance.name} has been removed` })
   }, [activeInstanceId])
@@ -120,8 +127,11 @@ export function RemoteInstancesView() {
   const instanceStatusVariant = (status: RemoteInstanceStatus) => {
     switch (status) {
       case 'online': return 'default' as const
+
       case 'offline': return 'outline' as const
+
       case 'connecting': return 'muted' as const
+
       case 'error': return 'destructive' as const
     }
   }
@@ -281,7 +291,7 @@ export function RemoteInstancesView() {
         })}
       </div>
 
-      <Dialog onOpenChange={v => { if (!v) setShowAddDialog(false) }} open={showAddDialog}>
+      <Dialog onOpenChange={v => { if (!v) {setShowAddDialog(false)} }} open={showAddDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Remote Instance</DialogTitle>

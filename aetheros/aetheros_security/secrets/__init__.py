@@ -50,6 +50,27 @@ logger = logging.getLogger(__name__)
 _VAULT_ONLY_PREFIXES = ("SSH_KEY", "CERTIFICATE")
 
 
+def _emit_audit(event_type, *, message: str, details: Optional[Dict[str, Any]] = None,
+                severity: Any = None) -> None:
+    """Emit an audit event without ever including the secret value.
+
+    The audit logger is imported lazily so importing this module never touches
+    the audit log or AETHEROS_HOME. Audit failures are swallowed — a broken
+    audit trail must never break secret storage itself.
+    """
+    try:
+        from aetheros_security.audit import AuditSeverity, AuditEventType, get_audit_logger
+        get_audit_logger().log(
+            AuditEventType(event_type),
+            severity=severity or AuditSeverity.INFO,
+            source="secrets",
+            details=details or {},
+            message=message,
+        )
+    except Exception:
+        logger.debug("Failed to emit audit event %r", event_type, exc_info=True)
+
+
 class SecretCategory(Enum):
     """Secret categories."""
     API_KEY = "api_key"
@@ -622,6 +643,11 @@ class SecretsManager:
         ok = self._store.store(entry)
         if ok:
             logger.info("Secret stored: %s (category: %s)", name, category.value)
+            _emit_audit(
+                "secret_created",
+                message=f"Secret stored: {name}",
+                details={"name": name, "category": category.value, "description": description},
+            )
         return ok
 
     def retrieve(self, name: str, *, check_expiry: bool = True) -> Optional[str]:
@@ -640,7 +666,14 @@ class SecretsManager:
         if check_expiry and meta.get("expires_at", 0) > 0 and time.time() > meta["expires_at"]:
             logger.warning("Secret expired: %s", name)
             return None
-        return self._store.retrieve(name)
+        value = self._store.retrieve(name)
+        if value is not None:
+            _emit_audit(
+                "secret_accessed",
+                message=f"Secret accessed: {name}",
+                details={"name": name},
+            )
+        return value
 
     def delete(self, name: str) -> bool:
         """Delete a secret.
@@ -690,6 +723,11 @@ class SecretsManager:
         ok = self._store.store(entry)
         if ok:
             logger.info("Secret rotated: %s", name)
+            _emit_audit(
+                "secret_created",
+                message=f"Secret rotated: {name}",
+                details={"name": name, "category": entry.category.value},
+            )
         return ok
 
     def cleanup_expired(self) -> int:

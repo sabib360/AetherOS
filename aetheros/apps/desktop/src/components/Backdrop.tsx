@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
 import { useStore } from '@nanostores/react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { $backdropSettings, $radiusScalar } from './backdrop-store'
 

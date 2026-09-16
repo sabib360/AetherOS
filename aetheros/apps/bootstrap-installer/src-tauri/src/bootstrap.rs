@@ -128,12 +128,12 @@ pub async fn get_bootstrap_status(
 }
 
 #[tauri::command]
-pub async fn launch_hermes_desktop(
+pub async fn launch_aetheros_desktop(
     app: AppHandle,
     install_root: String,
 ) -> Result<(), String> {
     let install_root = PathBuf::from(&install_root);
-    let exe_path = resolve_hermes_desktop_exe(&install_root).ok_or_else(|| {
+    let exe_path = resolve_aetheros_desktop_exe(&install_root).ok_or_else(|| {
         format!(
             "Couldn't find AetherOS desktop at {}. The installation may be incomplete. \
              Run the installer again to repair.",
@@ -159,7 +159,7 @@ pub async fn launch_hermes_desktop(
     Ok(())
 }
 
-pub(crate) fn resolve_hermes_desktop_exe(install_root: &std::path::Path) -> Option<PathBuf> {
+pub(crate) fn resolve_aetheros_desktop_exe(install_root: &std::path::Path) -> Option<PathBuf> {
     let release_dir = install_root.join("apps").join("desktop").join("release");
     let candidates: &[(&str, &str)] = if cfg!(target_os = "windows") {
         &[
@@ -183,8 +183,8 @@ pub(crate) fn resolve_hermes_desktop_exe(install_root: &std::path::Path) -> Opti
     None
 }
 
-pub(crate) fn resolve_hermes_desktop_app(install_root: &std::path::Path) -> Option<PathBuf> {
-    let exe = resolve_hermes_desktop_exe(install_root)?;
+pub(crate) fn resolve_aetheros_desktop_app(install_root: &std::path::Path) -> Option<PathBuf> {
+    let exe = resolve_aetheros_desktop_exe(install_root)?;
     #[cfg(target_os = "macos")]
     {
         let app = exe.parent()?.parent()?.parent()?.to_path_buf();
@@ -200,13 +200,13 @@ pub(crate) fn resolve_hermes_desktop_app(install_root: &std::path::Path) -> Opti
     None
 }
 
-pub(crate) fn hermes_is_installed(install_root: &std::path::Path) -> bool {
+pub(crate) fn aetheros_is_installed(install_root: &std::path::Path) -> bool {
     installer::bootstrap_complete_marker().exists()
-        && resolve_hermes_desktop_exe(install_root).is_some()
+        && resolve_aetheros_desktop_exe(install_root).is_some()
 }
 
 pub(crate) fn spawn_installed_desktop(install_root: &std::path::Path) -> std::io::Result<()> {
-    let exe = resolve_hermes_desktop_exe(install_root).ok_or_else(|| {
+    let exe = resolve_aetheros_desktop_exe(install_root).ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::NotFound, "no built AetherOS desktop app")
     })?;
     let mut cmd = desktop_launch_command_std(&exe, install_root);
@@ -778,10 +778,10 @@ mod tests {
     }
 
     #[test]
-    fn resolve_hermes_desktop_app_finds_built_bundle() {
+    fn resolve_aetheros_desktop_app_finds_built_bundle() {
         let root = unique_tmp_dir("app-ok");
         let expected = make_release_tree(&root);
-        let resolved = resolve_hermes_desktop_app(&root)
+        let resolved = resolve_aetheros_desktop_app(&root)
             .expect("should resolve the freshly-built desktop app");
         #[cfg(target_os = "macos")]
         {
@@ -800,10 +800,10 @@ mod tests {
     }
 
     #[test]
-    fn resolve_hermes_desktop_app_is_none_without_a_build() {
+    fn resolve_aetheros_desktop_app_is_none_without_a_build() {
         let root = unique_tmp_dir("app-none");
         assert!(
-            resolve_hermes_desktop_app(&root).is_none(),
+            resolve_aetheros_desktop_app(&root).is_none(),
             "no resolved app when nothing has been built"
         );
         let _ = std::fs::remove_dir_all(&root);

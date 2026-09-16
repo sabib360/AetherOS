@@ -22,10 +22,12 @@ interface CrashEvent {
 function loadRecord(): CrashRecord {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
+
+    if (raw) {return JSON.parse(raw)}
   } catch {
     // Non-fatal
   }
+
   return { attempts: 0, lastCrash: 0, crashHistory: [] }
 }
 
@@ -39,10 +41,13 @@ function saveRecord(record: CrashRecord) {
 
 function addCrashEvent(event: CrashEvent) {
   const record = loadRecord()
-  if (!record.crashHistory) record.crashHistory = []
+
+  if (!record.crashHistory) {record.crashHistory = []}
   record.crashHistory.push(event)
-  if (record.crashHistory.length > 50) record.crashHistory = record.crashHistory.slice(-50)
+
+  if (record.crashHistory.length > 50) {record.crashHistory = record.crashHistory.slice(-50)}
   saveRecord(record)
+
   try {
     window.localStorage.setItem(LAST_CRASH_TIMESTAMP_KEY, String(event.timestamp))
   } catch { /* Non-fatal */ }
@@ -58,7 +63,8 @@ export function recordCrash(sessionId?: string, crashType: CrashEvent['type'] = 
 
   record.attempts += 1
   record.lastCrash = now
-  if (sessionId) record.lastSessionId = sessionId
+
+  if (sessionId) {record.lastSessionId = sessionId}
 
   saveRecord(record)
   addCrashEvent({ timestamp: now, type: crashType, message, recovered: false })
@@ -67,12 +73,15 @@ export function recordCrash(sessionId?: string, crashType: CrashEvent['type'] = 
 export function shouldAttemptRecovery(): boolean {
   const record = loadRecord()
   const now = Date.now()
-  if (now - record.lastCrash > RECOVERY_WINDOW_MS) return true
+
+  if (now - record.lastCrash > RECOVERY_WINDOW_MS) {return true}
+
   return record.attempts < MAX_RECOVERY_ATTEMPTS
 }
 
 export function getCrashInfo(): { canRecover: boolean; lastSessionId?: string; attemptCount: number; crashHistory: CrashEvent[] } {
   const record = loadRecord()
+
   return {
     canRecover: shouldAttemptRecovery(),
     lastSessionId: record.lastSessionId,
@@ -92,6 +101,7 @@ export function reloadApp() {
 export function hardReset() {
   clearCrashRecord()
   clearSafeMode()
+
   if (window.aetherosDesktop?.restartBackend) {
     window.aetherosDesktop.restartBackend().then(() => window.location.reload())
   } else {
@@ -135,6 +145,7 @@ export function launchSafeMode() {
 
 export function getCrashDiagnostics(): { attempts: number; lastCrash: number; safeMode: boolean; crashHistory: CrashEvent[] } {
   const record = loadRecord()
+
   return {
     attempts: record.attempts,
     lastCrash: record.lastCrash,
@@ -146,6 +157,7 @@ export function getCrashDiagnostics(): { attempts: number; lastCrash: number; sa
 export function getLastCrashTimestamp(): number | null {
   try {
     const val = window.localStorage.getItem(LAST_CRASH_TIMESTAMP_KEY)
+
     return val ? Number(val) : null
   } catch {
     return null
@@ -159,6 +171,7 @@ export function logRecoverySuccess() {
     message: 'Recovery succeeded',
     recovered: true
   }
+
   addCrashEvent(event)
   const record = loadRecord()
   record.attempts = 0

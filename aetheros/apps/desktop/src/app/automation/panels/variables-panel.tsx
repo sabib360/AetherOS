@@ -24,10 +24,10 @@ export function VariablesPanel() {
   const [newValue, setNewValue] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
 
-  if (!workflow) return null
+  if (!workflow) {return null}
 
   const handleAdd = () => {
-    if (!newName.trim()) return
+    if (!newName.trim()) {return}
     addVariable({
       id: `var-${Date.now()}`,
       name: newName.trim(),
@@ -57,10 +57,10 @@ export function VariablesPanel() {
       <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-(--ui-text-tertiary)">Variables</span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setShowNew(true)} className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground">
+          <button className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground" onClick={() => setShowNew(true)} type="button">
             <Codicon name="add" size="0.875rem" />
           </button>
-          <button type="button" onClick={() => setShowVariablesPanel(false)} className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground">
+          <button className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground" onClick={() => setShowVariablesPanel(false)} type="button">
             <Codicon name="close" size="0.875rem" />
           </button>
         </div>
@@ -70,16 +70,16 @@ export function VariablesPanel() {
         <div className="border-b border-(--ui-stroke-tertiary) p-3 space-y-2">
           <input
             autoFocus
-            type="text"
-            value={newName}
+            className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
             onChange={e => setNewName(e.target.value)}
             placeholder="Variable name"
-            className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+            type="text"
+            value={newName}
           />
           <select
-            value={newScope}
-            onChange={e => setNewScope(e.target.value as VariableScope)}
             className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground focus:outline-none"
+            onChange={e => setNewScope(e.target.value as VariableScope)}
+            value={newScope}
           >
             <option value="workflow">Workflow</option>
             <option value="global">Global</option>
@@ -90,9 +90,9 @@ export function VariablesPanel() {
             <option value="input">Input</option>
           </select>
           <select
-            value={newType}
-            onChange={e => setNewType(e.target.value as WorkflowVariable['type'])}
             className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground focus:outline-none"
+            onChange={e => setNewType(e.target.value as WorkflowVariable['type'])}
+            value={newType}
           >
             <option value="string">String</option>
             <option value="number">Number</option>
@@ -102,15 +102,15 @@ export function VariablesPanel() {
             <option value="any">Any</option>
           </select>
           <input
-            type="text"
-            value={newValue}
+            className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
             onChange={e => setNewValue(e.target.value)}
             placeholder={newScope === 'secret' ? '••••••••' : 'Default value'}
-            className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-2 py-1 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+            type="text"
+            value={newValue}
           />
           <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setShowNew(false)}>Cancel</Button>
-            <Button size="sm" onClick={handleAdd}>Add</Button>
+            <Button onClick={() => setShowNew(false)} size="sm" variant="ghost">Cancel</Button>
+            <Button onClick={handleAdd} size="sm">Add</Button>
           </div>
         </div>
       )}
@@ -121,12 +121,12 @@ export function VariablesPanel() {
             <p className="py-6 text-center text-xs text-(--ui-text-tertiary)">No variables yet</p>
           )}
           {workflow.variables.map(v => (
-            <div key={v.id} className="group rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-(--ui-stroke-tertiary)">
+            <div className="group rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-(--ui-stroke-tertiary)" key={v.id}>
               <div className="flex items-center gap-2">
-                <Codicon name={SCOPE_ICONS[v.scope] as any} size="0.75rem" className={cn(
+                <Codicon className={cn(
                   'shrink-0',
                   v.scope === 'secret' ? 'text-amber-400' : 'text-(--ui-text-tertiary)'
-                )} />
+                )} name={SCOPE_ICONS[v.scope] as any} size="0.75rem" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
                     <span className="truncate text-xs font-medium text-foreground">{v.name}</span>
@@ -137,9 +137,9 @@ export function VariablesPanel() {
                   </div>
                 </div>
                 <button
-                  type="button"
-                  onClick={() => deleteVariable(v.id)}
                   className="shrink-0 rounded p-0.5 text-(--ui-text-tertiary) opacity-0 group-hover:opacity-100 hover:text-destructive"
+                  onClick={() => deleteVariable(v.id)}
+                  type="button"
                 >
                   <Codicon name="trash" size="0.75rem" />
                 </button>

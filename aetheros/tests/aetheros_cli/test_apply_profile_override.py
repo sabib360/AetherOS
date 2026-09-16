@@ -1,6 +1,6 @@
 """Regression tests for _apply_profile_override AETHEROS_HOME guard (issue #22502).
 
-When AETHEROS_HOME is set to the hermes root (e.g. systemd hardcodes
+When AETHEROS_HOME is set to the aetheros root (e.g. systemd hardcodes
 AETHEROS_HOME=/root/.aetheros), _apply_profile_override must still read
 active_profile and update AETHEROS_HOME to the profile directory.
 
@@ -52,7 +52,7 @@ def _run_apply_profile_override(
 class TestApplyProfileOverrideAetherosHomeGuard:
     """Regression guard for issue #22502.
 
-    Verifies that AETHEROS_HOME pointing to the hermes root does NOT suppress
+    Verifies that AETHEROS_HOME pointing to the aetheros root does NOT suppress
     the active_profile check, while AETHEROS_HOME already pointing to a
     profile directory IS trusted as-is.
     """
@@ -63,7 +63,7 @@ class TestApplyProfileOverrideAetherosHomeGuard:
         """AETHEROS_HOME=/root/.aetheros + active_profile=coder must redirect
         AETHEROS_HOME to .../profiles/coder.
 
-        Bug scenario from #22502: systemd sets AETHEROS_HOME to the hermes root
+        Bug scenario from #22502: systemd sets AETHEROS_HOME to the aetheros root
         and the user switches to a profile via `aetheros profile use`.
         Before the fix, the guard returned early and active_profile was ignored.
         """

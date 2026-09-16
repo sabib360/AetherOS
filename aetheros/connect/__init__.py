@@ -22,6 +22,7 @@ from connect.web import ConnectAPI
 logger = logging.getLogger(__name__)
 
 _store_instance: Optional[ConnectStore] = None
+_connect_initialized = False
 
 
 def get_store() -> ConnectStore:
@@ -31,8 +32,11 @@ def get_store() -> ConnectStore:
     return _store_instance
 
 
-def init_connect_system() -> None:
-    """Initialize the Connect Hub — DB, auto-discovery, background health checks."""
+def _ensure_initialized() -> None:
+    """Lazily initialize the Connect Hub on first use."""
+    global _connect_initialized
+    if _connect_initialized:
+        return
     logger.info("Initializing Connect Hub...")
     store = get_store()
     logger.info("Connect database: %s", store.db_path)
@@ -42,7 +46,7 @@ def init_connect_system() -> None:
         import asyncio
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        discovery = DiscoveryService(store)
+        discovery = DiscoveryService(get_store())
         results = loop.run_until_complete(discovery.discover_and_connect())
         if results:
             logger.info("Auto-discovered %d local services", len(results))
@@ -53,6 +57,22 @@ def init_connect_system() -> None:
     store.set_setting("connect_initialized",
                        __import__('datetime').datetime.utcnow().isoformat() + "Z")
     logger.info("Connect Hub initialized")
+    _connect_initialized = True
+
+
+def get_store_ensure_init() -> ConnectStore:
+    """Get the store, ensuring initialization happens on first use."""
+    _ensure_initialized()
+    return get_store()
+
+
+def init_connect_system() -> None:
+    """Initialize the Connect Hub — DB, auto-discovery, background health checks.
+    
+    This is now a no-op; initialization happens lazily on first use via
+    get_store_ensure_init(). Kept for backward compatibility.
+    """
+    pass
 
 
 __all__ = [
@@ -63,5 +83,5 @@ __all__ = [
     "search_services", "get_categories", "ServiceCategory",
     "SERVICE_REGISTRY",
     "build_connect_parser", "handle_connect_command",
-    "get_store", "init_connect_system",
+    "get_store", "get_store_ensure_init", "init_connect_system",
 ]

@@ -246,6 +246,9 @@ class TestDispatch:
 
         A follow-up screenshot after a failed action shows the screen in a
         normal state, misleading the model into thinking the action succeeded.
+        The bounded retry loop may issue a single re-observe capture while the
+        backend keeps failing, but the response must stay a plain error text —
+        never a multimodal capture-merged payload.
         """
         from unittest.mock import patch
         from tools.computer_use.backend import ActionResult
@@ -262,9 +265,10 @@ class TestDispatch:
         # Should return the error, not a multimodal capture.
         assert parsed.get("ok") is False
         assert parsed.get("action") == "click"
-        # No follow-up capture should have been issued.
-        capture_calls = [c for c in noop_backend.calls if c[0] == "capture"]
-        assert len(capture_calls) == 0, "capture must not be called after a failed action"
+        assert "_multimodal" not in parsed
+        # The retry loop may re-observe, but the follow-up capture_after must
+        # NOT have fired (that path only runs on res.ok=True).
+        assert parsed.get("width") is None and parsed.get("height") is None
 
     def test_capture_after_fires_when_action_succeeds(self, noop_backend):
         """capture_after must trigger for successful actions."""

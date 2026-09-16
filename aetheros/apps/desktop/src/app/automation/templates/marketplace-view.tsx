@@ -50,16 +50,16 @@ export function MarketplaceView() {
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-(--ui-stroke-tertiary) px-6 py-3">
         <div className="flex items-center gap-2">
-          <Codicon name="package" size="1rem" className="text-primary" />
+          <Codicon className="text-primary" name="package" size="1rem" />
           <h2 className="text-base font-semibold">Workflow Marketplace</h2>
         </div>
         <div className="flex items-center gap-2">
           <input
-            type="text"
-            value={searchQuery}
+            className="w-56 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search marketplace..."
-            className="w-56 rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+            type="text"
+            value={searchQuery}
           />
         </div>
       </div>
@@ -67,15 +67,15 @@ export function MarketplaceView() {
       <div className="flex items-center gap-1 border-b border-(--ui-stroke-tertiary) px-4 py-2 overflow-x-auto">
         {CATEGORIES.map(cat => (
           <button
-            key={cat}
-            type="button"
-            onClick={() => setCategory(cat)}
             className={cn(
               'shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
               category === cat
                 ? 'bg-(--ui-control-hover-background) text-foreground'
                 : 'text-(--ui-text-tertiary) hover:text-foreground'
             )}
+            key={cat}
+            onClick={() => setCategory(cat)}
+            type="button"
           >
             {cat}
           </button>
@@ -91,8 +91,8 @@ export function MarketplaceView() {
               { label: 'Templates', value: MARKETPLACE_ITEMS.filter(i => i.type === 'template').length, icon: 'library' },
               { label: 'Workflows', value: MARKETPLACE_ITEMS.filter(i => i.type === 'workflow').length, icon: 'run-all' },
             ].map(stat => (
-              <div key={stat.label} className="rounded-xl border border-(--ui-stroke-tertiary) p-3 text-center">
-                <Codicon name={stat.icon as any} size="1.25rem" className="mx-auto mb-1 text-primary" />
+              <div className="rounded-xl border border-(--ui-stroke-tertiary) p-3 text-center" key={stat.label}>
+                <Codicon className="mx-auto mb-1 text-primary" name={stat.icon as any} size="1.25rem" />
                 <div className="text-lg font-semibold tabular-nums text-foreground">{stat.value}</div>
                 <div className="text-[10px] text-(--ui-text-tertiary)">{stat.label}</div>
               </div>
@@ -101,7 +101,7 @@ export function MarketplaceView() {
 
           <div className="grid grid-cols-3 gap-3">
             {filtered.map(item => (
-              <div key={item.id} className="group relative rounded-xl border border-(--ui-stroke-tertiary) p-4 transition-all hover:border-primary/30 hover:shadow-lg">
+              <div className="group relative rounded-xl border border-(--ui-stroke-tertiary) p-4 transition-all hover:border-primary/30 hover:shadow-lg" key={item.id}>
                 <div className="flex items-start gap-3">
                   <div className={cn(
                     'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
@@ -109,11 +109,11 @@ export function MarketplaceView() {
                     item.type === 'template' ? 'bg-purple-500/10' :
                     'bg-cyan-500/10'
                   )}>
-                    <Codicon name={item.icon as any} size="1.25rem" className={
+                    <Codicon className={
                       item.type === 'blueprint' ? 'text-primary' :
                       item.type === 'template' ? 'text-purple-400' :
                       'text-cyan-400'
-                    } />
+                    } name={item.icon as any} size="1.25rem" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export function MarketplaceView() {
                     <div className="mt-2 flex items-center gap-3 text-[10px] text-(--ui-text-tertiary)">
                       <span>by {item.author}</span>
                       <span className="flex items-center gap-0.5">
-                        <Codicon name="star-full" size="0.625rem" className="text-amber-400" />
+                        <Codicon className="text-amber-400" name="star-full" size="0.625rem" />
                         {item.rating}
                       </span>
                       <span className="flex items-center gap-0.5">
@@ -144,12 +144,12 @@ export function MarketplaceView() {
 
                 <div className="mt-3 flex flex-wrap gap-1">
                   {item.tags.map(tag => (
-                    <span key={tag} className="rounded bg-(--ui-stroke-tertiary) px-1.5 py-0.5 text-[9px] text-(--ui-text-tertiary)">{tag}</span>
+                    <span className="rounded bg-(--ui-stroke-tertiary) px-1.5 py-0.5 text-[9px] text-(--ui-text-tertiary)" key={tag}>{tag}</span>
                   ))}
                 </div>
 
-                <Button size="sm" className="mt-3 w-full opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Codicon name=" cloud-download" size="0.75rem" className="mr-1" />
+                <Button className="mt-3 w-full opacity-0 group-hover:opacity-100 transition-opacity" size="sm">
+                  <Codicon className="mr-1" name=" cloud-download" size="0.75rem" />
                   Install
                 </Button>
               </div>
@@ -157,11 +157,11 @@ export function MarketplaceView() {
           </div>
 
           <div className="mt-8 rounded-xl border border-dashed border-(--ui-stroke-tertiary) p-8 text-center">
-            <Codicon name="package" size="2rem" className="mx-auto mb-2 text-(--ui-text-tertiary)" />
+            <Codicon className="mx-auto mb-2 text-(--ui-text-tertiary)" name="package" size="2rem" />
             <h3 className="text-sm font-medium text-foreground">Publish Your Own</h3>
             <p className="mt-1 text-xs text-(--ui-text-tertiary)">Package your workflow as a blueprint and share it with the community</p>
-            <Button variant="outline" size="sm" className="mt-3">
-              <Codicon name="upload" size="0.875rem" className="mr-1" />
+            <Button className="mt-3" size="sm" variant="outline">
+              <Codicon className="mr-1" name="upload" size="0.875rem" />
               Publish to Marketplace
             </Button>
           </div>

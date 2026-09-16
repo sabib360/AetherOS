@@ -1,5 +1,5 @@
-import { setProcessingStatus, setPrivacyIndicator } from '@/store/multimodal'
-import { captureScreen, type CaptureResult, type CaptureSource } from '@/lib/screen-capture'
+import { captureScreen, type CaptureSource } from '@/lib/screen-capture'
+import { setPrivacyIndicator, setProcessingStatus } from '@/store/multimodal'
 
 export interface ScreenAnalysisRequest {
   imageData: string
@@ -28,8 +28,10 @@ export async function captureAndAnalyzeScreen(options?: {
 
   try {
     const capture = await captureScreen(options?.source)
+
     if (!capture) {
       setProcessingStatus('image', 'error')
+
       return null
     }
 
@@ -43,10 +45,12 @@ export async function captureAndAnalyzeScreen(options?: {
 
     setProcessingStatus('image', result ? 'success' : 'error')
     setPrivacyIndicator({ screenActive: false })
+
     return result
   } catch {
     setProcessingStatus('image', 'error')
     setPrivacyIndicator({ screenActive: false })
+
     return null
   }
 }
@@ -57,6 +61,7 @@ export async function analyzeScreenImage(request: ScreenAnalysisRequest): Promis
       path: 'screen.analyze',
       body: request
     })
+
     return result
   } catch {
     return null
@@ -66,7 +71,8 @@ export async function analyzeScreenImage(request: ScreenAnalysisRequest): Promis
 export async function extractTextFromScreen(region?: { x: number; y: number; width: number; height: number }): Promise<string | null> {
   try {
     const capture = await captureScreen()
-    if (!capture) return null
+
+    if (!capture) {return null}
 
     const result = await window.aetherosDesktop.api<{ text?: string }>({
       path: 'screen.ocr',
@@ -75,6 +81,7 @@ export async function extractTextFromScreen(region?: { x: number; y: number; wid
         region
       }
     })
+
     return result?.text || null
   } catch {
     return null
@@ -83,9 +90,11 @@ export async function extractTextFromScreen(region?: { x: number; y: number; wid
 
 export async function explainScreenElement(elementQuery: string): Promise<string | null> {
   setPrivacyIndicator({ screenActive: true })
+
   try {
     const capture = await captureScreen()
-    if (!capture) return null
+
+    if (!capture) {return null}
 
     const result = await window.aetherosDesktop.api<{ explanation?: string }>({
       path: 'screen.explain',
@@ -94,6 +103,7 @@ export async function explainScreenElement(elementQuery: string): Promise<string
         query: elementQuery
       }
     })
+
     return result?.explanation || null
   } catch {
     return null

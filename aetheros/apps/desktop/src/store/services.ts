@@ -114,9 +114,13 @@ const patch = (update: Partial<ServiceHubState>) =>
   $serviceHub.set({ ...$serviceHub.get(), ...update })
 
 export function setServiceHubTab(tab: ServiceHubState['activeTab']) { patch({ activeTab: tab }) }
+
 export function setServiceHubSearch(query: string) { patch({ searchQuery: query }) }
+
 export function setServiceHubCategory(category: ServiceCategory | 'all') { patch({ selectedCategory: category }) }
+
 export function setServiceHubLoading(loading: boolean) { patch({ loading }) }
+
 export function selectService(id: string | null) { patch({ selectedServiceId: id }) }
 
 export function setConnectedServices(services: ConnectedServiceInfo[]) {
@@ -127,6 +131,7 @@ export function updateConnectedService(id: string, update: Partial<ConnectedServ
   const services = $serviceHub.get().connectedServices.map(s =>
     s.id === id ? { ...s, ...update } : s
   )
+
   patch({ connectedServices: services })
 }
 
@@ -138,6 +143,7 @@ export function updateSyncJob(id: string, update: Partial<SyncJobInfo>) {
   const syncJobs = $serviceHub.get().syncJobs.map(j =>
     j.id === id ? { ...j, ...update } : j
   )
+
   patch({ syncJobs })
 }
 
@@ -146,7 +152,8 @@ export function setIntegrationFlows(flows: IntegrationFlow[]) {
 }
 
 export function categorizeConnectors(catalog: ConnectorCatalogEntry[], category: ServiceCategory | 'all'): ConnectorCatalogEntry[] {
-  if (category === 'all') return catalog
+  if (category === 'all') {return catalog}
+
   return catalog.filter(c => c.category === category)
 }
 

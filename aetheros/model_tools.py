@@ -32,7 +32,125 @@ from typing import Dict, Any, List, Optional, Tuple
 from tools.registry import discover_builtin_tools, registry
 from toolsets import resolve_toolset, validate_toolset
 
+# Security imports
+from aetheros_security.identity import get_identity_registry
+from aetheros_security.runtime import get_security_context
+from aetheros_security.tokens import get_token_manager
+from aetheros_security.tool_authz import (
+    ToolAuthorizationService,
+    ToolAuthRequest,
+    ToolAuthDecision,
+    ToolAuthOutcome
+)
+
 logger = logging.getLogger(__name__)
+
+# =============================================================================
+# Control-plane gates: security.control_plane.* flags (Master 12)
+# =============================================================================
+
+_cp_flag_cache = {"flags": {}, "ts": 0.0}
+_CP_FLAG_TTL = 5.0
+
+_JSON_SCHEMA_TYPES = {
+    "string": str,
+    "number": (int, float),
+    "integer": int,
+    "boolean": bool,
+    "object": dict,
+    "array": list,
+}
+
+
+def _control_plane_flag(flag: str, default: bool = False) -> bool:
+    """Return a ``security.control_plane.<flag>`` value with a short TTL cache.
+
+    Fails open to *default* when config can't be read — gates must never be
+    the reason a tool call errors.
+    """
+    now = time.monotonic()
+    cached = _cp_flag_cache["flags"]
+    if flag in cached and now - _cp_flag_cache["ts"] < _CP_FLAG_TTL:
+        return bool(cached[flag])
+    val = default
+    try:
+        from aetheros_cli.config import load_config_readonly
+
+        security_cfg = load_config_readonly().get("security") or {}
+        val = bool((security_cfg.get("control_plane") or {}).get(flag, default))
+    except Exception:
+        val = default
+    # Refresh the timestamp on any read so all flags share one TTL window.
+    if now - _cp_flag_cache["ts"] >= _CP_FLAG_TTL:
+        _cp_flag_cache["ts"] = now
+    cached[flag] = val
+    return val
+
+
+def reset_tool_authorization_gate_cache() -> None:
+    """Clear control-plane flag caches so config changes/tests are immediate."""
+    _cp_flag_cache["flags"] = {}
+    _cp_flag_cache["ts"] = 0.0
+
+
+def _tool_authorization_enabled() -> bool:
+    """Return the control-plane ``tool_authorization`` gate state."""
+    return _control_plane_flag("tool_authorization")
+
+
+def validate_tool_arguments(
+    tool_name: str, args: Dict[str, Any]
+) -> Optional[str]:
+    """Schema-lite runtime argument validation (Master 12 Phase 8).
+
+    Checks required-field presence and basic JSON-schema type conformance
+    against the registered tool schema. Returns an error string when the
+    arguments are invalid, or ``None`` when they pass (or when no stricter
+    check applies — unknown tools/fields are deliberately not rejected,
+    matching JSON-Schema ``additionalProperties`` defaults).
+    """
+    entry = registry.get_entry(tool_name)
+    if entry is None:
+        return None
+    params = (entry.schema or {}).get("parameters")
+    if not isinstance(params, dict):
+        return None
+    if not isinstance(args, dict):
+        args = {}
+
+    required = params.get("required") or []
+    missing = [str(r) for r in required if r not in args]
+    if missing:
+        return f"missing required argument(s): {', '.join(missing)}"
+
+    properties = params.get("properties") or {}
+    for key, value in args.items():
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        expected = spec.get("type")
+        if expected in ("number", "integer"):
+            label = "an integer" if expected == "integer" else "a number"
+            if isinstance(value, bool):
+                return f"argument '{key}' must be {label}"
+            if expected == "integer":
+                ok = isinstance(value, int) or (
+                    isinstance(value, float) and value.is_integer()
+                )
+            else:
+                ok = isinstance(value, (int, float))
+            if not ok:
+                return f"argument '{key}' must be {label}"
+            continue
+        py_type = _JSON_SCHEMA_TYPES.get(expected)
+        if py_type is None or py_type is (int, float):
+            continue
+        if not isinstance(value, py_type):
+            return (
+                f"argument '{key}' must be of type {expected}, "
+                f"got {type(value).__name__}"
+            )
+    return None
 
 
 # =============================================================================
@@ -917,6 +1035,18 @@ def handle_function_call(
     function_args = coerce_tool_args(function_name, function_args)
     if not isinstance(function_args, dict):
         function_args = {}
+    # Phase 8: schema-lite runtime argument validation, opt-in via the
+    # control plane. Off by default — legacy dispatch is untouched.
+    if _control_plane_flag("arg_validation"):
+        _arg_err = validate_tool_arguments(function_name, function_args)
+        if _arg_err is not None:
+            return json.dumps(
+                {
+                    "error": f"Invalid arguments for {function_name}: {_arg_err}",
+                    "error_type": "invalid_arguments",
+                },
+                ensure_ascii=False,
+            )
     _tool_middleware_trace = list(tool_request_middleware_trace or [])
 
     # ── Tool Search bridge dispatch ──────────────────────────────────
@@ -1124,6 +1254,90 @@ def handle_function_call(
                         task_id=task_id,
                         user_task=user_task,
                     )
+            # Wrap _dispatch with the security PEP check when the
+            # control-plane ``tool_authorization`` gate is enabled. Gate off
+            # (default) → dispatch behaves exactly as before Master 12.
+            # Gate on → a present-but-invalid identity/session/policy fails
+            # CLOSED; an absent context falls through so embedders that
+            # never provision identities keep working (provisioning happens
+            # in agent.init_agent under the same gate).
+            if _tool_authorization_enabled():
+                _original_dispatch = _dispatch
+
+                def _dispatch(next_args: Dict[str, Any]) -> Any:
+                    # Late-bind security modules so alternate registries /
+                    # token managers can be swapped at runtime and tests can
+                    # patch at the source module.
+                    from aetheros_security import (
+                        identity as _sec_identity,
+                        runtime as _sec_runtime,
+                        tokens as _sec_tokens,
+                        tool_authz as _sec_tool_authz,
+                    )
+
+                    ctx = _sec_runtime.get_security_context()
+                    principal = (getattr(ctx, "principal", "") or "").strip()
+                    session_token = (getattr(ctx, "session_token", "") or "").strip()
+
+                    # No provisioned context → legacy path (see above).
+                    if not principal or not session_token:
+                        return _original_dispatch(next_args)
+
+                    try:
+                        reg = _sec_identity.get_identity_registry()
+                        if not reg.is_principal_active(principal):
+                            return json.dumps({"error": "Principal not active or revoked"})
+
+                        payload = _sec_tokens.get_token_manager().validate(session_token)
+                        if getattr(payload, "sub", principal) != principal:
+                            return json.dumps({"error": "Session token principal mismatch"})
+                    except Exception as e:
+                        # Fail closed: invalid/expired credentials deny the call.
+                        return json.dumps({"error": f"Invalid or expired session: {e}"})
+
+                    try:
+                        service = _sec_tool_authz.ToolAuthorizationService()
+                        decision = service.check(
+                            _sec_tool_authz.ToolAuthRequest(
+                                principal=principal,
+                                tool=function_name,
+                                action=f"tool:{function_name}",
+                                resource="",
+                                parameters=next_args or {},
+                                session=session_token,
+                                mission=getattr(ctx, "mission", ""),
+                                task=getattr(ctx, "task", ""),
+                                agent=getattr(ctx, "agent_id", ""),
+                            )
+                        )
+                        outcomes = _sec_tool_authz.ToolAuthOutcome
+                        outcome = decision.outcome
+                        if outcome == outcomes.DENY:
+                            return json.dumps({
+                                "error": f"Access denied: {decision.reason}",
+                                "error_type": "authorization_denied",
+                                "details": decision.to_dict(),
+                            }, ensure_ascii=False)
+                        if outcome == outcomes.APPROVAL_REQUIRED:
+                            return json.dumps({
+                                "error": "Approval required",
+                                "error_type": "approval_required",
+                                "approval_id": getattr(decision, "approval_id", ""),
+                                "details": decision.to_dict(),
+                            }, ensure_ascii=False)
+                        if outcome == outcomes.CHALLENGE:
+                            return json.dumps({
+                                "error": "Challenge required",
+                                "error_type": "challenge_required",
+                                "details": decision.to_dict(),
+                            }, ensure_ascii=False)
+                    except Exception as e:
+                        # Fail closed: policy-engine errors deny by default.
+                        logger.warning(f"Security check failed: {e}")
+                        return json.dumps({"error": f"Security check failed: {e}"})
+
+                    return _original_dispatch(next_args)
+
             from aetheros_cli.middleware import run_tool_execution_middleware
 
             result = run_tool_execution_middleware(

@@ -2,10 +2,6 @@ import { useStore } from '@nanostores/react'
 import { IconBookmark, IconBookmarkFilled, IconDownload, IconTrash } from '@tabler/icons-react'
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { PageLoader } from '@/components/page-loader'
-import { Button } from '@/components/ui/button'
-import { SearchField } from '@/components/ui/search-field'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import {
   getActionStatus,
   getLogs,
@@ -15,6 +11,10 @@ import {
   updateAetheros
 } from '@/aetheros'
 import type { ActionStatusResponse, AnalyticsResponse, StatusResponse } from '@/aetheros'
+import { PageLoader } from '@/components/page-loader'
+import { Button } from '@/components/ui/button'
+import { SearchField } from '@/components/ui/search-field'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useI18n } from '@/i18n'
 import { sessionTitle } from '@/lib/chat-runtime'
 import { Activity, AlertCircle, BarChart3, Pin } from '@/lib/icons'

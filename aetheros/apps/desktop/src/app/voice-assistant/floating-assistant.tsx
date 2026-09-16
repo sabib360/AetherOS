@@ -1,20 +1,15 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   $voiceAssistant,
   setAssistantMinimized,
   setAssistantSize,
   setFloatingAssistantPosition,
-  setShowFloatingAssistant,
-  setProcessingState,
-  setTranscriptBuffer,
-  setVolumeLevel
+  setShowFloatingAssistant
 } from '@/store/voice-assistant'
 import {
-  type MicrophoneDevice,
   enumerateMicrophones,
   enumerateSpeakers
 } from '@/store/voice-assistant'
@@ -59,7 +54,7 @@ export function FloatingAssistant() {
   }, [state.floatingAssistantPosition])
 
   const handleDragMove = useCallback((e: MouseEvent) => {
-    if (!dragRef.current) return
+    if (!dragRef.current) {return}
     const dx = e.clientX - dragRef.current.startX
     const dy = e.clientY - dragRef.current.startY
     setFloatingAssistantPosition({
@@ -76,7 +71,7 @@ export function FloatingAssistant() {
 
   const size = ASSISTANT_SIZES[state.assistantSize]
 
-  if (!visible || state.activationMode === 'disabled') return null
+  if (!visible || state.activationMode === 'disabled') {return null}
 
   return (
     <div
@@ -193,7 +188,7 @@ export function FloatingAssistant() {
               </div>
             )}
             {transcriptLines.map((line, i) => (
-              <div key={i} className="mb-1 rounded bg-(--ui-bg-quaternary) px-2 py-1 text-xs text-(--ui-text-secondary)">
+              <div className="mb-1 rounded bg-(--ui-bg-quaternary) px-2 py-1 text-xs text-(--ui-text-secondary)" key={i}>
                 {line}
               </div>
             ))}

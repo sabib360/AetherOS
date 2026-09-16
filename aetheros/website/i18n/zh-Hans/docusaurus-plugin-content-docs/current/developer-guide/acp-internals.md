@@ -22,7 +22,7 @@ ACP 适配器将 Aetheros 的同步 `AIAgent` 封装为异步 JSON-RPC stdio 服
 ## 启动流程
 
 ```text
-hermes acp / hermes-acp / python -m acp_adapter
+aetheros acp / hermes-acp / python -m acp_adapter
   -> acp_adapter.entry.main()
   -> parse --version / --check / --setup before server startup
   -> load ~/.aetheros/.env
@@ -180,5 +180,5 @@ ACP 在 prompt 执行期间临时在终端工具上安装审批回调，执行�
 
 - `tests/acp/` — ACP 测试套件
 - `toolsets.py` — `hermes-acp` toolset 定义
-- `aetheros_cli/main.py` — `hermes acp` CLI 子命令
+- `aetheros_cli/main.py` — `aetheros acp` CLI 子命令
 - `pyproject.toml` — `[acp]` 可选依赖 + `hermes-acp` 脚本

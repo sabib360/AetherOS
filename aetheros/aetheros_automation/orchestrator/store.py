@@ -14,9 +14,18 @@ from aetheros_automation.orchestrator.models import (
 
 logger = logging.getLogger(__name__)
 
-_STORAGE_DIR = os.path.join(
-    os.path.expanduser("~/.aetheros"), "automation", "orchestrator"
-)
+
+def _default_storage_dir() -> str:
+    try:
+        from aetheros_constants import get_aetheros_home
+        return str(get_aetheros_home() / "automation" / "orchestrator")
+    except Exception:  # pragma: no cover - fallback for standalone use
+        return os.path.join(
+            os.path.expanduser("~/.aetheros"), "automation", "orchestrator"
+        )
+
+
+_STORAGE_DIR = _default_storage_dir()
 
 
 class OrchestratorStore:

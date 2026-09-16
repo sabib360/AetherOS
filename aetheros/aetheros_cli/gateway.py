@@ -2270,7 +2270,7 @@ def _aetheros_home_for_target_user(target_home_dir: str) -> str:
     root's home.  This translates it to the target user's equivalent path:
       /root/.aetheros                    → /home/alice/.aetheros
       /root/.aetheros/profiles/coder     → /home/alice/.aetheros/profiles/coder
-      /opt/custom-hermes               → /opt/custom-hermes  (kept as-is)
+      /opt/custom-aetheros               → /opt/custom-aetheros  (kept as-is)
     """
     current_hermes = get_aetheros_home().resolve()
     current_default = (Path.home() / ".aetheros").resolve()
@@ -2995,7 +2995,7 @@ def systemd_restart(system: bool = False):
         label = _service_scope_label(system)
         print(
             f"Gateway {label} service is still restarting after 90s; "
-            "check `hermes gateway status` or logs for final state."
+            "check `aetheros gateway status` or logs for final state."
         )
         return
     _wait_for_systemd_service_restart(system=system, previous_pid=pid)
@@ -5034,7 +5034,7 @@ def _setup_wecom():
         print()
         access_choices = [
             "Enable open access (anyone can message the bot)",
-            "Use DM pairing (unknown users request access, you approve with 'hermes pairing approve')",
+            "Use DM pairing (unknown users request access, you approve with 'aetheros pairing approve')",
             "Disable direct messages",
             "Skip for now (bot will deny all users until configured)",
         ]
@@ -6062,7 +6062,7 @@ def gateway_setup():
                     print_info("  You can install later: aetheros gateway install")
                     if supports_systemd_services():
                         print_info(
-                            "  Or as a boot-time service: sudo hermes gateway install --system"
+                            "  Or as a boot-time service: sudo aetheros gateway install --system"
                         )
                     print_info("  Or run in foreground:  aetheros gateway run")
             elif is_wsl():
@@ -6241,7 +6241,7 @@ def _maybe_redirect_run_to_s6_supervision(args) -> bool:
          ``aetheros gateway run`` are unaffected.
       2. ``HERMES_S6_SUPERVISED_CHILD`` is exported by
          ``S6ServiceManager._render_run_script`` for the supervised
-         process itself — i.e. when s6-supervise execs ``hermes gateway
+         process itself — i.e. when s6-supervise execs ``aetheros gateway
          run --replace`` as a longrun, this guard short-circuits the
          redirect so the supervised gateway actually runs in
          foreground (otherwise we'd recurse: run → start → run → start

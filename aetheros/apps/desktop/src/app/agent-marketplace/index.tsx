@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import { useStore } from '@nanostores/react'
+import { useState } from 'react'
 
 import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { notify, notifyError } from '@/store/notifications'
 import {
   $marketBudget,
   $marketDelegations,
@@ -18,6 +17,7 @@ import {
   $marketSection,
   $marketStopped,
   addMarketDelegation,
+  type MarketSection,
   setMarketBudget,
   setMarketError,
   setMarketHits,
@@ -27,8 +27,8 @@ import {
   setMarketQuery,
   setMarketSection,
   setMarketStopped,
-  type MarketSection,
 } from '@/store/agent-marketplace'
+import { notify, notifyError } from '@/store/notifications'
 
 const SECTIONS: { id: MarketSection; label: string }[] = [
   { id: 'discover', label: 'Discover' },
@@ -45,7 +45,8 @@ const SECTIONS: { id: MarketSection; label: string }[] = [
 ]
 
 function fmtMoney(minor: number | undefined, currency = 'USD'): string {
-  if (minor == null) return 'quote required'
+  if (minor == null) {return 'quote required'}
+
   return `${(minor / 100).toFixed(2)} ${currency}`
 }
 
@@ -66,15 +67,17 @@ export function AgentMarketplaceView({ requestGateway }: {
   const [detailKind, setDetailKind] = useState<'agent' | 'service' | null>(null)
 
   const runSearch = async () => {
-    if (!query.trim()) return
+    if (!query.trim()) {return}
     const c = await import('@/lib/agent-marketplace-client')
     setMarketLoading(true)
+
     try {
       const res = await c.marketSearch(requestGateway, query.trim())
       setMarketHits(res.hits)
       setMarketError(null)
+
       if (res.hits.length === 0) {
-        notify('No matching services — constraints eliminated all candidates', 'Marketplace')
+        notify({ title: 'Marketplace', message: 'No matching services — constraints eliminated all candidates' })
       }
     } catch (e) {
       setMarketError(e instanceof Error ? e.message : String(e))
@@ -86,9 +89,11 @@ export function AgentMarketplaceView({ requestGateway }: {
   const openDetail = async (kind: 'agent' | 'service', id: string) => {
     try {
       const c = await import('@/lib/agent-marketplace-client')
+
       const res = kind === 'agent'
         ? await c.marketAgent(requestGateway, id)
         : await c.marketService(requestGateway, id)
+
       setDetail(res)
       setDetailKind(kind)
     } catch (e) {
@@ -111,6 +116,7 @@ export function AgentMarketplaceView({ requestGateway }: {
   const delegateTo = async (hit: { service_id: string; agent_id: string }) => {
     try {
       const c = await import('@/lib/agent-marketplace-client')
+
       const res = await c.marketDelegate(
         requestGateway,
         {
@@ -121,11 +127,13 @@ export function AgentMarketplaceView({ requestGateway }: {
         },
         { service_id: hit.service_id, agent_id: hit.agent_id },
       )
+
       addMarketDelegation(res)
+
       if (res.status === 'awaiting_approval') {
-        notify(`Approval required (${res.tier}, ${fmtMoney(res.amount_minor, res.currency)})`, 'Marketplace')
+        notify({ title: 'Marketplace', message: `Approval required (${res.tier}, ${fmtMoney(res.amount_minor, res.currency)})` })
       } else {
-        notify(`Delegated: ${res.delegation_id}`, 'Marketplace')
+        notify({ title: 'Marketplace', message: `Delegated: ${res.delegation_id}` })
       }
     } catch (e) {
       notifyError(e instanceof Error ? e.message : String(e), 'Marketplace')
@@ -147,20 +155,20 @@ export function AgentMarketplaceView({ requestGateway }: {
         {SECTIONS.map(s => (
           <Button
             key={s.id}
-            variant={section === s.id ? 'default' : 'outline'}
-            size="sm"
             onClick={() => void setMarketSection(s.id)}
+            size="sm"
+            variant={section === s.id ? 'default' : 'outline'}
           >
             {s.label}
           </Button>
         ))}
-        <Button variant="outline" size="sm" onClick={() => void refreshOps()}>
+        <Button onClick={() => void refreshOps()} size="sm" variant="outline">
           Operations
         </Button>
         <Button
-          variant={stopped ? 'default' : 'destructive'}
-          size="sm"
           onClick={() => void setMarketStopped(!stopped)}
+          size="sm"
+          variant={stopped ? 'default' : 'destructive'}
         >
           {stopped ? 'Resume marketplace' : 'Stop all marketplace activity'}
         </Button>
@@ -172,12 +180,12 @@ export function AgentMarketplaceView({ requestGateway }: {
         <>
           <div className="flex gap-2">
             <Input
+              onChange={e => setMarketQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') {void runSearch()} }}
               placeholder="What do I need? e.g. analyze financial spreadsheets"
               value={query}
-              onChange={e => setMarketQuery(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') void runSearch() }}
             />
-            <Button onClick={() => void runSearch()} disabled={loading}>
+            <Button disabled={loading} onClick={() => void runSearch()}>
               {loading ? 'Searching…' : 'Search'}
             </Button>
           </div>
@@ -188,7 +196,7 @@ export function AgentMarketplaceView({ requestGateway }: {
               </p>
             )}
             {hits.map(h => (
-              <div key={`${h.source}:${h.service_id}`} className="rounded border p-3">
+              <div className="rounded border p-3" key={`${h.source}:${h.service_id}`}>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm">{h.service_id}</span>
                   <Badge variant={h.exact ? 'default' : 'secondary'}>
@@ -201,13 +209,13 @@ export function AgentMarketplaceView({ requestGateway }: {
                   {h.reasons.slice(0, 4).map((r, i) => <li key={i}>{r}</li>)}
                 </ul>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => void openDetail('service', h.service_id)}>
+                  <Button onClick={() => void openDetail('service', h.service_id)} size="sm" variant="outline">
                     Inspect
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => void openDetail('agent', h.agent_id)}>
+                  <Button onClick={() => void openDetail('agent', h.agent_id)} size="sm" variant="outline">
                     Agent
                   </Button>
-                  <Button size="sm" onClick={() => void delegateTo(h)} disabled={stopped}>
+                  <Button disabled={stopped} onClick={() => void delegateTo(h)} size="sm">
                     Delegate
                   </Button>
                 </div>
@@ -223,7 +231,7 @@ export function AgentMarketplaceView({ requestGateway }: {
             <span className="text-sm font-semibold">
               {detailKind === 'agent' ? 'Agent detail' : 'Service detail'}
             </span>
-            <Button size="sm" variant="outline" onClick={() => setDetail(null)}>Close</Button>
+            <Button onClick={() => setDetail(null)} size="sm" variant="outline">Close</Button>
           </div>
           <pre className="mt-2 max-h-96 overflow-auto text-xs">
             {JSON.stringify(detail, null, 2)}
@@ -274,7 +282,7 @@ export function AgentMarketplaceView({ requestGateway }: {
         <div className="grid gap-2">
           <p className="text-sm font-semibold">This session&apos;s delegations</p>
           {delegations.map(d => (
-            <div key={d.delegation_id ?? d.contract_id} className="rounded border p-3">
+            <div className="rounded border p-3" key={d.delegation_id ?? d.contract_id}>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm">{d.delegation_id ?? d.contract_id}</span>
                 <Badge variant="outline">{(d.status ?? 'unknown').toUpperCase()}</Badge>

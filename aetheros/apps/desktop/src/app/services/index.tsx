@@ -12,29 +12,29 @@ import {
   type MessagingPlatformInfo,
   updateMessagingPlatform
 } from '@/hermes'
-import { Activity, BarChart3, CheckCircle2, Cpu, ExternalLink, Globe, Link, Loader2, MessageCircle, Package, Plus, RefreshCw, Settings, Wrench, Zap } from '@/lib/icons'
+import type { Globe} from '@/lib/icons';
+import { Activity, BarChart3, CheckCircle2, Cpu, ExternalLink, Link, Loader2, MessageCircle, Package, Plus, RefreshCw, Settings, Wrench, Zap } from '@/lib/icons'
 import { cn } from '@/lib/utils'
-import { $healthStatus, $syncStatus } from '@/store/system'
 import { notify, notifyError } from '@/store/notifications'
-
-import { useRefreshHotkey } from '../hooks/use-refresh-hotkey'
-import { CREDENTIAL_CONTROL_CLASS } from '../settings/credential-key-ui'
-import { ListRow } from '../settings/primitives'
-
 import {
   $serviceHub,
-  CONNECTOR_CATALOG,
-  type ConnectedServiceInfo,
-  type ConnectorCatalogEntry,
-  type ServiceCategory,
   categorizeConnectors,
+  type ConnectedServiceInfo,
+  CONNECTOR_CATALOG,
+  type ConnectorCatalogEntry,
   connectorFromPlatform,
+  type ServiceCategory,
   setConnectedServices,
   setServiceHubCategory,
   setServiceHubSearch,
   setServiceHubTab,
   updateConnectedService
 } from '@/store/services'
+import { $healthStatus, $syncStatus } from '@/store/system'
+
+import { useRefreshHotkey } from '../hooks/use-refresh-hotkey'
+import { CREDENTIAL_CONTROL_CLASS } from '../settings/credential-key-ui'
+import { ListRow } from '../settings/primitives'
 
 import { ConnectWizard } from './connect-wizard'
 import { ServiceDetailDialog } from './service-detail-dialog'
@@ -65,22 +65,33 @@ const CATEGORY_ICONS: Record<ServiceCategory, typeof Globe> = {
 }
 
 function stateTone(platform: { enabled: boolean; state?: string | null }): StatusTone {
-  if (!platform.enabled) return 'muted'
-  if (platform.state === 'connected') return 'good'
-  if (platform.state === 'fatal' || platform.state === 'startup_failed') return 'bad'
+  if (!platform.enabled) {return 'muted'}
+
+  if (platform.state === 'connected') {return 'good'}
+
+  if (platform.state === 'fatal' || platform.state === 'startup_failed') {return 'bad'}
+
   return 'warn'
 }
 
 function iconForConnector(connector: ConnectorCatalogEntry | ConnectedServiceInfo) {
   switch (connector.icon) {
     case 'send': return <Codicon name="send" size="1rem" />
+
     case 'message-circle': return <MessageCircle className="size-3.5" />
+
     case 'message-square-text': return <MessageCircle className="size-3.5" />
+
     case 'mail': return <Codicon name="mail" size="1rem" />
+
     case 'home': return <Codicon name="home" size="1rem" />
+
     case 'link': return <Link className="size-3.5" />
+
     case 'terminal': return <Codicon name="terminal" size="1rem" />
+
     case 'layers-3': return <Codicon name="layers" size="1rem" />
+
     default: return <Codicon name="plug" size="1rem" />
   }
 }
@@ -96,10 +107,12 @@ export function ServicesView() {
   const [wizardConnector, setWizardConnector] = useState<ConnectorCatalogEntry | null>(null)
 
   const refreshPlatforms = useCallback(async (silent = false) => {
-    if (!silent) setRefreshing(true)
+    if (!silent) {setRefreshing(true)}
+
     try {
       const result = await getMessagingPlatforms()
       setPlatforms(result.platforms)
+
       const connected: ConnectedServiceInfo[] = result.platforms.map(p => ({
         id: p.id,
         name: p.name,
@@ -114,11 +127,12 @@ export function ServicesView() {
         error: p.error_message,
         lastSync: p.updated_at
       }))
+
       setConnectedServices(connected)
     } catch (err) {
-      if (!silent) notifyError(err, 'Failed to load services')
+      if (!silent) {notifyError(err, 'Failed to load services')}
     } finally {
-      if (!silent) setRefreshing(false)
+      if (!silent) {setRefreshing(false)}
     }
   }, [])
 
@@ -128,16 +142,20 @@ export function ServicesView() {
 
   useEffect(() => {
     let cancelled = false
+
     function tick() {
-      if (cancelled || document.hidden) return
+      if (cancelled || document.hidden) {return}
       void refreshPlatforms(true)
     }
+
     const id = window.setInterval(tick, 10000)
+
     return () => { cancelled = true; window.clearInterval(id) }
   }, [refreshPlatforms])
 
   async function handleToggle(platformId: string, name: string, enabled: boolean) {
     setSaving(`enabled:${platformId}`)
+
     try {
       await updateMessagingPlatform(platformId, { enabled })
       updateConnectedService(platformId, {
@@ -156,14 +174,18 @@ export function ServicesView() {
   const connectedCount = hub.connectedServices.filter(s => s.enabled).length
   const runningCount = health?.services.filter(s => s.status === 'running').length ?? 0
   const errorCount = health?.services.filter(s => s.status === 'error').length ?? 0
+
   const marketplaceItems = useMemo(() => {
     const configured = new Set(hub.connectedServices.map(s => s.id))
+
     return categorizeConnectors(CONNECTOR_CATALOG, hub.selectedCategory).filter(c => !configured.has(c.id))
   }, [hub.connectedServices, hub.selectedCategory])
 
   const filteredConnected = useMemo(() => {
     const q = hub.searchQuery.trim().toLowerCase()
-    if (!q) return hub.connectedServices
+
+    if (!q) {return hub.connectedServices}
+
     return hub.connectedServices.filter(s =>
       [s.name, s.description, s.id, s.state].filter(Boolean).some(v => String(v).toLowerCase().includes(q))
     )
@@ -171,7 +193,9 @@ export function ServicesView() {
 
   const filteredMarketplace = useMemo(() => {
     const q = hub.searchQuery.trim().toLowerCase()
-    if (!q) return marketplaceItems
+
+    if (!q) {return marketplaceItems}
+
     return marketplaceItems.filter(c =>
       [c.name, c.description, c.id, c.category].filter(Boolean).some(v => String(v).toLowerCase().includes(q))
     )
@@ -197,17 +221,18 @@ export function ServicesView() {
       <div className="flex shrink-0 items-center gap-1 border-b border-(--ui-stroke-tertiary) px-3">
         {(['dashboard', 'connected', 'marketplace', 'sync', 'settings'] as const).map(tab => {
           const Icon = TAB_ICONS[tab]
+
           return (
             <button
-              key={tab}
-              type="button"
-              onClick={() => setServiceHubTab(tab)}
               className={cn(
                 'flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
                 hub.activeTab === tab
                   ? 'border-primary text-foreground'
                   : 'border-transparent text-(--ui-text-secondary) hover:text-foreground'
               )}
+              key={tab}
+              onClick={() => setServiceHubTab(tab)}
+              type="button"
             >
               <Icon className="size-4" />
               {tab === 'dashboard' && 'Dashboard'}
@@ -226,15 +251,15 @@ export function ServicesView() {
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
               {(['all', 'messaging', 'automation', 'developer-tools'] as const).map(cat => (
                 <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setServiceHubCategory(cat === 'all' ? 'all' : cat)}
                   className={cn(
                     'rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
                     hub.selectedCategory === cat
                       ? 'bg-primary/10 text-primary'
                       : 'text-(--ui-text-tertiary) hover:text-foreground'
                   )}
+                  key={cat}
+                  onClick={() => setServiceHubCategory(cat === 'all' ? 'all' : cat)}
+                  type="button"
                 >
                   {cat === 'all' ? 'All' : cat === 'messaging' ? 'Messaging' : cat === 'automation' ? 'Automation' : 'Developer Tools'}
                 </button>
@@ -257,20 +282,20 @@ export function ServicesView() {
         {hub.activeTab === 'dashboard' && (
           <DashboardTab
             connectedCount={connectedCount}
-            runningCount={runningCount}
             errorCount={errorCount}
             health={health}
             platforms={platforms}
-            syncStatus={syncStatus}
+            runningCount={runningCount}
             services={hub.connectedServices}
+            syncStatus={syncStatus}
           />
         )}
         {hub.activeTab === 'connected' && (
           <ConnectedServicesTab
-            saving={saving}
-            services={filteredConnected}
             onSelect={s => setDetailService(s)}
             onToggle={(id, name, enabled) => void handleToggle(id, name, enabled)}
+            saving={saving}
+            services={filteredConnected}
           />
         )}
         {hub.activeTab === 'marketplace' && (
@@ -288,16 +313,16 @@ export function ServicesView() {
       </div>
 
       <ServiceDetailDialog
-        open={detailService !== null}
-        onOpenChange={open => { if (!open) setDetailService(null) }}
+        onOpenChange={open => { if (!open) {setDetailService(null)} }}
         onToggle={(id, name, enabled) => void handleToggle(id, name, enabled)}
+        open={detailService !== null}
         saving={saving}
         service={detailService}
       />
       <ConnectWizard
         connector={wizardConnector}
+        onOpenChange={open => { if (!open) {setWizardConnector(null)} }}
         open={wizardConnector !== null}
-        onOpenChange={open => { if (!open) setWizardConnector(null) }}
       />
     </div>
   )
@@ -323,10 +348,10 @@ function DashboardTab({
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={MessageCircle} label="Connected Services" value={connectedCount} tone="good" />
-        <StatCard icon={Cpu} label="Backend Services" value={runningCount} tone="good" subtitle={`${(health?.services.length ?? 0)} total`} />
-        <StatCard icon={Activity} label="Sync Status" value={syncStatus === 'idle' ? 'Idle' : syncStatus === 'syncing' ? 'Syncing' : 'Error'} tone={syncStatus === 'error' ? 'bad' : syncStatus === 'syncing' ? 'warn' : 'good'} />
-        <StatCard icon={BarChart3} label="Active Integrations" value={services.filter(s => s.enabled).length} tone="good" subtitle={`${services.length - services.filter(s => s.enabled).length} disabled`} />
+        <StatCard icon={MessageCircle} label="Connected Services" tone="good" value={connectedCount} />
+        <StatCard icon={Cpu} label="Backend Services" subtitle={`${(health?.services.length ?? 0)} total`} tone="good" value={runningCount} />
+        <StatCard icon={Activity} label="Sync Status" tone={syncStatus === 'error' ? 'bad' : syncStatus === 'syncing' ? 'warn' : 'good'} value={syncStatus === 'idle' ? 'Idle' : syncStatus === 'syncing' ? 'Syncing' : 'Error'} />
+        <StatCard icon={BarChart3} label="Active Integrations" subtitle={`${services.length - services.filter(s => s.enabled).length} disabled`} tone="good" value={services.filter(s => s.enabled).length} />
       </div>
 
       {errorCount > 0 && (
@@ -340,7 +365,7 @@ function DashboardTab({
         <h3 className="mb-3 text-sm font-semibold">Backend Services</h3>
         <div className="space-y-1">
           {health?.services.map(service => (
-            <div key={service.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2">
+            <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2" key={service.id}>
               <StatusDot tone={service.status === 'running' ? 'good' : service.status === 'error' ? 'bad' : 'warn'} />
               <span className="min-w-0 flex-1 text-sm font-medium">{service.name}</span>
               <span className={cn(
@@ -438,7 +463,7 @@ function ConnectedServicesTab({
         <h3 className="mb-2 text-sm font-semibold">Enabled ({enabledServices.length})</h3>
         <div className="space-y-1">
           {enabledServices.map(service => (
-            <ServiceRow key={service.id} saving={saving} service={service} onSelect={onSelect} onToggle={onToggle} />
+            <ServiceRow key={service.id} onSelect={onSelect} onToggle={onToggle} saving={saving} service={service} />
           ))}
         </div>
       </section>
@@ -447,7 +472,7 @@ function ConnectedServicesTab({
           <h3 className="mb-2 text-sm font-semibold text-(--ui-text-tertiary)">Disabled ({disabledServices.length})</h3>
           <div className="space-y-1">
             {disabledServices.map(service => (
-              <ServiceRow key={service.id} saving={saving} service={service} onSelect={onSelect} onToggle={onToggle} />
+              <ServiceRow key={service.id} onSelect={onSelect} onToggle={onToggle} saving={saving} service={service} />
             ))}
           </div>
         </section>
@@ -468,6 +493,7 @@ function ServiceRow({
   onToggle: (id: string, name: string, enabled: boolean) => void
 }) {
   const color = service.color
+
   return (
     <button
       className="flex w-full items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5 text-left transition-colors hover:bg-(--chrome-action-hover)"
@@ -507,11 +533,14 @@ function ServiceRow({
 function MarketplaceTab({ connectors, onSetup }: { connectors: ConnectorCatalogEntry[]; onSetup: (connector: ConnectorCatalogEntry) => void }) {
   const grouped = useMemo(() => {
     const groups: Record<string, ConnectorCatalogEntry[]> = {}
+
     for (const c of connectors) {
       const key = c.category
-      if (!groups[key]) groups[key] = []
+
+      if (!groups[key]) {groups[key] = []}
       groups[key].push(c)
     }
+
     return groups
   }, [connectors])
 
@@ -530,6 +559,7 @@ function MarketplaceTab({ connectors, onSetup }: { connectors: ConnectorCatalogE
       {(Object.entries(grouped) as [ServiceCategory, ConnectorCatalogEntry[]][]).map(([category, items]) => {
         const CatIcon = CATEGORY_ICONS[category] || Package
         const categoryLabel = category === 'messaging' ? 'Messaging' : category === 'automation' ? 'Automation' : category === 'developer-tools' ? 'Developer Tools' : category === 'storage' ? 'Storage' : category === 'productivity' ? 'Productivity' : 'AI Models'
+
         return (
           <section key={category}>
             <div className="mb-3 flex items-center gap-2">
@@ -539,7 +569,7 @@ function MarketplaceTab({ connectors, onSetup }: { connectors: ConnectorCatalogE
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {items.map(connector => (
-                <ConnectorCard key={connector.id} connector={connector} onSetup={onSetup} />
+                <ConnectorCard connector={connector} key={connector.id} onSetup={onSetup} />
               ))}
             </div>
           </section>
@@ -623,7 +653,7 @@ function SyncTab({
         <h3 className="mb-2 text-sm font-semibold">Service Sync Status</h3>
         <div className="space-y-1">
           {services.filter(s => s.enabled).map(service => (
-            <div key={service.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2">
+            <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2" key={service.id}>
               <StatusDot tone={service.connected ? 'good' : 'warn'} />
               <span className="min-w-0 flex-1 text-sm font-medium">{service.name}</span>
               {service.lastSync && (
@@ -644,7 +674,7 @@ function SyncTab({
           <h3 className="mb-2 text-sm font-semibold">Sync Jobs</h3>
           <div className="space-y-1">
             {syncJobs.map(job => (
-              <div key={job.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2">
+              <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2" key={job.id}>
                 <StatusDot tone={job.status === 'success' ? 'good' : job.status === 'error' ? 'bad' : job.status === 'syncing' ? 'warn' : 'muted'} />
                 <span className="min-w-0 flex-1 text-sm font-medium">{job.name}</span>
                 <span className="text-xs capitalize text-(--ui-text-tertiary)">{job.status}</span>

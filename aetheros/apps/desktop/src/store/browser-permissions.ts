@@ -44,6 +44,7 @@ export function addPermissionRequest(
   reason: string
 ) {
   const state = $browserPermissions.get()
+
   const req: BrowserPermissionRequest = {
     id: `perm_${Date.now()}`,
     permissionType,
@@ -52,13 +53,16 @@ export function addPermissionRequest(
     timestamp: new Date().toISOString(),
     status: 'pending',
   }
+
   $browserPermissions.set({ ...state, pendingRequests: [...state.pendingRequests, req] })
 }
 
 export function grantPermission(requestId: string, duration: 'once' | 'session' | 'permanent' = 'once') {
   const state = $browserPermissions.get()
   const req = state.pendingRequests.find(r => r.id === requestId)
-  if (!req) return
+
+  if (!req) {return}
+
   const grant: BrowserPermissionGrant = {
     permissionType: req.permissionType,
     url: req.url,
@@ -66,6 +70,7 @@ export function grantPermission(requestId: string, duration: 'once' | 'session' 
     duration,
     grantedAt: new Date().toISOString(),
   }
+
   $browserPermissions.set({
     ...state,
     pendingRequests: state.pendingRequests.filter(r => r.id !== requestId),
@@ -85,6 +90,7 @@ export function denyPermission(requestId: string) {
 
 export function blockDomain(domain: string) {
   const state = $browserPermissions.get()
+
   if (!state.domainBlocklist.includes(domain)) {
     $browserPermissions.set({ ...state, domainBlocklist: [...state.domainBlocklist, domain] })
   }

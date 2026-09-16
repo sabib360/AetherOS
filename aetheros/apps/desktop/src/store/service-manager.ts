@@ -57,14 +57,18 @@ const patch = (u: Partial<ServiceManagerState>) =>
   $serviceManager.set({ ...$serviceManager.get(), ...u })
 
 export function setServiceManagerTab(tab: ServiceManagerState['selectedTab']) { patch({ selectedTab: tab }) }
+
 export function setLogFilter(filter: ServiceManagerState['logFilter']) { patch({ logFilter: filter }) }
+
 export function setAutoRefresh(v: boolean) { patch({ autoRefresh: v }) }
+
 export function selectService(id: string | null) { patch({ selectedServiceId: id }) }
 
 export function updateServiceStatus(id: string, status: ManagedService['status'], extras?: Partial<ManagedService>) {
   const services = $serviceManager.get().services.map(s =>
     s.id === id ? { ...s, ...extras, status } : s
   )
+
   patch({ services })
 }
 
@@ -76,5 +80,6 @@ export function toggleServiceAutoRestart(id: string) {
   const services = $serviceManager.get().services.map(s =>
     s.id === id ? { ...s, autoRestart: !s.autoRestart } : s
   )
+
   patch({ services })
 }

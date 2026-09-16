@@ -2,8 +2,6 @@ import { useStore } from '@nanostores/react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { AutoRepairPanel } from '@/components/dashboard/auto-repair-panel'
 import { BackupPanel } from '@/components/dashboard/backup-panel'
@@ -12,8 +10,10 @@ import { RuntimePanel } from '@/components/dashboard/runtime-panel'
 import { StatsCard } from '@/components/dashboard/stats-card'
 import { SystemMetrics } from '@/components/dashboard/system-metrics'
 import { useEngineBridge } from '@/components/dashboard/use-engine-bridge'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { $activityFeed, $backupState, $dashboardMetrics, $dashboardView, addActivityEvent, setDashboardView, simulateDashboardData } from '@/store/dashboard'
+import { $dashboardMetrics, $dashboardView, addActivityEvent, setDashboardView, simulateDashboardData } from '@/store/dashboard'
 import { $healthStatus, $securityStatus, $syncStatus, $systemStats, $tokenUsage } from '@/store/system'
 
 const TABS = [
@@ -72,13 +72,13 @@ export function DashboardView() {
         <div className="flex items-center gap-1 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-tertiary)/20 p-0.5">
           {TABS.map(tab => (
             <button
-              key={tab.id}
               className={cn(
                 'rounded-md px-3 py-1.5 text-xs font-medium transition-all',
                 view === tab.id
                   ? 'bg-(--ui-bg-primary) text-(--ui-text-primary) shadow-sm'
                   : 'text-(--ui-text-tertiary) hover:text-(--ui-text-primary)'
               )}
+              key={tab.id}
               onClick={() => setDashboardView(tab.id)}
               type="button"
             >
@@ -87,7 +87,7 @@ export function DashboardView() {
           ))}
         </div>
 
-        {view === 'overview' && <OverviewTab stats={stats} health={health} tokens={tokens} metrics={metrics} />}
+        {view === 'overview' && <OverviewTab health={health} metrics={metrics} stats={stats} tokens={tokens} />}
         {view === 'health' && <HealthTab />}
         {view === 'backup' && <BackupTab />}
         {view === 'runtime' && <RuntimeTab />}
@@ -101,30 +101,30 @@ function OverviewTab({ stats, health, tokens, metrics }: { stats: any; health: a
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatsCard
+          detail={stats?.platform ?? ''}
           icon="dashboard"
           label="CPU"
-          value={stats ? `${stats.cpu}%` : '—'}
-          detail={stats?.platform ?? ''}
           trend={metrics ? { direction: stats && stats.cpu > 50 ? 'up' : 'down', value: `${metrics.cpu.average}% avg` } : undefined}
+          value={stats ? `${stats.cpu}%` : '—'}
         />
         <StatsCard
+          detail={stats ? `${stats.memory.percent}% used` : ''}
           icon="symbol-method"
           label="Memory"
           value={stats ? `${Math.round(stats.memory.used / 1024)}GB / ${Math.round(stats.memory.total / 1024)}GB` : '—'}
-          detail={stats ? `${stats.memory.percent}% used` : ''}
         />
         <StatsCard
+          detail={`${health?.services?.length ?? 0} services`}
           icon="check"
           label="Status"
           value={health?.overall === 'healthy' ? 'All Systems Go' : health?.overall ?? '—'}
-          detail={`${health?.services?.length ?? 0} services`}
           valueClass={health?.overall === 'healthy' ? 'text-emerald-500' : health?.overall === 'degraded' ? 'text-amber-500' : undefined}
         />
         <StatsCard
+          detail={`${tokens.input} in / ${tokens.output} out`}
           icon="symbol-method"
           label="Tokens"
           value={tokens.total > 0 ? tokens.total.toLocaleString() : '0'}
-          detail={`${tokens.input} in / ${tokens.output} out`}
         />
       </div>
 

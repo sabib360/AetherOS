@@ -129,6 +129,30 @@ contextBridge.exposeInMainWorld('aetherosDesktop', {
       return () => ipcRenderer.removeListener('aetheros:updates:progress', listener)
     }
   },
+  // Signed-package updater (UpdateManager in main). Renderer may REQUEST
+  // check/download/install/rollback; main validates every call and owns
+  // staging + install + rollback. No direct installer control from UI.
+  signedUpdater: {
+    getState: () => ipcRenderer.invoke('update:get-state'),
+    getConfig: () => ipcRenderer.invoke('update:get-config'),
+    setConfig: config => ipcRenderer.invoke('update:set-config', config),
+    check: force => ipcRenderer.invoke('update:check', force === true),
+    download: () => ipcRenderer.invoke('update:download'),
+    install: opts => ipcRenderer.invoke('update:install', opts),
+    rollback: () => ipcRenderer.invoke('update:rollback'),
+    cancelDownload: () => ipcRenderer.invoke('update:cancel-download'),
+    getHistory: () => ipcRenderer.invoke('update:get-history'),
+    onStateChange: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('update:state-change', listener)
+      return () => ipcRenderer.removeListener('update:state-change', listener)
+    },
+    onProgress: callback => {
+      const listener = (_event, payload) => callback(payload)
+      ipcRenderer.on('update:progress', listener)
+      return () => ipcRenderer.removeListener('update:progress', listener)
+    }
+  },
   themes: {
     fetchMarketplace: id => ipcRenderer.invoke('aetheros:vscode-theme:fetch', id),
     searchMarketplace: query => ipcRenderer.invoke('aetheros:vscode-theme:search', query)

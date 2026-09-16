@@ -1,14 +1,16 @@
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { getSkills, getToolsets, toggleSkill, toggleToolset } from '@/aetheros'
 import { PageLoader } from '@/components/page-loader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Switch } from '@/components/ui/switch'
 import { TextTab, TextTabMeta } from '@/components/ui/text-tab'
-import { getSkills, getToolsets, toggleSkill, toggleToolset } from '@/aetheros'
 import { useI18n } from '@/i18n'
+import type { RiskTier } from '@/lib/agi-states'
+import { CAPABILITY_LABEL, describeToolset, RISK_LABEL, type ToolCapability } from '@/lib/tool-registry'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import type { SkillInfo, ToolsetInfo } from '@/types/aetheros'
@@ -292,6 +294,7 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
                   const tools = toolNames(toolset)
                   const label = toolsetDisplayLabel(toolset)
                   const expanded = expandedToolset === toolset.name
+                  const profile = describeToolset(toolset)
 
                   return (
                     <div className="px-0 py-2.5" key={toolset.name}>
@@ -322,6 +325,10 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
                       <p className="mt-1 text-xs text-muted-foreground">
                         {asText(toolset.description) || t.skills.noDescription}
                       </p>
+                      <ToolsetTrustRow
+                        capabilities={profile.capabilities}
+                        risk={profile.risk}
+                      />
                       {tools.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {tools.map(name => (
@@ -347,8 +354,30 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
   )
 }
 
-function StatusPill({ active, children }: { active: boolean; children: string }) {
+const RISK_TONE: Record<RiskTier, string> = {
+  low: 'text-muted-foreground',
+  medium: 'text-amber-500',
+  high: 'text-red-500',
+  destructive: 'font-semibold text-red-500',
+}
+
+// Advisory capability + risk badges from the tool registry (live toolset
+// joined with static capability knowledge). Enforcement stays server-side;
+// these badges only make scope visible before the user enables a toolset.
+function ToolsetTrustRow({ capabilities, risk }: { capabilities: ToolCapability[]; risk: RiskTier }) {
   return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      <span className={cn('text-[0.65rem] font-medium', RISK_TONE[risk])}>{RISK_LABEL[risk]}</span>
+      {capabilities.map(cap => (
+        <Badge className="text-[0.6rem]" key={cap} variant="outline">
+          {CAPABILITY_LABEL[cap]}
+        </Badge>
+      ))}
+    </div>
+  )
+}
+
+function StatusPill({ active, children }: { active: boolean; children: string }) {  return (
     <Badge
       className={
         active ? 'bg-(--ui-bg-tertiary) text-(--ui-text-secondary)' : 'bg-(--ui-bg-quinary) text-(--ui-text-tertiary)'

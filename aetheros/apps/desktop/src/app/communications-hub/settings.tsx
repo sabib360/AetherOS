@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react'
+
 import { $communications, setPlatformStatus, updateAIConfig, updateNotificationConfig, updateSecurity } from '@/store/communications'
-import type { CommsPlatformId } from '@/store/communications'
 import { $contacts } from '@/store/communications-contacts'
 
 const PLATFORM_NAMES: Record<string, string> = {
@@ -30,7 +30,7 @@ export function CommsSettings() {
           <h2 className="mb-3 text-sm font-semibold">Connected Accounts</h2>
           <div className="space-y-2">
             {comms.platformConnections.map(pc => (
-              <div key={pc.id} className="flex items-center justify-between rounded-lg border border-(--ui-stroke-tertiary) p-3">
+              <div className="flex items-center justify-between rounded-lg border border-(--ui-stroke-tertiary) p-3" key={pc.id}>
                 <div className="flex items-center gap-3">
                   <div className="flex size-8 items-center justify-center rounded-full" style={{ backgroundColor: pc.color + '20' }}>
                     <span className={`codicon codicon-${pc.icon} text-sm`} style={{ color: pc.color }} />
@@ -49,12 +49,12 @@ export function CommsSettings() {
                         <span className="codicon codicon-primitive-dot" />
                         {pc.online ? 'Online' : 'Offline'}
                       </span>
-                      <button onClick={() => setPlatformStatus(pc.id, false, false)} className="rounded-md bg-red-500/10 px-2.5 py-1 text-xs text-red-500">
+                      <button className="rounded-md bg-red-500/10 px-2.5 py-1 text-xs text-red-500" onClick={() => setPlatformStatus(pc.id, false, false)}>
                         Disconnect
                       </button>
                     </>
                   ) : (
-                    <button onClick={() => setPlatformStatus(pc.id, true, true)} className="rounded-md bg-primary px-2.5 py-1 text-xs text-white">
+                    <button className="rounded-md bg-primary px-2.5 py-1 text-xs text-white" onClick={() => setPlatformStatus(pc.id, true, true)}>
                       Connect
                     </button>
                   )}
@@ -69,7 +69,7 @@ export function CommsSettings() {
           <h2 className="mb-3 text-sm font-semibold">Authentication Methods</h2>
           <div className="space-y-2">
             {Object.entries(PLATFORM_AUTH).map(([id, auth]) => (
-              <div key={id} className="rounded-lg border border-(--ui-stroke-tertiary) p-3">
+              <div className="rounded-lg border border-(--ui-stroke-tertiary) p-3" key={id}>
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-medium">{PLATFORM_NAMES[id] || id}</p>
@@ -87,39 +87,39 @@ export function CommsSettings() {
           <h2 className="mb-3 text-sm font-semibold">AI Processing</h2>
           <div className="space-y-3 rounded-lg border border-(--ui-stroke-tertiary) p-4">
             <ToggleRow
-              label="Smart Suggestions"
-              description="Suggest AI replies for incoming messages"
               checked={comms.aiConfig.smartSuggestions}
+              description="Suggest AI replies for incoming messages"
+              label="Smart Suggestions"
               onChange={v => updateAIConfig({ smartSuggestions: v })}
             />
             <ToggleRow
-              label="Auto Reply"
-              description="Automatically reply to messages based on rules"
               checked={comms.aiConfig.autoReply}
+              description="Automatically reply to messages based on rules"
+              label="Auto Reply"
               onChange={v => updateAIConfig({ autoReply: v })}
             />
             <ToggleRow
-              label="Sentiment Analysis"
-              description="Detect message sentiment automatically"
               checked={comms.aiConfig.sentimentAnalysis}
+              description="Detect message sentiment automatically"
+              label="Sentiment Analysis"
               onChange={v => updateAIConfig({ sentimentAnalysis: v })}
             />
             <ToggleRow
-              label="Priority Detection"
-              description="Classify messages by urgency automatically"
               checked={comms.aiConfig.priorityDetection}
+              description="Classify messages by urgency automatically"
+              label="Priority Detection"
               onChange={v => updateAIConfig({ priorityDetection: v })}
             />
             <ToggleRow
-              label="Task Extraction"
-              description="Extract action items and tasks from messages"
               checked={comms.aiConfig.taskExtraction}
+              description="Extract action items and tasks from messages"
+              label="Task Extraction"
               onChange={v => updateAIConfig({ taskExtraction: v })}
             />
             <ToggleRow
-              label="Summarize Enabled"
-              description="Generate conversation summaries"
               checked={comms.aiConfig.summarizeEnabled}
+              description="Generate conversation summaries"
+              label="Summarize Enabled"
               onChange={v => updateAIConfig({ summarizeEnabled: v })}
             />
           </div>
@@ -130,27 +130,27 @@ export function CommsSettings() {
           <h2 className="mb-3 text-sm font-semibold">Notification Preferences</h2>
           <div className="space-y-3 rounded-lg border border-(--ui-stroke-tertiary) p-4">
             <ToggleRow
-              label="Desktop Notifications"
-              description="Show desktop notifications for new messages"
               checked={comms.notificationConfig.desktopNotifications}
+              description="Show desktop notifications for new messages"
+              label="Desktop Notifications"
               onChange={v => updateNotificationConfig({ desktopNotifications: v })}
             />
             <ToggleRow
-              label="Sound"
-              description="Play notification sounds"
               checked={comms.notificationConfig.soundEnabled}
+              description="Play notification sounds"
+              label="Sound"
               onChange={v => updateNotificationConfig({ soundEnabled: v })}
             />
             <ToggleRow
-              label="Do Not Disturb"
-              description="Silence all notifications"
               checked={comms.notificationConfig.doNotDisturb}
+              description="Silence all notifications"
+              label="Do Not Disturb"
               onChange={v => updateNotificationConfig({ doNotDisturb: v })}
             />
             <ToggleRow
-              label="Priority Mode"
-              description="Only show high priority and urgent notifications"
               checked={comms.notificationConfig.priorityMode}
+              description="Only show high priority and urgent notifications"
+              label="Priority Mode"
               onChange={v => updateNotificationConfig({ priorityMode: v })}
             />
           </div>
@@ -161,27 +161,27 @@ export function CommsSettings() {
           <h2 className="mb-3 text-sm font-semibold">Security & Privacy</h2>
           <div className="space-y-3 rounded-lg border border-(--ui-stroke-tertiary) p-4">
             <ToggleRow
-              label="Encrypted Token Storage"
-              description="Encrypt stored OAuth tokens and credentials"
               checked={comms.security.encryptedTokens}
+              description="Encrypt stored OAuth tokens and credentials"
+              label="Encrypted Token Storage"
               onChange={v => updateSecurity({ encryptedTokens: v })}
             />
             <ToggleRow
-              label="Credential Vault"
-              description="Use system credential vault for password storage"
               checked={comms.security.credentialVault}
+              description="Use system credential vault for password storage"
+              label="Credential Vault"
               onChange={v => updateSecurity({ credentialVault: v })}
             />
             <ToggleRow
-              label="Permission Manager"
-              description="Require permission checks for sensitive operations"
               checked={comms.security.permissionManager}
+              description="Require permission checks for sensitive operations"
+              label="Permission Manager"
               onChange={v => updateSecurity({ permissionManager: v })}
             />
             <ToggleRow
-              label="Audit Log"
-              description="Log all communications activity for review"
               checked={comms.security.auditLog}
+              description="Log all communications activity for review"
+              label="Audit Log"
               onChange={v => updateSecurity({ auditLog: v })}
             />
           </div>
@@ -217,7 +217,7 @@ function ToggleRow({ label, description, checked, onChange }: { label: string; d
         <p className="text-[10px] text-(--ui-text-tertiary)">{description}</p>
       </div>
       <label className="relative ml-3 inline-flex cursor-pointer items-center">
-        <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
+        <input checked={checked} className="peer sr-only" onChange={e => onChange(e.target.checked)} type="checkbox" />
         <div className="h-4 w-7 rounded-full bg-(--ui-bg-quaternary) after:absolute after:left-[2px] after:top-[2px] after:size-3 after:rounded-full after:bg-white after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full" />
       </label>
     </div>

@@ -1,6 +1,5 @@
 import { useStore } from '@nanostores/react'
 
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { $setupWizard, updateWorkspace } from '@/store/setup-wizard'
@@ -19,7 +18,8 @@ export function WorkspaceStep() {
 
   const browseFolder = (field: keyof typeof DEFAULT_PATHS) => {
     const dir = ''  // In real app, use Electron dialog.showOpenDialog
-    if (dir) updateWorkspace({ [field]: dir })
+
+    if (dir) {updateWorkspace({ [field]: dir })}
   }
 
   return (
@@ -38,15 +38,15 @@ export function WorkspaceStep() {
           { key: 'cache' as const, label: 'Cache', placeholder: '~/aetheros/cache' },
           { key: 'backups' as const, label: 'Backups', placeholder: '~/aetheros/backups' }
         ].map(({ key, label, placeholder }) => (
-          <div key={key} className="space-y-2">
+          <div className="space-y-2" key={key}>
             <Label htmlFor={key}>{label}</Label>
             <div className="flex gap-2">
               <Input
+                className="flex-1 font-mono text-sm"
                 id={key}
+                onChange={e => updateWorkspace({ [key]: e.target.value })}
                 placeholder={placeholder}
                 value={w[key]}
-                onChange={e => updateWorkspace({ [key]: e.target.value })}
-                className="flex-1 font-mono text-sm"
               />
             </div>
           </div>

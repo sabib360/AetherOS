@@ -38,20 +38,20 @@ Your request
 
 ```bash
 # Add a second OpenRouter key
-hermes auth add openrouter --api-key sk-or-v1-your-second-key
+aetheros auth add openrouter --api-key sk-or-v1-your-second-key
 
 # Add a second Anthropic key
-hermes auth add anthropic --type api-key --api-key sk-ant-api03-your-second-key
+aetheros auth add anthropic --type api-key --api-key sk-ant-api03-your-second-key
 
 # Add an Anthropic OAuth credential (requires Claude Max plan + extra usage credits)
-hermes auth add anthropic --type oauth
+aetheros auth add anthropic --type oauth
 # Opens browser for OAuth login
 ```
 
 查看你的池：
 
 ```bash
-hermes auth list
+aetheros auth list
 ```
 
 输出：
@@ -70,10 +70,10 @@ anthropic (3 credentials):
 
 ## 交互式管理
 
-不带子命令运行 `hermes auth` 以进入交互式向导：
+不带子命令运行 `aetheros auth` 以进入交互式向导：
 
 ```bash
-hermes auth
+aetheros auth
 ```
 
 这会显示完整的池状态并提供操作菜单：
@@ -87,7 +87,7 @@ What would you like to do?
   5. Exit
 ```
 
-对于同时支持 API 密钥和 OAuth 的提供商（Anthropic、Nous、Codex），添加流程会询问类型：
+对于同时支持 API 密钥和 OAuth 的提供商（Anthropic、AetherOS、Codex），添加流程会询问类型：
 
 ```
 anthropic supports both API keys and OAuth login.
@@ -100,18 +100,18 @@ Type [1/2]:
 
 | 命令 | 说明 |
 |---------|-------------|
-| `hermes auth` | 交互式池管理向导 |
-| `hermes auth list` | 显示所有池和凭证 |
-| `hermes auth list <provider>` | 显示指定提供商的池 |
-| `hermes auth add <provider>` | 添加凭证（提示选择类型和密钥） |
-| `hermes auth add <provider> --type api-key --api-key <key>` | 非交互式添加 API 密钥 |
-| `hermes auth add <provider> --type oauth` | 通过浏览器登录添加 OAuth 凭证 |
-| `hermes auth remove <provider> <index>` | 按从 1 开始的索引删除凭证 |
-| `hermes auth reset <provider>` | 清除所有冷却时间/耗尽状态 |
+| `aetheros auth` | 交互式池管理向导 |
+| `aetheros auth list` | 显示所有池和凭证 |
+| `aetheros auth list <provider>` | 显示指定提供商的池 |
+| `aetheros auth add <provider>` | 添加凭证（提示选择类型和密钥） |
+| `aetheros auth add <provider> --type api-key --api-key <key>` | 非交互式添加 API 密钥 |
+| `aetheros auth add <provider> --type oauth` | 通过浏览器登录添加 OAuth 凭证 |
+| `aetheros auth remove <provider> <index>` | 按从 1 开始的索引删除凭证 |
+| `aetheros auth reset <provider>` | 清除所有冷却时间/耗尽状态 |
 
 ## 轮换策略
 
-通过 `hermes auth` → "Set rotation strategy" 配置，或在 `config.yaml` 中设置：
+通过 `aetheros auth` → "Set rotation strategy" 配置，或在 `config.yaml` 中设置：
 
 ```yaml
 credential_pool_strategies:
@@ -143,17 +143,17 @@ credential_pool_strategies:
 
 自定义 OpenAI 兼容端点（Together.ai、RunPod、本地服务器）拥有各自的池，以 `config.yaml` 中 `custom_providers` 的端点名称作为键。
 
-通过 `hermes model` 设置自定义端点时，会自动生成类似 "Together.ai" 或 "Local (localhost:8080)" 的名称，该名称即成为池的键。
+通过 `aetheros model` 设置自定义端点时，会自动生成类似 "Together.ai" 或 "Local (localhost:8080)" 的名称，该名称即成为池的键。
 
 ```bash
-# After setting up a custom endpoint via hermes model:
-hermes auth list
+# After setting up a custom endpoint via aetheros model:
+aetheros auth list
 # Shows:
 #   Together.ai (1 credential):
 #     #1  config key    api_key config:Together.ai ←
 
 # Add a second key for the same endpoint:
-hermes auth add Together.ai --api-key sk-together-second-key
+aetheros auth add Together.ai --api-key sk-together-second-key
 ```
 
 自定义端点池以 `custom:` 前缀存储在 `auth.json` 的 `credential_pool` 下：
@@ -174,13 +174,13 @@ Aetheros 在启动时自动从多个来源发现凭证并初始化池：
 | 来源 | 示例 | 自动初始化？ |
 |--------|---------|-------------|
 | 环境变量 | `OPENROUTER_API_KEY`、`ANTHROPIC_API_KEY` | 是 |
-| OAuth 令牌（auth.json） | Codex device code、Nous device code | 是 |
+| OAuth 令牌（auth.json） | Codex device code、AetherOS device code | 是 |
 | Claude Code 凭证 | `~/.claude/.credentials.json` | 是（Anthropic） |
 | Aetheros PKCE OAuth | `~/.aetheros/auth.json` | 是（Anthropic） |
 | 自定义端点配置 | `config.yaml` 中的 `model.api_key` | 是（自定义端点） |
-| 手动条目 | 通过 `hermes auth add` 添加 | 持久化至 auth.json |
+| 手动条目 | 通过 `aetheros auth add` 添加 | 持久化至 auth.json |
 
-自动初始化的条目在每次池加载时更新——如果你删除了某个环境变量，其池条目会自动清除。通过 `hermes auth add` 添加的手动条目永远不会被自动清除。
+自动初始化的条目在每次池加载时更新——如果你删除了某个环境变量，其池条目会自动清除。通过 `aetheros auth add` 添加的手动条目永远不会被自动清除。
 
 ## 委托与子代理共享
 

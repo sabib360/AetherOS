@@ -2,7 +2,6 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { ErrorState } from '@/components/ui/error-state'
 import { clearCrashRecord, hardReset, reloadApp } from '@/lib/crash-recovery'
 
 interface CrashRecoveryProps {
@@ -24,6 +23,7 @@ export class CrashRecoveryBoundary extends Component<CrashRecoveryProps, CrashRe
   componentDidCatch(error: Error, info: ErrorInfo) {
     this.setState(prev => ({ crashCount: prev.crashCount + 1 }))
     console.error('[crash-recovery]', error, info.componentStack)
+
     try {
       const record = JSON.parse(localStorage.getItem('aetheros.desktop.crashRecovery') || '{}')
       record.attempts = (record.attempts || 0) + 1
@@ -48,7 +48,7 @@ export class CrashRecoveryBoundary extends Component<CrashRecoveryProps, CrashRe
   }
 
   render() {
-    if (!this.state.error) return this.props.children
+    if (!this.state.error) {return this.props.children}
 
     const { crashCount } = this.state
 

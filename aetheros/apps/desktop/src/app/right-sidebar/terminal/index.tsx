@@ -3,10 +3,11 @@ import '@xterm/xterm/css/xterm.css'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Loader } from '@/components/ui/loader'
+import { StatusDot } from '@/components/ui/status-dot'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { cn } from '@/lib/utils'
 
-import { SidebarPanelLabel } from '../../shell/sidebar-label'
 import { setTerminalTakeover } from '../store'
 
 import { addSelectionShortcutLabel } from './selection'
@@ -20,17 +21,38 @@ interface TerminalTabProps {
 export function TerminalTab({ cwd, onAddSelectionToChat }: TerminalTabProps) {
   const { t } = useI18n()
 
-  const { addSelectionToChat, hostRef, selection, selectionStyle, shellName, status } = useTerminalSession({
+  const { addSelectionToChat, hostRef, selection, selectionStyle, shellName, status, riskLevel, policyViolation } = useTerminalSession({
     cwd,
     onAddSelectionToChat
   })
 
   const label = t.rightSidebar.terminalHide
 
+  const riskLabels: Record<string, string> = {
+    safe: 'SAFE',
+    warning: 'WARNING',
+    high: 'HIGH RISK',
+    blocked: 'BLOCKED'
+  }
+
+  const riskColors: Record<string, string> = {
+    safe: 'text-emerald-400 bg-emerald-500/10',
+    warning: 'text-amber-400 bg-amber-500/10',
+    high: 'text-red-400 bg-red-500/10',
+    blocked: 'text-gray-400 bg-gray-500/10'
+  }
+
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
-        <SidebarPanelLabel className="text-(--ui-text-secondary)!">{shellName}</SidebarPanelLabel>
+        <span className="text-(--ui-text-secondary)! font-medium">{shellName}</span>
+        {riskLevel && (
+          <StatusDot
+            className={cn('ml-2', riskColors[riskLevel])}
+            size="sm"
+            status={riskLevel as any}
+          />
+        )}
         <Tip label={label}>
           <Button
             aria-label={label}
@@ -53,6 +75,12 @@ export function TerminalTab({ cwd, onAddSelectionToChat }: TerminalTabProps) {
               strokeScale={0.68}
               type="spiral-search"
             />
+          </div>
+        )}
+        {policyViolation && (
+          <div className="absolute top-2 right-2 bg-red-500/20 border border-red-500/20 rounded p-2 text-xs text-red-400">
+            <span className="codicon codicon-alert" />
+            <span>Policy violation: {policyViolation}</span>
           </div>
         )}
         {selection.trim() && (
@@ -79,7 +107,8 @@ export function TerminalTab({ cwd, onAddSelectionToChat }: TerminalTabProps) {
             with the app and follows light/dark; the xterm canvas itself is
             painted the resolved surface color in use-terminal-session. */}
         <div
-          className="h-full min-h-0 overflow-hidden text-(--ui-text-secondary) [&_.xterm]:h-full [&_.xterm-screen]:bg-(--ui-editor-surface-background)! [&_.xterm-viewport]:bg-(--ui-editor-surface-background)!"
+          className="h-full min-h-0 overflow-hidden text-(--ui-text-secondary) [&_.xterm]:h-full [&_.xterm-screen]:bg-(--ui-editor-surface-background)!
+          [&_.xterm-viewport]:bg-(--ui-editor-surface-background)!"
           ref={hostRef}
         />
       </div>

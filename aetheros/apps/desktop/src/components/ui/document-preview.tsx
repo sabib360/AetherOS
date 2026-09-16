@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { extractDocumentText, getDocumentColor, getDocumentIcon, type ExtractedText } from '@/lib/document-intelligence'
+import { extractDocumentText, type ExtractedText, getDocumentColor, getDocumentIcon } from '@/lib/document-intelligence'
 import { cn } from '@/lib/utils'
 
 export interface DocumentPreviewProps {
@@ -34,8 +34,10 @@ export function DocumentPreview({
 
     async function load() {
       setLoading(true)
+
       try {
         let result: ExtractedText
+
         if (file) {
           result = await extractDocumentText(file, fileName)
         } else if (url) {
@@ -45,21 +47,24 @@ export function DocumentPreview({
         } else {
           result = { text: '', confidence: 0 }
         }
-        if (!cancelled) setExtracted(result)
+
+        if (!cancelled) {setExtracted(result)}
       } catch {
-        if (!cancelled) setExtracted({ text: '', confidence: 0, error: 'Failed to extract' })
+        if (!cancelled) {setExtracted({ text: '', confidence: 0, error: 'Failed to extract' })}
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {setLoading(false)}
       }
     }
 
     load()
+
     return () => { cancelled = true }
   }, [file, url, fileName])
 
   const text = extracted?.text || ''
   const displayText = expanded ? text : text.slice(0, maxPreviewLength)
   const hasMore = text.length > maxPreviewLength
+
   const confidenceLabel = extracted
     ? extracted.confidence >= 0.8
       ? 'High confidence'
@@ -75,7 +80,7 @@ export function DocumentPreview({
           className="flex h-8 w-8 items-center justify-center rounded"
           style={{ backgroundColor: `${docColor}20`, color: docColor }}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <svg fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
             <path d="M4 1h5.5L13 4.5V14a1 1 0 01-1 1H4a1 1 0 01-1-1V2a1 1 0 011-1zm5 0v3.5h3.5" />
           </svg>
         </div>

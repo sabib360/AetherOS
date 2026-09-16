@@ -77,7 +77,8 @@ export const $wizardConfig = atom<WizardConfig>({
 
 export function scaffoldProject(project: ExtensionProject) {
   const existing = $projects.get().find(p => p.path === project.path)
-  if (existing) return
+
+  if (existing) {return}
   $projects.set([...$projects.get(), project])
 }
 
@@ -92,6 +93,7 @@ export function validateProject(result: ValidationResult) {
 export function enableDevMode() {
   $devMode.set(true)
   const active = $activeProject.get()
+
   if (active) {
     $activeProject.set({ ...active, devMode: true })
   }
@@ -100,6 +102,7 @@ export function enableDevMode() {
 export function disableDevMode() {
   $devMode.set(false)
   const active = $activeProject.get()
+
   if (active) {
     $activeProject.set({ ...active, devMode: false })
   }
@@ -109,6 +112,7 @@ export function toggleHotReload() {
   const next = !$hotReload.get()
   $hotReload.set(next)
   const active = $activeProject.get()
+
   if (active) {
     $activeProject.set({ ...active, hotReload: next })
   }
@@ -124,6 +128,7 @@ export function generateDocs(result: BuildResult) {
 
 export function setActiveProject(project: ExtensionProject | null) {
   $activeProject.set(project)
+
   if (project) {
     $devMode.set(project.devMode)
     $hotReload.set(project.hotReload)

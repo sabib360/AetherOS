@@ -1,12 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   $browserAutomation,
-  createWorkflow, updateWorkflow, deleteWorkflow, setActiveWorkflow,
-  setBuilderOpen, setSelectedNode, setEditingNode,
-  addNodeToWorkflow, removeNodeFromWorkflow, connectNodes,
-  updateNodeConfig, updateNodePosition, setWorkflowSchedule,
-  addExecution, updateExecution,
+  addExecution, addNodeToWorkflow, connectNodes, createWorkflow,
+  deleteWorkflow, removeNodeFromWorkflow, setActiveWorkflow,
+  setBuilderOpen, setSelectedNode,
+  setWorkflowSchedule, updateExecution, updateNodeConfig,
+  updateNodePosition, updateWorkflow,
 } from './browser-automation'
 
 describe('browser-automation store', () => {

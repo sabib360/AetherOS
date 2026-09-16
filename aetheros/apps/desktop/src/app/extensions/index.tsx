@@ -1,4 +1,3 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
 
 import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { EmptyState } from '@/app/projects'
@@ -6,9 +5,9 @@ import { EmptyState } from '@/app/projects'
 function ExtensionsList() {
   return (
     <EmptyState
+      description="Install and manage AetherOS extensions"
       icon="extensions"
       title="Extensions"
-      description="Install and manage AetherOS extensions"
     />
   )
 }
@@ -16,9 +15,9 @@ function ExtensionsList() {
 function MarketplaceView() {
   return (
     <EmptyState
+      description="Browse the extensions marketplace"
       icon="package"
       title="Marketplace"
-      description="Browse the extensions marketplace"
     />
   )
 }
@@ -26,9 +25,9 @@ function MarketplaceView() {
 function McpView() {
   return (
     <EmptyState
+      description="Manage Model Context Protocol servers"
       icon="server"
       title="MCP Servers"
-      description="Manage Model Context Protocol servers"
     />
   )
 }

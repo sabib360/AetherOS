@@ -43,26 +43,32 @@ export function notify(title: string, message: string, level: NotificationLevel 
   }
 
   history.unshift(notification)
-  if (history.length > MAX_HISTORY) history.pop()
+
+  if (history.length > MAX_HISTORY) {history.pop()}
 
   listeners.forEach(l => l(notification))
+
   return notification
 }
 
 export function onNotification(listener: (n: JarvisNotification) => void): () => void {
   listeners.add(listener)
+
   return () => listeners.delete(listener)
 }
 
 export function getNotifications(limit = 50, unreadOnly = false): JarvisNotification[] {
   let items = history
-  if (unreadOnly) items = items.filter(n => !n.read)
+
+  if (unreadOnly) {items = items.filter(n => !n.read)}
+
   return items.slice(0, limit)
 }
 
 export function markRead(id: string): void {
   const n = history.find(n => n.id === id)
-  if (n) n.read = true
+
+  if (n) {n.read = true}
 }
 
 export function markAllRead(): void {
@@ -80,5 +86,6 @@ export function getUnreadCount(): number {
 export function getNotificationStats(): { total: number; unread: number; byLevel: Record<string, number> } {
   const byLevel: Record<string, number> = {}
   history.forEach(n => { byLevel[n.level] = (byLevel[n.level] ?? 0) + 1 })
+
   return { total: history.length, unread: getUnreadCount(), byLevel }
 }

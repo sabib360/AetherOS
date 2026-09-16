@@ -53,6 +53,7 @@ export default [
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
       '@typescript-eslint/no-unused-vars': 'off',
       curly: ['error', 'all'],
+      'no-empty': ['error', { allowEmptyCatch: true }],
       'no-fallthrough': ['error', { allowEmptyCase: true }],
       'no-undef': 'off',
       'no-unused-vars': 'off',
@@ -111,6 +112,9 @@ export default [
       ecmaVersion: 'latest',
       globals: { ...globals.node },
       sourceType: 'commonjs'
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }]
     }
   },
   {

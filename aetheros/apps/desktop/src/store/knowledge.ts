@@ -331,12 +331,19 @@ export const $knowledge = atom<KnowledgeState>(initialState)
 const patch = (update: Partial<KnowledgeState>) => $knowledge.set({ ...$knowledge.get(), ...update })
 
 export function setKnowledgeSection(section: KnowledgeSection) { patch({ activeSection: section }) }
+
 export function setKnowledgeSearch(query: string) { patch({ searchQuery: query }) }
+
 export function setSearchType(type: SearchType) { patch({ searchType: type }) }
+
 export function setKnowledgeLoading(loading: boolean) { patch({ loading }) }
+
 export function selectBase(id: string | null) { patch({ selectedBase: id }) }
+
 export function selectDocument(id: string | null) { patch({ selectedDocument: id }) }
+
 export function selectCollection(id: string | null) { patch({ selectedCollection: id }) }
+
 export function selectMemoryType(type: MemoryType | 'all') { patch({ selectedMemoryType: type }) }
 
 export function updateSecurity(update: Partial<SecurityConfig>) {
@@ -356,6 +363,7 @@ export function addBase(base: Omit<KnowledgeBase, 'id' | 'createdAt' | 'updatedA
     ...base, id: generateId(), createdAt: now(), updatedAt: now(),
     documentCount: 0, chunkCount: 0
   }
+
   patch({ bases: [...$knowledge.get().bases, newBase] })
   updateAnalytics({ totalBases: $knowledge.get().bases.length + 1 })
 }
@@ -382,6 +390,7 @@ export function addDocument(doc: Omit<KnowledgeDocument, 'id' | 'createdAt' | 'u
     ...doc, id: generateId(), createdAt: now(), updatedAt: now(),
     chunkCount: 0, progress: 0
   }
+
   const docs = [...$knowledge.get().documents, newDoc]
   patch({
     documents: docs,
@@ -394,13 +403,15 @@ export function updateDocument(id: string, update: Partial<KnowledgeDocument>) {
   const documents = $knowledge.get().documents.map(d =>
     d.id === id ? { ...d, ...update, updatedAt: now() } : d
   )
+
   patch({ documents })
 }
 
 export function removeDocument(id: string) {
   const state = $knowledge.get()
   const removed = state.documents.find(d => d.id === id)
-  if (!removed) return
+
+  if (!removed) {return}
   const baseId = removed.baseId
   patch({
     documents: state.documents.filter(d => d.id !== id),
@@ -417,6 +428,7 @@ export function addChunk(chunk: Omit<DocumentChunk, 'id' | 'embedding'>) {
   const chunks = [...$knowledge.get().chunks, newChunk]
   patch({ chunks })
   const doc = $knowledge.get().documents.find(d => d.id === chunk.documentId)
+
   if (doc) {
     updateDocument(chunk.documentId, { chunkCount: doc.chunkCount + 1 })
   }
@@ -445,6 +457,7 @@ export function addMemory(entry: Omit<MemoryEntry, 'id' | 'createdAt' | 'updated
   const newEntry: MemoryEntry = {
     ...entry, id: generateId(), createdAt: now(), updatedAt: now(), accessCount: 0
   }
+
   patch({ memory: [...$knowledge.get().memory, newEntry] })
   updateAnalytics({ memoryUsage: $knowledge.get().memory.length + 1 })
 }
@@ -453,6 +466,7 @@ export function updateMemory(id: string, update: Partial<MemoryEntry>) {
   const memory = $knowledge.get().memory.map(m =>
     m.id === id ? { ...m, ...update, updatedAt: now(), accessCount: m.accessCount + 1, lastAccessed: now() } : m
   )
+
   patch({ memory })
 }
 
@@ -473,6 +487,7 @@ export function addCollection(coll: Omit<KnowledgeCollection, 'id' | 'createdAt'
   const newColl: KnowledgeCollection = {
     ...coll, id: generateId(), createdAt: now(), updatedAt: now(), documentCount: 0
   }
+
   patch({ collections: [...$knowledge.get().collections, newColl] })
 }
 
@@ -480,6 +495,7 @@ export function updateCollection(id: string, update: Partial<KnowledgeCollection
   const collections = $knowledge.get().collections.map(c =>
     c.id === id ? { ...c, ...update, updatedAt: now() } : c
   )
+
   patch({ collections })
 }
 
@@ -488,6 +504,7 @@ export function removeCollection(id: string) {
     ...d,
     collections: d.collections.filter(c => c !== id)
   }))
+
   patch({
     collections: $knowledge.get().collections.filter(c => c.id !== id),
     documents: docs
@@ -514,29 +531,36 @@ export function addDocumentsToCollection(documentIds: string[], collectionId: st
       ? { ...d, collections: [...new Set([...d.collections, collectionId])] }
       : d
   )
+
   const coll = $knowledge.get().collections.find(c => c.id === collectionId)
+
   if (coll) {
     const collections = $knowledge.get().collections.map(c =>
       c.id === collectionId ? { ...c, documentCount: c.documentCount + documentIds.length } : c
     )
+
     patch({ documents, collections })
   }
 }
 
 export function tagDocument(documentId: string, tagId: string) {
   const doc = $knowledge.get().documents.find(d => d.id === documentId)
-  if (!doc || doc.tags.includes(tagId)) return
+
+  if (!doc || doc.tags.includes(tagId)) {return}
   updateDocument(documentId, { tags: [...doc.tags, tagId] })
   const tag = $knowledge.get().tags.find(t => t.id === tagId)
-  if (tag) updateTag(tagId, { documentCount: tag.documentCount + 1 })
+
+  if (tag) {updateTag(tagId, { documentCount: tag.documentCount + 1 })}
 }
 
 export function untagDocument(documentId: string, tagId: string) {
   const doc = $knowledge.get().documents.find(d => d.id === documentId)
-  if (!doc) return
+
+  if (!doc) {return}
   updateDocument(documentId, { tags: doc.tags.filter(t => t !== tagId) })
   const tag = $knowledge.get().tags.find(t => t.id === tagId)
-  if (tag) updateTag(tagId, { documentCount: Math.max(0, tag.documentCount - 1) })
+
+  if (tag) {updateTag(tagId, { documentCount: Math.max(0, tag.documentCount - 1) })}
 }
 
 export function addSyncJob(job: Omit<SyncJob, 'id'>) {
@@ -551,6 +575,7 @@ export function updateSyncJob(id: string, update: Partial<SyncJob>) {
 
 export function triggerSync(baseId: string) {
   const existing = $knowledge.get().syncJobs.find(j => j.baseId === baseId)
+
   if (existing) {
     updateSyncJob(existing.id, { status: 'syncing', progress: 0, error: null })
   } else {
@@ -560,6 +585,7 @@ export function triggerSync(baseId: string) {
 
 export function completeSync(baseId: string, success: boolean, error?: string) {
   const job = $knowledge.get().syncJobs.find(j => j.baseId === baseId)
+
   if (job) {
     updateSyncJob(job.id, {
       status: success ? 'success' : 'error',
@@ -574,10 +600,12 @@ export function completeSync(baseId: string, success: boolean, error?: string) {
 export function addSearchResult(query: string, results: SearchResult[]) {
   patch({ searchResults: results })
   const state = $knowledge.get()
+
   const recentSearches = [
     { query, timestamp: now(), results: results.length },
     ...state.analytics.recentSearches
   ].slice(0, 20)
+
   updateAnalytics({ searchCount: state.analytics.searchCount + 1, recentSearches })
 }
 
@@ -601,11 +629,15 @@ export function recalcAnalytics() {
   const chunks = state.chunks
   const byType: { type: FileType; count: number }[] = []
   const typeMap = new Map<FileType, number>()
+
   for (const d of docs) { typeMap.set(d.fileType, (typeMap.get(d.fileType) ?? 0) + 1) }
+
   for (const [type, count] of typeMap) { byType.push({ type, count }) }
   const byStatus: { status: ProcessingStatus; count: number }[] = []
   const statusMap = new Map<ProcessingStatus, number>()
+
   for (const d of docs) { statusMap.set(d.status, (statusMap.get(d.status) ?? 0) + 1) }
+
   for (const [status, count] of statusMap) { byStatus.push({ status, count }) }
 
   patch({
@@ -626,10 +658,13 @@ export function recalcAnalytics() {
 export function getFilteredMemory(): MemoryEntry[] {
   const state = $knowledge.get()
   let entries = state.memory
+
   if (state.selectedMemoryType !== 'all') {
     entries = entries.filter(e => e.type === state.selectedMemoryType)
   }
+
   const q = state.searchQuery.toLowerCase().trim()
+
   if (q) {
     entries = entries.filter(e =>
       e.content.toLowerCase().includes(q) ||
@@ -637,6 +672,7 @@ export function getFilteredMemory(): MemoryEntry[] {
       e.tags.some(t => t.toLowerCase().includes(q))
     )
   }
+
   return entries.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
 }
 
@@ -644,6 +680,7 @@ export function getFilteredBases(): KnowledgeBase[] {
   const state = $knowledge.get()
   let bases = state.bases
   const q = state.searchQuery.toLowerCase().trim()
+
   if (q) {
     bases = bases.filter(b =>
       b.name.toLowerCase().includes(q) ||
@@ -651,6 +688,7 @@ export function getFilteredBases(): KnowledgeBase[] {
       b.tags.some(t => t.toLowerCase().includes(q))
     )
   }
+
   return bases
 }
 
@@ -658,6 +696,7 @@ export function getFilteredDocuments(): KnowledgeDocument[] {
   const state = $knowledge.get()
   let docs = state.documents
   const q = state.searchQuery.toLowerCase().trim()
+
   if (q) {
     docs = docs.filter(d =>
       d.name.toLowerCase().includes(q) ||
@@ -665,6 +704,7 @@ export function getFilteredDocuments(): KnowledgeDocument[] {
       d.tags.some(t => t.toLowerCase().includes(q))
     )
   }
+
   return docs
 }
 
@@ -674,6 +714,7 @@ export function getFavoriteDocuments(): KnowledgeDocument[] {
 
 export function getRecentDocuments(): KnowledgeDocument[] {
   const state = $knowledge.get()
+
   return state.recentDocuments
     .map(id => state.documents.find(d => d.id === id))
     .filter((d): d is KnowledgeDocument => d !== undefined)

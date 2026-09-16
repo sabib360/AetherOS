@@ -1,9 +1,8 @@
-import { useStore } from '@nanostores/react'
 import { useEffect, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 
 export function LogsView() {
   const [logs, setLogs] = useState<string[]>([])
@@ -11,12 +10,15 @@ export function LogsView() {
 
   const fetchLogs = async () => {
     setLoading(true)
+
     try {
       const recent = await window.aetherosDesktop?.getRecentLogs?.()
-      if (recent?.lines) setLogs(recent.lines)
+
+      if (recent?.lines) {setLogs(recent.lines)}
     } catch {
       // Non-fatal
     }
+
     setLoading(false)
   }
 

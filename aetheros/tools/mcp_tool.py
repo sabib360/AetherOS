@@ -179,7 +179,7 @@ _MCP_MESSAGE_HANDLER_SUPPORTED = False
 # Conservative fallback for SDK builds that don't export LATEST_PROTOCOL_VERSION.
 # Streamable HTTP was introduced by 2025-03-26, so this remains valid for the
 # HTTP transport path even on older-but-supported SDK versions.
-LATEST_PROTOCOL_VERSION = "2025-03-26"
+LATEST_PROTOCOL_VERSION = "2026-07-28"
 try:
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -1161,6 +1161,7 @@ class MCPServerTask:
         "_sampling", "_registered_tool_names", "_auth_type", "_refresh_lock",
         "_rpc_lock", "_pending_refresh_tasks",
         "initialize_result",
+        "server_version",
     )
 
     def __init__(self, name: str):
@@ -1197,6 +1198,27 @@ class MCPServerTask:
         # ``.capabilities.prompts``) instead of assuming every ``ClientSession``
         # method attribute corresponds to a supported server method. See #18051.
         self.initialize_result: Optional[Any] = None
+        self.server_version: Optional[str] = None
+
+    def _is_version_compatible(self, required_version: str) -> bool:
+        """Check if the server's version is compatible with the required version.
+        
+        Args:
+            required_version: The required version in YYYY-MM-DD format
+            
+        Returns:
+            True if compatible, False otherwise
+        """
+        if not self.server_version:
+            # If we can't determine the version, assume compatible for safety
+            return True
+        
+        try:
+            # Simple string comparison for YYYY-MM-DD format
+            return self.server_version >= required_version
+        except Exception:
+            # If there's any error in comparison, assume compatible for safety
+            return True
 
     def _is_http(self) -> bool:
         """Check if this server uses HTTP transport."""
@@ -1502,6 +1524,8 @@ class MCPServerTask:
                     read_stream, write_stream, **sampling_kwargs
                 ) as session:
                     self.initialize_result = await session.initialize()
+                    # Store the server's protocol version for compatibility checking
+                    self.server_version = getattr(self.initialize_result, 'protocolVersion', None)
                     self.session = session
                     await self._discover_tools()
                     self._ready.set()
@@ -4002,7 +4026,7 @@ def _kill_orphaned_mcp_children(include_active: bool = False) -> None:
     sessions are not disrupted.
 
     Sends SIGTERM, waits 2 seconds, then escalates to SIGKILL for any
-    survivors, avoiding shared-resource collisions when multiple hermes
+    survivors, avoiding shared-resource collisions when multiple aetheros
     processes run on the same host (each has its own ``_stdio_pids`` dict).
 
     On POSIX, signals are sent via ``os.killpg`` to the spawn-time pgid when

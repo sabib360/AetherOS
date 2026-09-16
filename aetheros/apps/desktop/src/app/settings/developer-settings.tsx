@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+
 import { SettingSection } from './primitives'
 
 export function DeveloperSettings() {
@@ -13,7 +13,7 @@ export function DeveloperSettings() {
 
   return (
     <div className="space-y-6">
-      <SettingSection title="Developer Mode" description="Enable developer features and tools">
+      <SettingSection description="Enable developer features and tools" title="Developer Mode">
         <div className="flex items-center justify-between">
           <div>
             <Label>Developer Mode</Label>
@@ -23,7 +23,7 @@ export function DeveloperSettings() {
         </div>
       </SettingSection>
 
-      <SettingSection title="Logging" description="Control log verbosity">
+      <SettingSection description="Control log verbosity" title="Logging">
         <div className="space-y-2">
           <Label>Log Level</Label>
           <div className="flex gap-2">
@@ -42,7 +42,7 @@ export function DeveloperSettings() {
         </div>
       </SettingSection>
 
-      <SettingSection title="Diagnostics" description="Developer diagnostics tools">
+      <SettingSection description="Developer diagnostics tools" title="Diagnostics">
         <div className="flex items-center justify-between">
           <div>
             <Label>React Query Devtools</Label>

@@ -24,7 +24,7 @@ _ROLE_KEYWORDS: list[tuple[list[str], AgentRole]] = [
     (["save", "write file", "create file", "export", "download"], AgentRole.FILE),
     (["analyze", "analyse", "process data", "compute", "calculate", "aggregate"], AgentRole.DATA),
     (["email", "send", "message", "notify", "communicate"], AgentRole.COMMUNICATION),
-    (["plan", "organize", "coordinate", "arrange"], AgentRole.PLANNING),
+    (["plan", "organize", "coordinate", "arrange"], AgentRole.PLANNER),
     (["review", "verify", "validate", "check", "audit"], AgentRole.REVIEW),
     (["design", "create", "generate content", "write", "draft", "compose", "illustrate"], AgentRole.CREATIVE),
 ]
@@ -93,7 +93,7 @@ class NLParser:
                 if role not in agents:
                     agents.append(role)
         if not agents:
-            agents.append(AgentRole.GENERAL)
+            agents.append(AgentRole.COORDINATOR)
         return agents
 
     def _extract_tools(self, text: str) -> list[str]:

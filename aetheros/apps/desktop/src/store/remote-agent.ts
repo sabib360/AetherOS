@@ -81,22 +81,27 @@ export const $remoteLogLevelFilter = atom<string>('all')
 
 export function getActiveInstance(): RemoteInstance | null {
   const id = $activeInstanceId.get()
-  if (!id) return null
+
+  if (!id) {return null}
+
   return $remoteInstances.get().find(i => i.id === id) ?? null
 }
 
 export function addRemoteInstance(instance: RemoteInstance) {
   const instances = $remoteInstances.get()
-  if (instances.some(i => i.id === instance.id)) return
+
+  if (instances.some(i => i.id === instance.id)) {return}
   $remoteInstances.set([...instances, instance])
 }
 
 export function removeRemoteInstance(id: string) {
   const current = $activeInstanceId.get()
+
   if (current === id) {
     $activeInstanceId.set(null)
     $remoteConnected.set(false)
   }
+
   $remoteInstances.set($remoteInstances.get().filter(i => i.id !== id))
 }
 
@@ -131,9 +136,11 @@ export async function connect(id: string) {
 
 export async function disconnect() {
   const id = $activeInstanceId.get()
+
   if (id) {
     updateInstanceStatus(id, 'offline')
   }
+
   $remoteConnected.set(false)
   $activeInstanceId.set(null)
   $remoteAgentStatus.set(INITIAL_AGENT_STATUS)
@@ -160,6 +167,7 @@ export function stopAgent() {
 
 export function pauseAgent() {
   const current = $remoteAgentStatus.get()
+
   if (current.status === 'running') {
     $remoteAgentStatus.set({ ...current, status: 'paused' })
   }
@@ -167,6 +175,7 @@ export function pauseAgent() {
 
 export function resumeAgent() {
   const current = $remoteAgentStatus.get()
+
   if (current.status === 'paused') {
     $remoteAgentStatus.set({ ...current, status: 'running' })
   }
@@ -207,7 +216,9 @@ export function setLogLevelFilter(level: string) {
 
 export function getFilteredLogs(): RemoteLogEntry[] {
   const level = $remoteLogLevelFilter.get()
-  if (level === 'all') return $remoteLogs.get()
+
+  if (level === 'all') {return $remoteLogs.get()}
+
   return $remoteLogs.get().filter(l => l.level === level)
 }
 

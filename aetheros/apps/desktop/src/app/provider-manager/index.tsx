@@ -1,11 +1,11 @@
 import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { getEnvVars, getGlobalModelOptions, listOAuthProviders } from '@/aetheros'
 import { getAuxiliaryModels } from '@/aetheros'
 import { cn } from '@/lib/utils'
-import { $providerManager, setProviders, setModels, setSelectedProvider, type ManagerModel, type ManagerProvider } from '@/store/provider-manager'
+import { $providerManager, type ManagerModel, type ManagerProvider, setModels, setProviders, setSelectedProvider } from '@/store/provider-manager'
 import { setCurrentModel, setCurrentProvider } from '@/store/session'
 
 import { HealthMonitor } from './health-monitor'
@@ -65,7 +65,7 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
   })
 
   useEffect(() => {
-    if (!modelOptions?.providers) return
+    if (!modelOptions?.providers) {return}
 
     const envMap = new Map(Object.entries(envVars ?? {}))
     const oauthSet = new Set((oauthProviders?.providers ?? []).map((p: { id: string }) => p.id))
@@ -74,6 +74,7 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
       const slug = p.provider ?? ''
       const isLocal = ['ollama', 'lm-studio', 'vllm', 'llama-cpp', 'text-generation-webui', 'koboldcpp', 'local'].includes(slug)
       const isCustom = p.auth_type === 'api_key' && !p.is_current && !isLocal && !oauthSet.has(slug)
+
       return {
         slug,
         name: p.name,
@@ -97,9 +98,11 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
 
     const allModels: ManagerModel[] = []
     const seen = new Set<string>()
+
     for (const p of modelOptions.providers) {
       const pricing = p.pricing as Record<string, { input: string; output: string; cache: string | null; free: boolean }> | undefined
       const caps = p.capabilities as Record<string, { fast: boolean; reasoning: boolean }> | undefined
+
       for (const m of (p.models ?? [])) {
         if (!seen.has(m)) {
           seen.add(m)
@@ -132,6 +135,7 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
         }
       }
     }
+
     setModels(allModels)
 
     if (modelOptions?.provider && modelOptions?.model) {
@@ -139,11 +143,14 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
       setCurrentModel(modelOptions.model)
     } else {
       const currentProv = providers.find(p => p.authenticated)
+
       if (currentProv) {
         setCurrentProvider(currentProv.slug)
+
         if (currentProv.modelCount > 0) {
           const firstModel = allModels.find(m => m.provider === currentProv.slug)
-          if (firstModel) setCurrentModel(firstModel.name)
+
+          if (firstModel) {setCurrentModel(firstModel.name)}
         }
       }
     }
@@ -154,10 +161,10 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
   if (state.selectedProvider && selectedProvider && activeTab !== 'settings') {
     return (
       <ProviderDetail
-        provider={selectedProvider}
         models={state.models.filter(m => m.provider === state.selectedProvider)}
         onBack={() => setSelectedProvider(null)}
         onMainModelChanged={onMainModelChanged}
+        provider={selectedProvider}
       />
     )
   }
@@ -172,8 +179,8 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
           </p>
         </div>
         {onClose && (
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+          <button className="text-muted-foreground hover:text-foreground" onClick={onClose} type="button">
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
@@ -183,13 +190,13 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
       <div className="flex shrink-0 items-center gap-1 border-b px-4">
         {TABS.map(tab => (
           <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
             className={cn(
               'flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-medium transition-colors',
               activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
             )}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            type="button"
           >
             <span className="text-xs">{tab.icon}</span>
             {tab.label}
@@ -199,10 +206,10 @@ export function ProviderManagerView({ onClose, onMainModelChanged }: ProviderMan
 
       {activeTab === 'hub' && (activeTab === 'hub' ? (
         <ProviderHub
-          providers={state.providers}
-          search={searchQuery}
           onSearchChange={setSearchQuery}
           onSelectProvider={slug => setSelectedProvider(slug)}
+          providers={state.providers}
+          search={searchQuery}
         />
       ) : null)}
       {activeTab === 'models' && <ModelManager />}

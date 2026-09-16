@@ -17,9 +17,9 @@ Aetheros 提供了一个 Nix flake，支持三个层级的集成：
 :::info 与标准安装的区别
 `curl | bash` 安装程序自行管理 Python、Node 及依赖项。Nix flake 替代了所有这些——每个 Python 依赖都是由 [uv2nix](https://github.com/pyproject-nix/uv2nix) 构建的 Nix derivation，运行时工具（Node.js、git、ripgrep、ffmpeg）已封装进二进制文件的 PATH 中。不需要运行时 pip，不需要激活 venv，不需要 `npm install`。
 
-**对于非 NixOS 用户**，这只影响安装步骤。之后的操作（`hermes setup`、`hermes gateway install`、编辑配置）与标准安装完全相同。
+**对于非 NixOS 用户**，这只影响安装步骤。之后的操作（`aetheros setup`、`aetheros gateway install`、编辑配置）与标准安装完全相同。
 
-**对于 NixOS 模块用户**，整个生命周期有所不同：配置存放在 `configuration.nix` 中，密钥通过 sops-nix/agenix 管理，服务是一个 systemd 单元，CLI 配置命令被屏蔽。管理 hermes 的方式与管理其他 NixOS 服务相同。
+**对于 NixOS 模块用户**，整个生命周期有所不同：配置存放在 `configuration.nix` 中，密钥通过 sops-nix/agenix 管理，服务是一个 systemd 单元，CLI 配置命令被屏蔽。管理 aetheros 的方式与管理其他 NixOS 服务相同。
 :::
 
 ## 前提条件
@@ -40,11 +40,11 @@ nix run github:aetheros/aetheros -- chat
 
 # 或持久化安装
 nix profile install github:aetheros/aetheros
-hermes setup
-hermes chat
+aetheros setup
+aetheros chat
 ```
 
-执行 `nix profile install` 后，`hermes`、`aetheros` 和 `hermes-acp` 将出现在你的 PATH 中。之后的工作流与[标准安装](./installation.md)完全相同——`hermes setup` 引导你完成提供商选择，`hermes gateway install` 设置 launchd（macOS）或 systemd 用户服务，配置存放在 `~/.aetheros/`。
+执行 `nix profile install` 后，`hermes`、`aetheros` 和 `hermes-acp` 将出现在你的 PATH 中。之后的工作流与[标准安装](./installation.md)完全相同——`aetheros setup` 引导你完成提供商选择，`aetheros gateway install` 设置 launchd（macOS）或 systemd 用户服务，配置存放在 `~/.aetheros/`。
 
 <details>
 <summary><strong>从本地克隆构建</strong></summary>
@@ -119,18 +119,18 @@ services.aetheros.environmentFiles = [ "/var/lib/aetheros/env" ];
 :::
 
 :::tip addToSystemPackages
-设置 `addToSystemPackages = true` 有两个作用：将 `hermes` CLI 添加到系统 PATH，**并**在系统范围内设置 `AETHEROS_HOME`，使交互式 CLI 与 gateway 服务共享状态（会话、技能、cron）。不设置此项时，在 shell 中运行 `hermes` 会创建独立的 `~/.aetheros/` 目录。
+设置 `addToSystemPackages = true` 有两个作用：将 `aetheros` CLI 添加到系统 PATH，**并**在系统范围内设置 `AETHEROS_HOME`，使交互式 CLI 与 gateway 服务共享状态（会话、技能、cron）。不设置此项时，在 shell 中运行 `aetheros` 会创建独立的 `~/.aetheros/` 目录。
 :::
 
 ### 容器感知 CLI
 
 :::info
-当 `container.enable = true` 且 `addToSystemPackages = true` 时，主机上的**所有** `hermes` 命令都会自动路由到托管容器中执行。这意味着你的交互式 CLI 会话在与 gateway 服务相同的环境中运行——可以访问所有容器内安装的包和工具。
+当 `container.enable = true` 且 `addToSystemPackages = true` 时，主机上的**所有** `aetheros` 命令都会自动路由到托管容器中执行。这意味着你的交互式 CLI 会话在与 gateway 服务相同的环境中运行——可以访问所有容器内安装的包和工具。
 
-- 路由是透明的：`hermes chat`、`hermes sessions list`、`hermes version` 等命令都会在底层 exec 进容器
+- 路由是透明的：`aetheros chat`、`aetheros sessions list`、`aetheros version` 等命令都会在底层 exec 进容器
 - 所有 CLI 参数原样转发
 - 如果容器未运行，CLI 会短暂重试（交互式使用时显示 5 秒 spinner，脚本中静默等待 10 秒），然后以明确的错误退出——不会静默回退
-- 对于在 hermes 代码库上工作的开发者，设置 `HERMES_DEV=1` 可绕过容器路由，直接运行本地检出版本
+- 对于在 aetheros 代码库上工作的开发者，设置 `HERMES_DEV=1` 可绕过容器路由，直接运行本地检出版本
 
 设置 `container.hostUsers` 可创建 `~/.aetheros` 到服务状态目录的符号链接，使主机 CLI 和容器共享会话、配置和记忆：
 
@@ -156,7 +156,7 @@ security.sudo.extraRules = [{
 }];
 ```
 
-CLI 会自动检测何时需要 sudo 并透明地使用它。没有此配置，你需要手动运行 `sudo hermes chat`。
+CLI 会自动检测何时需要 sudo 并透明地使用它。没有此配置，你需要手动运行 `sudo aetheros chat`。
 :::
 
 ### 验证运行状态
@@ -171,8 +171,8 @@ systemctl status aetheros
 journalctl -u aetheros -f
 
 # 如果 addToSystemPackages 为 true，测试 CLI
-hermes version
-hermes config       # 显示生成的配置
+aetheros version
+aetheros config       # 显示生成的配置
 ```
 
 ### 选择部署模式
@@ -325,7 +325,7 @@ Nix 用户最常见自定义需求的快速参考：
 | 在主机 CLI 和容器间共享状态 | `container.hostUsers` | `[ "sidbin" ]` |
 | 为 Agent 提供额外工具 | `extraPackages` | `[ pkgs.pandoc pkgs.imagemagick ]` |
 | 使用自定义基础镜像 | `container.image` | `"ubuntu:24.04"` |
-| 覆盖 hermes 包 | `package` | `inputs.aetheros.packages.${system}.default.override { ... }` |
+| 覆盖 aetheros 包 | `package` | `inputs.aetheros.packages.${system}.default.override { ... }` |
 | 更改状态目录 | `stateDir` | `"/opt/aetheros"` |
 | 设置 Agent 的工作目录 | `workingDirectory` | `"/home/user/projects"` |
 
@@ -478,11 +478,11 @@ Token 存储在 `$AETHEROS_HOME/mcp-tokens/<server-name>.json` 中，在重启�
 ```bash
 # 容器模式
 docker exec -it aetheros \
-  hermes mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
+  aetheros mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
 
 # 原生模式
 sudo -u hermes AETHEROS_HOME=/var/lib/aetheros/.aetheros \
-  hermes mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
+  aetheros mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
 ```
 
 容器使用 `--network=host`，因此 `127.0.0.1` 上的 OAuth 回调监听器可从主机浏览器访问。
@@ -490,7 +490,7 @@ sudo -u hermes AETHEROS_HOME=/var/lib/aetheros/.aetheros \
 **方案 B：预置 token** — 在工作站上完成流程，然后复制 token：
 
 ```bash
-hermes mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
+aetheros mcp add my-oauth-server --url https://mcp.example.com/mcp --auth oauth
 scp ~/.aetheros/mcp-tokens/my-oauth-server{,.client}.json \
     server:/var/lib/aetheros/.aetheros/mcp-tokens/
 # 确保：chown hermes:hermes，chmod 0600
@@ -522,20 +522,20 @@ scp ~/.aetheros/mcp-tokens/my-oauth-server{,.client}.json \
 
 ## 托管模式
 
-当 hermes 通过 NixOS 模块运行时，以下 CLI 命令会被**屏蔽**，并显示指向 `configuration.nix` 的描述性错误：
+当 aetheros 通过 NixOS 模块运行时，以下 CLI 命令会被**屏蔽**，并显示指向 `configuration.nix` 的描述性错误：
 
 | 被屏蔽的命令 | 原因 |
 |---|---|
-| `hermes setup` | 配置是声明式的——请在 Nix 配置中编辑 `settings` |
-| `hermes config edit` | 配置由 `settings` 生成 |
-| `hermes config set <key> <value>` | 配置由 `settings` 生成 |
-| `hermes gateway install` | systemd 服务由 NixOS 管理 |
-| `hermes gateway uninstall` | systemd 服务由 NixOS 管理 |
+| `aetheros setup` | 配置是声明式的——请在 Nix 配置中编辑 `settings` |
+| `aetheros config edit` | 配置由 `settings` 生成 |
+| `aetheros config set <key> <value>` | 配置由 `settings` 生成 |
+| `aetheros gateway install` | systemd 服务由 NixOS 管理 |
+| `aetheros gateway uninstall` | systemd 服务由 NixOS 管理 |
 
 这可以防止 Nix 声明的内容与磁盘上实际内容之间产生漂移。检测使用两个信号：
 
 1. **`HERMES_MANAGED=true`** 环境变量——由 systemd 服务设置，对 gateway 进程可见
-2. **`.managed` 标记文件**，位于 `AETHEROS_HOME` 中——由激活脚本设置，对交互式 shell 可见（例如 `docker exec -it aetheros hermes config set ...` 也会被屏蔽）
+2. **`.managed` 标记文件**，位于 `AETHEROS_HOME` 中——由激活脚本设置，对交互式 shell 可见（例如 `docker exec -it aetheros aetheros config set ...` 也会被屏蔽）
 
 要更改配置，请编辑你的 Nix 配置并运行 `sudo nixos-rebuild switch`。
 
@@ -547,7 +547,7 @@ scp ~/.aetheros/mcp-tokens/my-oauth-server{,.client}.json \
 本节仅在使用 `container.enable = true` 时相关。原生模式部署可跳过。
 :::
 
-启用容器模式后，hermes 在持久化 Ubuntu 容器内运行，Nix 构建的二进制文件以只读方式从主机绑定挂载：
+启用容器模式后，aetheros 在持久化 Ubuntu 容器内运行，Nix 构建的二进制文件以只读方式从主机绑定挂载：
 
 ```
 主机                                    容器
@@ -587,7 +587,7 @@ Nix 构建的二进制文件能在 Ubuntu 容器内运行，是因为 `/nix/stor
 | 卷/选项变更 | **是** | 保留 | 保留 | **丢失** |
 | `environment`/`environmentFiles` 变更 | 否 | 保留 | 保留 | 保留 |
 
-仅当容器的**身份哈希**发生变化时才会重建容器。哈希涵盖：schema 版本、镜像、`extraVolumes`、`extraOptions` 和入口点脚本。环境变量、settings、文档或 hermes 包本身的变更**不会**触发重建。
+仅当容器的**身份哈希**发生变化时才会重建容器。哈希涵盖：schema 版本、镜像、`extraVolumes`、`extraOptions` 和入口点脚本。环境变量、settings、文档或 aetheros 包本身的变更**不会**触发重建。
 
 :::warning 可写层丢失
 当身份哈希发生变化（镜像升级、新卷、新容器选项）时，容器会被销毁并从 `container.image` 的全新拉取重建。可写层中通过 `apt install`、`pip install` 或 `npm install` 安装的包将丢失。`/data` 和 `/home/aetheros` 中的状态会保留（这些是绑定挂载）。
@@ -597,13 +597,13 @@ Nix 构建的二进制文件能在 Ubuntu 容器内运行，是因为 `/nix/stor
 
 ### GC Root 保护
 
-`preStart` 脚本在 `${stateDir}/.gc-root` 创建一个指向当前 hermes 包的 GC root。这可以防止 `nix-collect-garbage` 删除正在运行的二进制文件。如果 GC root 损坏，重启服务会重新创建它。
+`preStart` 脚本在 `${stateDir}/.gc-root` 创建一个指向当前 aetheros 包的 GC root。这可以防止 `nix-collect-garbage` 删除正在运行的二进制文件。如果 GC root 损坏，重启服务会重新创建它。
 
 ---
 
 ## 插件
 
-NixOS 模块支持声明式插件安装——无需命令式的 `hermes plugins install`。
+NixOS 模块支持声明式插件安装——无需命令式的 `aetheros plugins install`。
 
 ### 目录插件（`extraPlugins`）
 
@@ -643,7 +643,7 @@ services.aetheros.extraPythonPackages = [
 ];
 ```
 
-该包的 `site-packages` 会添加到 hermes wrapper 的 PYTHONPATH 中。`importlib.metadata` 在会话启动时发现入口点。
+该包的 `site-packages` 会添加到 aetheros wrapper 的 PYTHONPATH 中。`importlib.metadata` 在会话启动时发现入口点。
 
 ### 可选依赖组（`extraDependencyGroups`）
 
@@ -707,7 +707,7 @@ services.aetheros.settings.plugins.enabled = [
 ```
 
 :::note
-构建时冲突检查可防止插件包覆盖核心 hermes 依赖。如果插件提供了封闭 venv 中已有的包，`nixos-rebuild` 会以明确的错误失败。
+构建时冲突检查可防止插件包覆盖核心 aetheros 依赖。如果插件提供了封闭 venv 中已有的包，`nixos-rebuild` 会以明确的错误失败。
 :::
 
 ---
@@ -727,8 +727,8 @@ nix develop
 #   - Node.js 22、ripgrep、git、openssh、ffmpeg 在 PATH 上
 #   - 戳记文件优化：依赖未变更时重新进入几乎即时
 
-hermes setup
-hermes chat
+aetheros setup
+aetheros chat
 ```
 
 ### direnv（推荐）
@@ -765,8 +765,8 @@ nix build .#checks.x86_64-linux.config-roundtrip    # 合并脚本保留用户�
 |---|---|
 | `package-contents` | `hermes` 和 `aetheros` 二进制文件存在且 `hermes version` 可运行 |
 | `entry-points-sync` | `pyproject.toml` 中 `[project.scripts]` 的每个条目在 Nix 包中都有对应的封装二进制文件 |
-| `cli-commands` | `hermes --help` 暴露 `gateway` 和 `config` 子命令 |
-| `managed-guard` | `HERMES_MANAGED=true hermes config set ...` 打印 NixOS 错误 |
+| `cli-commands` | `aetheros --help` 暴露 `gateway` 和 `config` 子命令 |
+| `managed-guard` | `HERMES_MANAGED=true aetheros config set ...` 打印 NixOS 错误 |
 | `bundled-skills` | skills 目录存在，包含 SKILL.md 文件，wrapper 中设置了 `AETHEROS_BUNDLED_SKILLS` |
 | `config-roundtrip` | 7 种合并场景：全新安装、Nix 覆盖、用户键保留、混合合并、MCP 累加合并、嵌套深度合并、幂等性 |
 
@@ -787,7 +787,7 @@ nix build .#checks.x86_64-linux.config-roundtrip    # 合并脚本保留用户�
 | `createUser` | `bool` | `true` | 自动创建用户/组 |
 | `stateDir` | `str` | `"/var/lib/aetheros"` | 状态目录（`AETHEROS_HOME` 的父目录） |
 | `workingDirectory` | `str` | `"${stateDir}/workspace"` | Agent 工作目录（`MESSAGING_CWD`） |
-| `addToSystemPackages` | `bool` | `false` | 将 `hermes` CLI 添加到系统 PATH 并在系统范围内设置 `AETHEROS_HOME` |
+| `addToSystemPackages` | `bool` | `false` | 将 `aetheros` CLI 添加到系统 PATH 并在系统范围内设置 `AETHEROS_HOME` |
 
 ### 配置
 
@@ -832,7 +832,7 @@ nix build .#checks.x86_64-linux.config-roundtrip    # 合并脚本保留用户�
 
 | 选项 | 类型 | 默认值 | 描述 |
 |---|---|---|---|
-| `extraArgs` | `listOf str` | `[]` | `hermes gateway` 的额外参数 |
+| `extraArgs` | `listOf str` | `[]` | `aetheros gateway` 的额外参数 |
 | `extraPackages` | `listOf package` | `[]` | Agent 可用的额外包。添加到 hermes 用户的每用户 profile，终端命令、skills 和 cron 任务均可见 |
 | `extraPlugins` | `listOf package` | `[]` | 以符号链接方式安装到 `$AETHEROS_HOME/plugins/` 的目录插件包。每个包必须包含 `plugin.yaml` |
 | `extraPythonPackages` | `listOf package` | `[]` | 添加到 PYTHONPATH 用于入口点插件发现的 Python 包。使用 `python312Packages` 构建 |
@@ -967,9 +967,9 @@ nix-store --query --roots $(docker exec aetheros readlink /data/current-package)
 |---|---|---|
 | `Cannot save configuration: managed by NixOS` | CLI 守卫已激活 | 编辑 `configuration.nix` 并执行 `nixos-rebuild switch` |
 | 容器意外重建 | `extraVolumes`、`extraOptions` 或 `image` 发生变更 | 预期行为——可写层重置。重新安装包或使用自定义镜像 |
-| `hermes version` 显示旧版本 | 容器未重启 | `systemctl restart aetheros` |
+| `aetheros version` 显示旧版本 | 容器未重启 | `systemctl restart aetheros` |
 | `/var/lib/aetheros` 权限拒绝 | 状态目录为 `0750 hermes:hermes` | 使用 `docker exec` 或 `sudo -u hermes` |
-| `nix-collect-garbage` 删除了 hermes | GC root 缺失 | 重启服务（preStart 会重新创建 GC root） |
+| `nix-collect-garbage` 删除了 aetheros | GC root 缺失 | 重启服务（preStart 会重新创建 GC root） |
 | `no container with name or ID "aetheros"`（Podman） | Podman rootful 容器对普通用户不可见 | 为 podman 添加免密 sudo（参见[容器模式](#container-mode)章节） |
 | `unable to find user hermes` | 容器仍在启动中（入口点尚未创建用户） | 等待几秒后重试——CLI 会自动重试 |
 | 通过 `extraPackages` 添加的工具在终端中找不到 | 需要 `nixos-rebuild switch` 更新每用户 profile | 重建并重启：`nixos-rebuild switch && systemctl restart aetheros` |

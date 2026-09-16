@@ -22,11 +22,11 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
   const node = workflow?.nodes.find(n => n.id === nodeId)
   const config = node ? getConditionConfigByKind(node.kind as any) : null
 
-  if (!node || !config) return null
+  const [label, setLabel] = useState(() => node?.config.label || config?.label || '')
+  const [description, setDescription] = useState(() => node?.config.description || '')
+  const [configValues, setConfigValues] = useState<Record<string, unknown>>(() => (node?.config as any) || {})
 
-  const [label, setLabel] = useState(node.config.label || config.label)
-  const [description, setDescription] = useState(node.config.description || '')
-  const [configValues, setConfigValues] = useState<Record<string, unknown>>(node.config as any)
+  if (!node || !config) {return null}
 
   const handleSave = () => {
     updateNodeConfig(nodeId, { label, description, ...configValues })
@@ -38,10 +38,10 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
       <div className="flex max-h-[80vh] w-[500px] flex-col rounded-xl border bg-background shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b px-5 py-3">
           <div className="flex items-center gap-2">
-            <Codicon name="git-branch" size="1rem" className="text-amber-400" />
+            <Codicon className="text-amber-400" name="git-branch" size="1rem" />
             <h2 className="text-base font-semibold">Configure Condition</h2>
           </div>
-          <button type="button" onClick={() => setEditingNode(null)} className="text-(--ui-text-tertiary) hover:text-foreground">
+          <button className="text-(--ui-text-tertiary) hover:text-foreground" onClick={() => setEditingNode(null)} type="button">
             <Codicon name="close" size="1rem" />
           </button>
         </div>
@@ -51,7 +51,7 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
             <div>
               <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Condition Type</label>
               <div className="flex items-center gap-2 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-2">
-                <Codicon name={config.icon as any} size="1rem" className="text-amber-400" />
+                <Codicon className="text-amber-400" name={config.icon as any} size="1rem" />
                 <span className="text-sm font-medium text-foreground">{config.label}</span>
                 <span className="text-xs text-(--ui-text-tertiary)">— {config.description}</span>
               </div>
@@ -62,10 +62,10 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
             <div>
               <label className="mb-1 block text-xs font-medium text-(--ui-text-tertiary)">Display Label</label>
               <input
+                className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                onChange={e => setLabel(e.target.value)}
                 type="text"
                 value={label}
-                onChange={e => setLabel(e.target.value)}
-                className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -81,27 +81,27 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
                     </label>
                     {(field.type === 'text' || field.type === 'expression') && (
                       <input
-                        type="text"
-                        value={(configValues[field.name] as string) ?? ''}
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
                         onChange={e => setConfigValues({ ...configValues, [field.name]: e.target.value })}
                         placeholder={field.placeholder}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+                        type="text"
+                        value={(configValues[field.name] as string) ?? ''}
                       />
                     )}
                     {field.type === 'textarea' && (
                       <textarea
-                        value={(configValues[field.name] as string) ?? ''}
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
                         onChange={e => setConfigValues({ ...configValues, [field.name]: e.target.value })}
                         placeholder={field.placeholder}
                         rows={3}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+                        value={(configValues[field.name] as string) ?? ''}
                       />
                     )}
                     {field.type === 'select' && (
                       <select
-                        value={(configValues[field.name] as string) ?? ''}
-                        onChange={e => setConfigValues({ ...configValues, [field.name]: e.target.value })}
                         className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-(--ui-control-hover-background) px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        onChange={e => setConfigValues({ ...configValues, [field.name]: e.target.value })}
+                        value={(configValues[field.name] as string) ?? ''}
                       >
                         <option value="">Select...</option>
                         {field.options?.map(opt => (
@@ -111,10 +111,10 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
                     )}
                     {field.type === 'json' && (
                       <textarea
-                        value={JSON.stringify((configValues[field.name] as any) ?? field.defaultValue ?? {}, null, 2)}
+                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-[#1e1e2e] px-3 py-1.5 font-mono text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
                         onChange={e => { try { setConfigValues({ ...configValues, [field.name]: JSON.parse(e.target.value) }) } catch {} }}
                         rows={4}
-                        className="w-full rounded-md border border-(--ui-stroke-tertiary) bg-[#1e1e2e] px-3 py-1.5 font-mono text-xs text-foreground placeholder:text-(--ui-text-tertiary) focus:outline-none focus:ring-1 focus:ring-primary"
+                        value={JSON.stringify((configValues[field.name] as any) ?? field.defaultValue ?? {}, null, 2)}
                       />
                     )}
                     {field.description && (
@@ -128,8 +128,8 @@ export function ConditionConfigModal({ nodeId }: ConditionConfigModalProps) {
         </ScrollArea>
 
         <div className="flex items-center justify-end gap-2 border-t px-5 py-3">
-          <Button variant="ghost" size="sm" onClick={() => setEditingNode(null)}>Cancel</Button>
-          <Button size="sm" onClick={handleSave}>Save</Button>
+          <Button onClick={() => setEditingNode(null)} size="sm" variant="ghost">Cancel</Button>
+          <Button onClick={handleSave} size="sm">Save</Button>
         </div>
       </div>
     </div>

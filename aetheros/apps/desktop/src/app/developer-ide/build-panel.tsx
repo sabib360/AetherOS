@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $buildSystem, $buildTasks, $buildStatus, setCurrentBuild, selectBuildTask, clearBuildHistory } from '../../store/build-system'
+
+import { $buildStatus, $buildSystem, $buildTasks, clearBuildHistory, selectBuildTask } from '../../store/build-system'
 
 export function BuildPanel() {
   const build = useStore($buildSystem)
@@ -19,15 +20,15 @@ export function BuildPanel() {
           }`}>
             {status}
           </span>
-          <button onClick={() => clearBuildHistory()} className="text-2xs text-foreground-secondary hover:text-foreground">Clear</button>
+          <button className="text-2xs text-foreground-secondary hover:text-foreground" onClick={() => clearBuildHistory()}>Clear</button>
         </div>
       </div>
       <div className="flex-1 overflow-auto p-2 space-y-1">
         {tasks.map(t => (
           <div
+            className={`px-2 py-1 rounded cursor-pointer hover:bg-surface-hover ${build.selectedTaskId === t.id ? 'bg-surface-hover' : ''}`}
             key={t.id}
             onClick={() => selectBuildTask(t.id)}
-            className={`px-2 py-1 rounded cursor-pointer hover:bg-surface-hover ${build.selectedTaskId === t.id ? 'bg-surface-hover' : ''}`}
           >
             <div className="flex items-center justify-between">
               <span className="font-medium text-xs">{t.name}</span>

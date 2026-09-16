@@ -15,7 +15,9 @@ class TestRegistry:
         assert get_provider_profile("moonshot").name == "kimi-coding"
         assert get_provider_profile("kimi-coding-cn").name == "kimi-coding-cn"
         assert get_provider_profile("or").name == "openrouter"
-        assert get_provider_profile("nous-portal").name == "nous"
+        assert get_provider_profile("nous-portal").name == "aetheros"
+        assert get_provider_profile("nous").name == "aetheros"
+        assert get_provider_profile("aetheros").name == "aetheros"
         assert get_provider_profile("qwen").name == "qwen-oauth"
         assert get_provider_profile("qwen-portal").name == "qwen-oauth"
 

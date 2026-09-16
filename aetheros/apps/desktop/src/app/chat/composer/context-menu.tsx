@@ -17,7 +17,6 @@ import { useI18n } from '@/i18n'
 import { Camera, Clipboard, FileText, FolderOpen, type IconComponent, ImageIcon, Link, MessageSquareText, Monitor } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { addComposerAttachment } from '@/store/composer'
-import { blobToDataUrl } from '@/lib/clipboard-utils'
 
 import { GHOST_ICON_BTN } from './controls'
 import type { ChatBarState } from './types'

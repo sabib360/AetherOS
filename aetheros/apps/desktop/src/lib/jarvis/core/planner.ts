@@ -46,7 +46,9 @@ export function createGraph(goal: string): TaskGraph {
     status: 'pending',
     createdAt: Date.now()
   }
+
   graphs.set(graph.id, graph)
+
   return graph
 }
 
@@ -59,7 +61,8 @@ export function addNode(graphId: string, label: string, description: string, opt
   estimatedDuration?: number
 }): string {
   const graph = graphs.get(graphId)
-  if (!graph) throw new Error(`Graph ${graphId} not found`)
+
+  if (!graph) {throw new Error(`Graph ${graphId} not found`)}
 
   const node: TaskNode = {
     id: nextId('node'),
@@ -76,7 +79,9 @@ export function addNode(graphId: string, label: string, description: string, opt
     agentType: opts?.agentType,
     estimatedDuration: opts?.estimatedDuration
   }
+
   graph.nodes.set(node.id, node)
+
   return node.id
 }
 
@@ -86,12 +91,15 @@ export function getGraph(graphId: string): TaskGraph | undefined {
 
 export function getReadyNodes(graphId: string): TaskNode[] {
   const graph = graphs.get(graphId)
-  if (!graph || graph.status !== 'running') return []
+
+  if (!graph || graph.status !== 'running') {return []}
 
   return Array.from(graph.nodes.values()).filter(n => {
-    if (n.status !== 'pending') return false
+    if (n.status !== 'pending') {return false}
+
     return n.dependencies.every(depId => {
       const dep = graph.nodes.get(depId)
+
       return dep?.status === 'completed'
     })
   }).sort((a, b) => b.priority - a.priority)
@@ -99,56 +107,72 @@ export function getReadyNodes(graphId: string): TaskNode[] {
 
 export function updateNodeStatus(graphId: string, nodeId: string, status: TaskStatus, result?: unknown, error?: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   const node = graph.nodes.get(nodeId)
-  if (!node) return
+
+  if (!node) {return}
 
   node.status = status
-  if (status === 'running') node.startedAt = Date.now()
+
+  if (status === 'running') {node.startedAt = Date.now()}
+
   if (status === 'completed') { node.completedAt = Date.now(); node.result = result }
-  if (status === 'failed') node.error = error
-  if (status === 'running') node.progress = 0
-  if (status === 'completed') node.progress = 100
+
+  if (status === 'failed') {node.error = error}
+
+  if (status === 'running') {node.progress = 0}
+
+  if (status === 'completed') {node.progress = 100}
 
   checkGraphCompletion(graph)
 }
 
 export function updateNodeProgress(graphId: string, nodeId: string, progress: number): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   const node = graph.nodes.get(nodeId)
-  if (!node) return
+
+  if (!node) {return}
   node.progress = Math.min(progress, 100)
 }
 
 export function startGraph(graphId: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   graph.status = 'running'
   graph.startedAt = Date.now()
 }
 
 export function pauseNode(graphId: string, nodeId: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   const node = graph.nodes.get(nodeId)
-  if (!node || node.status !== 'running') return
+
+  if (!node || node.status !== 'running') {return}
   node.status = 'paused'
 }
 
 export function resumeNode(graphId: string, nodeId: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   const node = graph.nodes.get(nodeId)
-  if (!node || node.status !== 'paused') return
+
+  if (!node || node.status !== 'paused') {return}
   node.status = 'pending'
 }
 
 export function retryNode(graphId: string, nodeId: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   const node = graph.nodes.get(nodeId)
-  if (!node) return
+
+  if (!node) {return}
   node.status = 'pending'
   node.retryCount++
   node.error = undefined
@@ -156,22 +180,26 @@ export function retryNode(graphId: string, nodeId: string): void {
 
 export function cancelNode(graphId: string, nodeId: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
+
+  if (!graph) {return}
   const node = graph.nodes.get(nodeId)
-  if (!node) return
+
+  if (!node) {return}
   node.status = 'cancelled'
 }
 
 export function cancelGraph(graphId: string): void {
   const graph = graphs.get(graphId)
-  if (!graph) return
-  graph.nodes.forEach(n => { if (n.status === 'pending' || n.status === 'running' || n.status === 'paused') n.status = 'cancelled' })
+
+  if (!graph) {return}
+  graph.nodes.forEach(n => { if (n.status === 'pending' || n.status === 'running' || n.status === 'paused') {n.status = 'cancelled'} })
   graph.status = 'failed'
 }
 
 export function getGraphStatus(graphId: string): { total: number; completed: number; failed: number; running: number; pending: number; progress: number } {
   const graph = graphs.get(graphId)
-  if (!graph) return { total: 0, completed: 0, failed: 0, running: 0, pending: 0, progress: 0 }
+
+  if (!graph) {return { total: 0, completed: 0, failed: 0, running: 0, pending: 0, progress: 0 }}
 
   const nodes = Array.from(graph.nodes.values())
   const total = nodes.length || 1
@@ -197,6 +225,7 @@ export function getAllGraphs(): TaskGraph[] {
 function checkGraphCompletion(graph: TaskGraph): void {
   const nodes = Array.from(graph.nodes.values())
   const allDone = nodes.every(n => n.status === 'completed' || n.status === 'failed' || n.status === 'cancelled')
+
   if (allDone) {
     graph.status = nodes.some(n => n.status === 'failed') ? 'failed' : 'completed'
     graph.completedAt = Date.now()

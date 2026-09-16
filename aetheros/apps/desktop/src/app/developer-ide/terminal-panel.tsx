@@ -1,13 +1,15 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
-import { $terminalReplacement, addTerminalSession, removeTerminalSession, setActiveTerminal } from '../../store/terminal-replacement'
+
+import { $terminalReplacement, addTerminalSession, setActiveTerminal } from '../../store/terminal-replacement'
 
 export function TerminalPanel() {
   const term = useStore($terminalReplacement)
   const [command, setCommand] = useState('')
 
   const handleCommand = () => {
-    if (!command.trim()) return
+    if (!command.trim()) {return}
+
     const session = {
       id: Date.now().toString(),
       name: `term-${term.sessions.length + 1}`,
@@ -17,6 +19,7 @@ export function TerminalPanel() {
       outputLines: 0,
       startedAt: Date.now(),
     }
+
     addTerminalSession(session)
     setCommand('')
   }
@@ -26,17 +29,17 @@ export function TerminalPanel() {
       <div className="flex items-center px-2 py-1 bg-gray-900 border-b border-gray-800 gap-1 overflow-x-auto">
         {term.sessions.map(s => (
           <button
+            className={`px-2 py-0.5 text-2xs ${s.id === term.activeSessionId ? 'bg-gray-800 text-green-300' : 'text-gray-500 hover:text-gray-300'}`}
             key={s.id}
             onClick={() => setActiveTerminal(s.id)}
-            className={`px-2 py-0.5 text-2xs ${s.id === term.activeSessionId ? 'bg-gray-800 text-green-300' : 'text-gray-500 hover:text-gray-300'}`}
           >
             {s.name}
           </button>
         ))}
-        <button onClick={() => addTerminalSession({
+        <button className="ml-auto px-1 text-gray-500 hover:text-gray-300" onClick={() => addTerminalSession({
           id: Date.now().toString(), name: `term-${term.sessions.length + 1}`,
           cwd: '/home', command: '', status: 'running', outputLines: 0, startedAt: Date.now(),
-        })} className="ml-auto px-1 text-gray-500 hover:text-gray-300">
+        })}>
           <span className="codicon codicon-add text-xs" />
         </button>
       </div>
@@ -56,11 +59,11 @@ export function TerminalPanel() {
         <div className="flex items-center gap-1 text-green-400">
           <span>$</span>
           <input
-            value={command}
+            className="flex-1 bg-transparent outline-none text-green-300 placeholder-gray-600"
             onChange={e => setCommand(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleCommand()}
             placeholder="Run a command..."
-            className="flex-1 bg-transparent outline-none text-green-300 placeholder-gray-600"
+            value={command}
           />
         </div>
       </div>

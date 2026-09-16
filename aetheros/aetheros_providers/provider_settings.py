@@ -8,6 +8,7 @@ system_prompt, safety, retries, timeout.
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import threading
@@ -142,7 +143,7 @@ class ProviderSettingsManager:
     def _load_defaults(self) -> None:
         for provider, settings in DEFAULT_PROVIDER_SETTINGS.items():
             if provider not in self._settings:
-                self._settings[provider] = settings
+                self._settings[provider] = copy.deepcopy(settings)
 
     # ------------------------------------------------------------------
     # Persistence

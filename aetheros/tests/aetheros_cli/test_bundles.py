@@ -1,4 +1,4 @@
-"""Tests for aetheros_cli/bundles.py — the `hermes bundles` CLI subcommand."""
+"""Tests for aetheros_cli/bundles.py — the `aetheros bundles` CLI subcommand."""
 
 import argparse
 

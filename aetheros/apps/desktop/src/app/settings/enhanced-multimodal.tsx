@@ -15,15 +15,15 @@ import {
   setTtsEnabled,
   setVisionEnabled
 } from '@/store/multimodal'
-import {
-  setSttProvider,
-  setTtsProvider,
-  setVoiceActivationKeyword,
-  setActivationMode
-} from '@/store/voice-assistant'
-import { $voiceAssistant } from '@/store/voice-assistant'
 import { $ocr, setOCRProvider } from '@/store/ocr-store'
 import type { OCRProviderType } from '@/store/ocr-store'
+import {
+  setActivationMode,
+  setSttProvider,
+  setTtsProvider,
+  setVoiceActivationKeyword
+} from '@/store/voice-assistant'
+import { $voiceAssistant } from '@/store/voice-assistant'
 
 export function EnhancedMultimodalSettings() {
   const state = useStore($multimodal)
@@ -33,6 +33,7 @@ export function EnhancedMultimodalSettings() {
 
   const handleScanCameras = async () => {
     setScanningCameras(true)
+
     try {
       await enumerateCameras()
     } finally {
@@ -66,11 +67,11 @@ export function EnhancedMultimodalSettings() {
             <div className="text-xs text-(--ui-text-tertiary)">Primary provider for image analysis</div>
           </div>
           <Select
-            value={state.routing.selectedProvider ?? ''}
             onValueChange={v => {
               const r = $multimodal.get().routing
               $multimodal.set({ ...$multimodal.get(), routing: { ...r, selectedProvider: v || null } })
             }}
+            value={state.routing.selectedProvider ?? ''}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Auto" />
@@ -90,11 +91,11 @@ export function EnhancedMultimodalSettings() {
             <div className="text-xs text-(--ui-text-tertiary)">Model for image analysis tasks</div>
           </div>
           <Select
-            value={state.routing.selectedModelId ?? ''}
             onValueChange={v => {
               const r = $multimodal.get().routing
               $multimodal.set({ ...$multimodal.get(), routing: { ...r, selectedModelId: v || null } })
             }}
+            value={state.routing.selectedModelId ?? ''}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Default" />
@@ -139,7 +140,7 @@ export function EnhancedMultimodalSettings() {
             <div className="text-sm font-medium">STT Provider</div>
             <div className="text-xs text-(--ui-text-tertiary)">Speech recognition engine</div>
           </div>
-          <Select value={voice.sttProvider} onValueChange={setSttProvider}>
+          <Select onValueChange={setSttProvider} value={voice.sttProvider}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -165,7 +166,7 @@ export function EnhancedMultimodalSettings() {
             <div className="text-sm font-medium">TTS Provider</div>
             <div className="text-xs text-(--ui-text-tertiary)">Speech synthesis engine</div>
           </div>
-          <Select value={voice.ttsProvider} onValueChange={setTtsProvider}>
+          <Select onValueChange={setTtsProvider} value={voice.ttsProvider}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -183,7 +184,7 @@ export function EnhancedMultimodalSettings() {
             <div className="text-sm font-medium">Preferred Voice</div>
             <div className="text-xs text-(--ui-text-tertiary)">TTS voice selection</div>
           </div>
-          <Select value={state.preferredVoice} onValueChange={setPreferredVoice}>
+          <Select onValueChange={setPreferredVoice} value={state.preferredVoice}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -215,7 +216,7 @@ export function EnhancedMultimodalSettings() {
             <div className="text-sm font-medium">Voice Activation</div>
             <div className="text-xs text-(--ui-text-tertiary)">How voice assistant is triggered</div>
           </div>
-          <Select value={voice.activationMode} onValueChange={v => setActivationMode(v as typeof voice.activationMode)}>
+          <Select onValueChange={v => setActivationMode(v as typeof voice.activationMode)} value={voice.activationMode}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -345,8 +346,8 @@ export function EnhancedMultimodalSettings() {
           <div className="flex flex-wrap gap-1">
             {state.cameras.map(camera => (
               <span
-                key={camera.deviceId}
                 className="rounded-full bg-(--ui-background-tertiary) px-2 py-0.5 text-xs text-(--ui-text-secondary)"
+                key={camera.deviceId}
               >
                 {camera.label}
               </span>
@@ -359,7 +360,7 @@ export function EnhancedMultimodalSettings() {
             <div className="text-sm font-medium">Audio Input Device</div>
             <div className="text-xs text-(--ui-text-tertiary)">Microphone for voice input</div>
           </div>
-          <Select value={state.audioInputDeviceId} onValueChange={setAudioInputDeviceId}>
+          <Select onValueChange={setAudioInputDeviceId} value={state.audioInputDeviceId}>
             <SelectTrigger className="w-40">
               <SelectValue placeholder="System default" />
             </SelectTrigger>
@@ -374,7 +375,7 @@ export function EnhancedMultimodalSettings() {
             <div className="text-sm font-medium">Audio Output Device</div>
             <div className="text-xs text-(--ui-text-tertiary)">Speaker for voice responses</div>
           </div>
-          <Select value={state.audioOutputDeviceId} onValueChange={setAudioOutputDeviceId}>
+          <Select onValueChange={setAudioOutputDeviceId} value={state.audioOutputDeviceId}>
             <SelectTrigger className="w-40">
               <SelectValue placeholder="System default" />
             </SelectTrigger>
@@ -400,10 +401,9 @@ export function EnhancedMultimodalSettings() {
 
         <div className="space-y-2">
           {(['image', 'audio', 'video', 'document', 'voice'] as const).map(modality => (
-            <div key={modality} className="flex items-center justify-between rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-2">
+            <div className="flex items-center justify-between rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-2" key={modality}>
               <span className="text-sm capitalize">{modality}</span>
               <Select
-                value={state.processing[modality] === 'idle' ? 'auto' : state.processing[modality]}
                 onValueChange={v => {
                   const p = $multimodal.get().processing
                   $multimodal.set({
@@ -411,6 +411,7 @@ export function EnhancedMultimodalSettings() {
                     processing: { ...p, [modality]: v as 'idle' | 'processing' | 'success' | 'error' }
                   })
                 }}
+                value={state.processing[modality] === 'idle' ? 'auto' : state.processing[modality]}
               >
                 <SelectTrigger className="w-28">
                   <SelectValue />

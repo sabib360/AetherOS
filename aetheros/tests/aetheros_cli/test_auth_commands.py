@@ -255,7 +255,7 @@ def test_auth_add_nous_oauth_persists_pool_entry(tmp_path, monkeypatch):
     # `aetheros auth add nous` must also populate providers.nous so the
     # 401-recovery path (resolve_nous_runtime_credentials) can refresh an
     # invoke JWT when the token expires. If this mirror is missing, recovery
-    # raises "Aetheros is not logged into Nous Portal" and the agent dies.
+    # raises "Aetheros is not logged into AetherOS" and the agent dies.
     singleton = payload["providers"]["nous"]
     assert singleton["access_token"] == token
     assert singleton["refresh_token"] == "refresh-token"
@@ -776,7 +776,7 @@ def test_clear_provider_auth_removes_provider_pool_entries(tmp_path, monkeypatch
 
 
 def test_logout_resets_codex_config_when_auth_state_already_cleared(tmp_path, monkeypatch, capsys):
-    """`hermes logout --provider openai-codex` must still clear model.provider.
+    """`aetheros logout --provider openai-codex` must still clear model.provider.
 
     Users can end up with auth.json already cleared but config.yaml still set to
     openai-codex.  Previously logout reported no auth state and left the agent
@@ -805,7 +805,7 @@ def test_logout_resets_codex_config_when_auth_state_already_cleared(tmp_path, mo
 
 
 def test_logout_defaults_to_configured_codex_when_no_active_provider(tmp_path, monkeypatch, capsys):
-    """Bare `hermes logout` should target configured Codex if auth has no active provider."""
+    """Bare `aetheros logout` should target configured Codex if auth has no active provider."""
     aetheros_home = tmp_path / "aetheros"
     monkeypatch.setenv("AETHEROS_HOME", str(aetheros_home))
     _write_auth_store(tmp_path, {"version": 1, "providers": {}, "credential_pool": {}})

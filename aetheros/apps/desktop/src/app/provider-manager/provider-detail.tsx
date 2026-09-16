@@ -1,16 +1,16 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
+import { validateProviderCredential } from '@/aetheros'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Loader } from '@/components/ui/loader'
-import { validateProviderCredential } from '@/aetheros'
 import { cn } from '@/lib/utils'
+import { startManualLocalEndpoint, startManualProviderOAuth } from '@/store/onboarding'
 import type { ManagerModel, ManagerProvider } from '@/store/provider-manager'
 import { updateProvider } from '@/store/provider-manager'
-import { startManualLocalEndpoint, startManualProviderOAuth } from '@/store/onboarding'
 
 const HEALTH_BADGES: Record<string, { label: string; className: string }> = {
   online: { label: 'Online', className: 'bg-green-500/10 text-green-600 border-green-500/30' },
@@ -27,12 +27,12 @@ function ModelRow({ model, onAssignRole }: { model: ManagerModel; onAssignRole: 
     <div className="flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm">
       <div className={cn('h-2 w-2 rounded-full', model.speed === 'fast' ? 'bg-green-500' : model.capabilities.reasoning ? 'bg-purple-500' : 'bg-blue-500')} />
       <span className="flex-1 font-mono">{model.name.split('/').pop()}</span>
-      {model.pricing?.free && <Badge variant="outline" className="text-[10px] h-5 border-green-500/30 text-green-600">Free</Badge>}
+      {model.pricing?.free && <Badge className="text-[10px] h-5 border-green-500/30 text-green-600" variant="outline">Free</Badge>}
       {model.pricing && !model.pricing.free && (
         <span className="text-xs text-muted-foreground">${model.pricing.input}/M</span>
       )}
-      {model.capabilities.vision && <Badge variant="secondary" className="text-[10px] h-5">Vision</Badge>}
-      {model.capabilities.reasoning && <Badge variant="secondary" className="text-[10px] h-5">Reasoning</Badge>}
+      {model.capabilities.vision && <Badge className="text-[10px] h-5" variant="secondary">Vision</Badge>}
+      {model.capabilities.reasoning && <Badge className="text-[10px] h-5" variant="secondary">Reasoning</Badge>}
     </div>
   )
 }
@@ -55,7 +55,8 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
 
   const validateMutation = useMutation({
     mutationFn: async () => {
-      if (!apiKey.trim()) throw new Error('API key required')
+      if (!apiKey.trim()) {throw new Error('API key required')}
+
       return validateProviderCredential(provider.keyEnv ?? provider.slug, apiKey, apiKey)
     },
     onSuccess: (result) => {
@@ -79,8 +80,8 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <header className="flex shrink-0 items-center gap-3 border-b px-6 py-3">
-        <button type="button" onClick={onBack} className="text-muted-foreground hover:text-foreground">
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+        <button className="text-muted-foreground hover:text-foreground" onClick={onBack} type="button">
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
         </button>
@@ -105,23 +106,23 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
                     <Label>API Key</Label>
                     <div className="flex gap-2">
                       <Input
-                        type={showKey ? 'text' : 'password'}
-                        value={apiKey}
+                        className="flex-1 font-mono text-sm"
                         onChange={e => setApiKey(e.target.value)}
                         placeholder={provider.authenticated ? '••••••••••' : 'sk-...'}
-                        className="flex-1 font-mono text-sm"
+                        type={showKey ? 'text' : 'password'}
+                        value={apiKey}
                       />
-                      <Button aria-label={showKey ? 'Hide API key' : 'Show API key'} variant="outline" size="icon" onClick={() => setShowKey(!showKey)} className="shrink-0">
-                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <Button aria-label={showKey ? 'Hide API key' : 'Show API key'} className="shrink-0" onClick={() => setShowKey(!showKey)} size="icon" variant="outline">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                           {showKey ? <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" /> : <path d="M1 1l22 22M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" />}
                         </svg>
                       </Button>
                     </div>
                   </div>
                   <Button
-                    onClick={() => validateMutation.mutate()}
-                    disabled={!apiKey.trim() || validateMutation.isPending}
                     className="w-full"
+                    disabled={!apiKey.trim() || validateMutation.isPending}
+                    onClick={() => validateMutation.mutate()}
                   >
                     {validateMutation.isPending ? 'Validating...' : provider.authenticated ? 'Update Key' : 'Connect'}
                   </Button>
@@ -132,7 +133,7 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
               ) : provider.authType === 'oauth' ? (
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">This provider uses OAuth authentication.</p>
-                  <Button variant="default" className="w-full" onClick={() => startManualProviderOAuth(provider.slug)}>
+                  <Button className="w-full" onClick={() => startManualProviderOAuth(provider.slug)} variant="default">
                     Sign in with {provider.name}
                   </Button>
                 </div>
@@ -141,10 +142,10 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
                   <div className="space-y-2">
                     <Label>Base URL</Label>
                     <Input
-                      value={baseUrl}
+                      className="font-mono text-sm"
                       onChange={e => setBaseUrl(e.target.value)}
                       placeholder={provider.slug === 'ollama' ? 'http://127.0.0.1:11434' : 'http://127.0.0.1:8000/v1'}
-                      className="font-mono text-sm"
+                      value={baseUrl}
                     />
                   </div>
                   <Button className="w-full" onClick={() => startManualLocalEndpoint()}>Connect</Button>
@@ -156,7 +157,7 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Models ({models.length})</h3>
                 {onMainModelChanged && (
-                  <Button variant="outline" size="sm">Set as Default</Button>
+                  <Button size="sm" variant="outline">Set as Default</Button>
                 )}
               </div>
               <div className="space-y-2">
@@ -184,7 +185,7 @@ export function ProviderDetail({ provider, models, onBack, onMainModelChanged }:
                   <span className="text-muted-foreground">Last Sync</span>
                   <span className="text-xs">{provider.lastSync ?? 'Never'}</span>
                 </div>
-                <Button variant="outline" size="sm" onClick={runHealthCheck} disabled={testing} className="w-full">
+                <Button className="w-full" disabled={testing} onClick={runHealthCheck} size="sm" variant="outline">
                   {testing ? <Loader className="mr-2 h-3 w-3" /> : null}
                   {testing ? 'Checking...' : 'Run Health Check'}
                 </Button>

@@ -1,28 +1,31 @@
-import { seedCoreMemory } from './memory'
-import { startObserver, stopObserver } from './observer'
 import { startAutonomy, stopAutonomy } from './autonomy'
-import { startScheduler, stopScheduler, seedDefaultJobs } from './scheduler'
-import { loadBuiltinSkills } from './skills'
+import { checkHealth, connectToBackend } from './backend-bridge'
 import { startEngine, stopEngine } from './engine'
+import { seedCoreMemory } from './memory'
 import { notify } from './notifications'
-import { connectToBackend, jarvisBridge, checkHealth } from './backend-bridge'
+import { startObserver, stopObserver } from './observer'
+import { seedDefaultJobs, startScheduler, stopScheduler } from './scheduler'
+import { loadBuiltinSkills } from './skills'
 
 let initialized = false
 let useBackend = false
 
 export async function initializeJarvisEngine(): Promise<void> {
-  if (initialized) return
+  if (initialized) {return}
 
   console.log('[Jarvis] Initializing engine...')
 
   const health = await checkHealth()
+
   if (health && health.status === 'healthy') {
     useBackend = true
     console.log('[Jarvis] Connected to Python backend')
     const connected = await connectToBackend()
+
     if (connected) {
       initialized = true
       notify('Jarvis Engine', 'Connected to AI Engine backend', 'success', 'system')
+
       return
     }
   }
@@ -77,7 +80,7 @@ export async function initializeJarvisEngine(): Promise<void> {
 }
 
 export async function shutdownJarvisEngine(): Promise<void> {
-  if (!initialized) return
+  if (!initialized) {return}
 
   stopEngine()
   stopAutonomy()

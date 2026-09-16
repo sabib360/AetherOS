@@ -5,18 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import {
-  type SandboxInstance,
-  type SandboxMode,
   addSandbox,
   removeSandbox,
-  updateSandboxStatus,
+  type SandboxInstance,
+  type SandboxMode,
 } from '@/store/security'
 
 const MODE_COLORS: Record<string, string> = {
@@ -170,10 +167,14 @@ export function SandboxManager() {
 
   const filteredSandboxes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
+
     return sandboxes.filter(s => {
-      if (q && !s.name.toLowerCase().includes(q) && !s.type.includes(q)) return false
-      if (typeFilter !== 'all' && s.type !== typeFilter) return false
-      if (statusFilter !== 'all' && s.status !== statusFilter) return false
+      if (q && !s.name.toLowerCase().includes(q) && !s.type.includes(q)) {return false}
+
+      if (typeFilter !== 'all' && s.type !== typeFilter) {return false}
+
+      if (statusFilter !== 'all' && s.status !== statusFilter) {return false}
+
       return true
     })
   }, [sandboxes, searchQuery, typeFilter, statusFilter])
@@ -183,7 +184,8 @@ export function SandboxManager() {
   const handleRemove = (id: string) => {
     setSandboxes(prev => prev.filter(s => s.id !== id))
     removeSandbox(id)
-    if (selectedId === id) setSelectedId(null)
+
+    if (selectedId === id) {setSelectedId(null)}
     notify({ kind: 'success', title: 'Sandbox Removed', message: 'Sandbox has been destroyed' })
   }
 
@@ -259,7 +261,7 @@ export function SandboxManager() {
 
       <div className="min-w-0 flex-1 overflow-y-auto p-4">
         {selected ? (
-          <SandboxDetail sandbox={selected} onRemove={() => handleRemove(selected.id)} />
+          <SandboxDetail onRemove={() => handleRemove(selected.id)} sandbox={selected} />
         ) : (
           <div className="grid min-h-52 place-items-center text-center">
             <div>
@@ -272,13 +274,13 @@ export function SandboxManager() {
       </div>
 
       <CreateSandboxDialog
+        onClose={() => setShowCreate(false)}
         onCreate={sb => {
           setSandboxes(prev => [...prev, sb])
           addSandbox(sb)
           setShowCreate(false)
           notify({ kind: 'success', title: 'Sandbox Created', message: `${sb.name} created in ${sb.mode} mode` })
         }}
-        onClose={() => setShowCreate(false)}
         open={showCreate}
       />
     </div>
@@ -315,11 +317,11 @@ function SandboxDetail({ sandbox, onRemove }: { sandbox: SandboxInstance; onRemo
 
       <Section title="Filesystem">
         <div className="space-y-2">
-          <DetailField label="Allowed Folders" value={sandbox.allowedFolders.length > 0 ? sandbox.allowedFolders.join(', ') : 'None'} mono />
-          <DetailField label="Blocked Folders" value={sandbox.blockedFolders.length > 0 ? sandbox.blockedFolders.join(', ') : 'None'} mono />
-          <DetailField label="Read-Only Folders" value={sandbox.readOnlyFolders.length > 0 ? sandbox.readOnlyFolders.join(', ') : 'None'} mono />
-          <DetailField label="Temp Folder" value={sandbox.tempFolder} mono />
-          {sandbox.projectWorkspace && <DetailField label="Project Workspace" value={sandbox.projectWorkspace} mono />}
+          <DetailField label="Allowed Folders" mono value={sandbox.allowedFolders.length > 0 ? sandbox.allowedFolders.join(', ') : 'None'} />
+          <DetailField label="Blocked Folders" mono value={sandbox.blockedFolders.length > 0 ? sandbox.blockedFolders.join(', ') : 'None'} />
+          <DetailField label="Read-Only Folders" mono value={sandbox.readOnlyFolders.length > 0 ? sandbox.readOnlyFolders.join(', ') : 'None'} />
+          <DetailField label="Temp Folder" mono value={sandbox.tempFolder} />
+          {sandbox.projectWorkspace && <DetailField label="Project Workspace" mono value={sandbox.projectWorkspace} />}
         </div>
       </Section>
 
@@ -376,7 +378,9 @@ function CreateSandboxDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return
+
+    if (!name.trim()) {return}
+
     const sb: SandboxInstance = {
       id: `sb-${Date.now()}`,
       name: name.trim(),
@@ -399,6 +403,7 @@ function CreateSandboxDialog({
       startedAt: new Date().toISOString(),
       pid: null,
     }
+
     onCreate(sb)
     setName(''); setType('agent'); setMode('standard'); setMemoryLimit('1024'); setTimeout('300')
   }

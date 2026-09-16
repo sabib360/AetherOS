@@ -42,7 +42,7 @@ def _valid_manifest() -> dict:
                 ],
             },
             "nous": {
-                "metadata": {"display_name": "Nous Portal"},
+                "metadata": {"display_name": "AetherOS"},
                 "models": [
                     {"id": "anthropic/claude-opus-4.7"},
                     {"id": "moonshotai/kimi-k2.6"},
@@ -419,9 +419,13 @@ class TestIntegrationWithModelsModule:
         finally:
             model_catalog.reset_cache()
 
-        nous_row = next((r for r in picker if r["slug"] == "nous"), None)
-        assert nous_row is not None, "nous row must appear when authed"
-        assert nous_row["models"] == expected
+        # The auth store above is keyed with the legacy "nous" provider id
+        # while the picker emits the canonical "aetheros" slug — both must
+        # resolve to the same portal row (backward-compat for existing
+        # installs whose auth.json predates the nous->aetheros rename).
+        aetheros_row = next((r for r in picker if r["slug"] == "aetheros"), None)
+        assert aetheros_row is not None, "aetheros row must appear when authed"
+        assert aetheros_row["models"] == expected
 
 
 # -----------------------------------------------------------------------------

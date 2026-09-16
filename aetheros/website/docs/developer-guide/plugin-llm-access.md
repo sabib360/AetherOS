@@ -337,7 +337,7 @@ plugins:
       llm:
         # Allow this plugin to choose a different Aetheros provider
         # (must be one Aetheros already knows about — same names as
-        # `hermes model` and config.yaml model.provider).
+        # `aetheros model` and config.yaml model.provider).
         allow_provider_override: true
 
         # Optionally restrict which providers. Use ["*"] for any.

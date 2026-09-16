@@ -69,7 +69,7 @@ def remove_path_from_shell_configs():
                 if '# Aetheros' in line or '# aetheros' in line:
                     skip_next = True
                     continue
-                if skip_next and ('hermes' in line.lower() and 'PATH' in line):
+                if skip_next and 'PATH' in line:
                     skip_next = False
                     continue
                 skip_next = False
@@ -97,7 +97,7 @@ def remove_path_from_shell_configs():
 
 
 def remove_wrapper_script():
-    """Remove the hermes wrapper script if it exists."""
+    """Remove the aetheros wrapper script if it exists."""
     wrapper_paths = [
         Path.home() / ".local" / "bin" / "aetheros",
         Path("/usr/local/bin/aetheros"),
@@ -135,7 +135,7 @@ def remove_node_symlinks(aetheros_home: Path) -> list:
     """Remove the node/npm/npx symlinks the installer placed on PATH.
 
     The POSIX installer (``scripts/install.sh`` / ``scripts/lib/node-bootstrap.sh``)
-    symlinks node/npm/npx into the same directory as the ``hermes`` command:
+    symlinks node/npm/npx into the same directory as the ``aetheros`` command:
 
     - ``/usr/local/bin/`` on root FHS installs (Linux, uid 0)
     - ``$PREFIX/bin/`` on Termux
@@ -299,15 +299,15 @@ def uninstall_gateway_service():
 #      don't live in ~/.bashrc — they're in the Windows registry at
 #      HKCU\Environment.
 #   2. Prepends to User-scope ``PATH`` (same registry location) entries
-#      like ``%LOCALAPPDATA%\hermes\git\cmd``, ``%LOCALAPPDATA%\hermes\git\bin``,
-#      ``%LOCALAPPDATA%\hermes\git\usr\bin``, ``%LOCALAPPDATA%\hermes\node``.
+#      like ``%LOCALAPPDATA%\aetheros\git\cmd``, ``%LOCALAPPDATA%\aetheros\git\bin``,
+#      ``%LOCALAPPDATA%\aetheros\git\usr\bin``, ``%LOCALAPPDATA%\aetheros\node``.
 #      Again not in any rc file — only accessible via the registry or the
 #      .NET [Environment] API.
-#   3. Downloads PortableGit to ``%LOCALAPPDATA%\hermes\git\`` and Node to
-#      ``%LOCALAPPDATA%\hermes\node\`` as user-scoped, isolated copies.
+#   3. Downloads PortableGit to ``%LOCALAPPDATA%\aetheros\git\`` and Node to
+#      ``%LOCALAPPDATA%\aetheros\node\`` as user-scoped, isolated copies.
 #      These are ~200MB combined and serve no purpose after uninstall.
-#   4. On the ``hermes dashboard`` + gateway paths, drops files into
-#      ``%LOCALAPPDATA%\hermes\gateway-service\`` and sometimes
+#   4. On the ``aetheros dashboard`` + gateway paths, drops files into
+#      ``%LOCALAPPDATA%\aetheros\gateway-service\`` and sometimes
 #      ``%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`` — the
 #      latter is handled by ``gateway_windows.uninstall()`` already.
 #
@@ -399,7 +399,7 @@ def remove_aetheros_env_vars_windows() -> list[str]:
 
 def remove_portable_tooling_windows(aetheros_home: Path) -> list[Path]:
     """Delete PortableGit and Node installs the Windows installer created under
-    ``%LOCALAPPDATA%\\hermes\\``.  Only called on full uninstall; they're
+    ``%LOCALAPPDATA%\\aetheros\\``.  Only called on full uninstall; they're
     isolated from any system Git / Node so they cannot break other tools."""
     removed: list[Path] = []
     for sub in ("git", "node", "gateway-service"):
@@ -446,7 +446,7 @@ def _uninstall_profile(profile) -> None:
     """Fully uninstall a single named profile: stop its gateway service,
     remove its alias wrapper, and wipe its AETHEROS_HOME directory.
 
-    We shell out to ``hermes -p <name> gateway stop|uninstall`` because
+    We shell out to ``aetheros -p <name> gateway stop|uninstall`` because
     service names, unit paths, and plist paths are all derived from the
     current AETHEROS_HOME and can't be easily switched in-process.
     """
@@ -457,7 +457,7 @@ def _uninstall_profile(profile) -> None:
     log_info(f"Uninstalling profile '{name}'...")
 
     # 1. Stop and remove this profile's gateway service.
-    #    Use `python -m aetheros_cli.main` so we don't depend on a `hermes`
+    #    Use `python -m aetheros_cli.main` so we don't depend on an `aetheros`
     #    wrapper that may be half-removed mid-uninstall.
     aetheros_invocation = [_sys.executable, "-m", "aetheros_cli.main", "--profile", name]
     for subcmd in ("stop", "uninstall"):
@@ -495,7 +495,7 @@ def _uninstall_profile(profile) -> None:
 def run_gui_uninstall(args):
     """GUI-only uninstall: remove the Chat GUI, leave the agent + data intact.
 
-    Mirrors ``hermes uninstall --gui``. Removes the desktop app's built
+    Mirrors ``aetheros uninstall --gui``. Removes the desktop app's built
     artifacts, the packaged app bundle (best-effort), and the Electron
     userData dir — nothing under ``$AETHEROS_HOME`` config/sessions/.env, and
     never the Python agent or its venv.
@@ -559,8 +559,8 @@ def run_gui_uninstall(args):
     print(color("│            ✓ Chat GUI Uninstalled!                      │", Colors.GREEN, Colors.BOLD))
     print(color("└─────────────────────────────────────────────────────────┘", Colors.GREEN, Colors.BOLD))
     print()
-    print("The Aetheros agent is still installed. Run 'hermes' to use the CLI,")
-    print("or 'hermes uninstall' to remove the agent too.")
+    print("The Aetheros agent is still installed. Run 'aetheros' to use the CLI,")
+    print("or 'aetheros uninstall' to remove the agent too.")
     print()
 
 
@@ -716,7 +716,7 @@ def _perform_uninstall(
     paths so the destructive sequence lives in exactly one place.
 
     Steps: stop gateway → strip PATH (rc files + Windows registry) → remove the
-    ``hermes`` wrapper + node symlinks → remove the desktop Chat GUI artifacts →
+    ``aetheros`` wrapper + node symlinks → remove the desktop Chat GUI artifacts →
     delete the code checkout → (Windows) remove PortableGit/Node → optionally
     wipe ``$AETHEROS_HOME`` data and named profiles on full uninstall.
     """
@@ -744,7 +744,7 @@ def _perform_uninstall(
         log_info("Removing PATH entries from Windows User environment...")
         # Expand %LOCALAPPDATA% etc. in aetheros_home so the marker matching is
         # against fully resolved paths — installer writes literal strings
-        # like C:\Users\<u>\AppData\Local\hermes\git\cmd, not %LOCALAPPDATA%.
+        # like C:\Users\<u>\AppData\Local\aetheros\git\cmd, not %LOCALAPPDATA%.
         removed_path_entries = remove_path_from_windows_registry(Path(os.path.expandvars(str(aetheros_home))))
         if removed_path_entries:
             for entry in removed_path_entries:
@@ -761,7 +761,7 @@ def _perform_uninstall(
             log_info("No Aetheros-set User env vars to remove")
     
     # 3. Remove wrapper script
-    log_info("Removing hermes command...")
+    log_info("Removing aetheros command...")
     removed_wrappers = remove_wrapper_script()
     if removed_wrappers:
         for wrapper in removed_wrappers:

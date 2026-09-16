@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set
 
 from memory.memory_store import MemoryStore, MemoryEntry, MemoryScope
+from memory.memory_constants import ConfidenceLevel, PrivacyLevel, ProvenanceSource, DEFAULT_CONFIDENCE_LEVEL, DEFAULT_PRIVACY_LEVEL
 
 logger = logging.getLogger(__name__)
 
@@ -72,12 +73,13 @@ class SemanticMemory:
     # ------------------------------------------------------------------
 
     def learn(self, subject: str, predicate: str, object: str,
+    def learn(self, subject: str, predicate: str, object: str,
               confidence: float = 0.8, source: str = "",
               tags: List[str] = None) -> Fact:
-        """Learn a new fact or update existing fact confidence.
-
-        Creates a new fact or updates an existing one with the same
-        subject-predicate-object combination by averaging confidence.
+        """Learn a new fact or update existing fact confidence. 
+        
+        Creates a new fact or updates an existing one with the same 
+        subject-predicate-object combination by averaging confidence. 
         """
         fact = Fact(
             subject=subject, predicate=predicate, object=object,
@@ -107,10 +109,13 @@ class SemanticMemory:
                 "confidence": fact.confidence,
             },
             importance=min(confidence + 0.1, 1.0),
-            source=source or "semantic",
+            confidence_level=ConfidenceLevel.from_float(fact.confidence),
+            privacy_level=DEFAULT_PRIVACY_LEVEL,
+            provenance_source=ProvenanceSource.SEMANTIC,
+            provenance_agent="semantic",
+            importance_override=None,
         )
         return fact
-
     def learn_batch(self, facts: List[Fact]) -> int:
         """Learn multiple facts at once. Returns count learned."""
         count = 0

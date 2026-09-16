@@ -1,10 +1,11 @@
-import type { BackgroundJob, JobLog, TaskStatus } from '../types'
 import {
   addJarvisJob,
-  updateJarvisJob,
   addJarvisNotification,
-  type JarvisAutomationJob
+  type JarvisAutomationJob,
+  updateJarvisJob
 } from '@/store/jarvis-mode'
+
+import type { BackgroundJob, JobLog } from '../types'
 
 // ─── Background Job Manager ───────────────────────────────────────────────────
 
@@ -37,6 +38,7 @@ export function createBackgroundJob(config: {
     status: 'queued',
     type: job.type === 'ai-task' ? 'triggered' : job.type === 'scheduled' ? 'scheduled' : 'background'
   }
+
   addJarvisJob(storeJob)
 
   addJarvisNotification({
@@ -50,7 +52,8 @@ export function createBackgroundJob(config: {
 
 export function startJob(jobId: string) {
   const job = jobs.get(jobId)
-  if (!job) return
+
+  if (!job) {return}
 
   job.status = 'running'
   job.startTime = Date.now()
@@ -61,11 +64,12 @@ export function startJob(jobId: string) {
 
 export function updateJobProgress(jobId: string, progress: number, log?: string) {
   const job = jobs.get(jobId)
-  if (!job) return
+
+  if (!job) {return}
 
   job.progress = Math.min(100, Math.max(0, progress))
 
-  if (log) addJobLog(jobId, 'info', log)
+  if (log) {addJobLog(jobId, 'info', log)}
 
   // Calculate ETA
   const elapsed = Date.now() - job.startTime
@@ -80,7 +84,8 @@ export function updateJobProgress(jobId: string, progress: number, log?: string)
 
 export function completeJob(jobId: string, result?: string) {
   const job = jobs.get(jobId)
-  if (!job) return
+
+  if (!job) {return}
 
   job.status = 'completed'
   job.progress = 100
@@ -104,7 +109,8 @@ export function completeJob(jobId: string, result?: string) {
 
 export function failJob(jobId: string, error: string, retry = true) {
   const job = jobs.get(jobId)
-  if (!job) return
+
+  if (!job) {return}
 
   addJobLog(jobId, 'error', `Failed: ${error}`)
 
@@ -135,7 +141,8 @@ export function failJob(jobId: string, error: string, retry = true) {
 
 export function pauseJob(jobId: string) {
   const job = jobs.get(jobId)
-  if (!job || job.status !== 'running') return
+
+  if (!job || job.status !== 'running') {return}
 
   job.status = 'paused'
   job.cancelToken?.abort()
@@ -146,7 +153,8 @@ export function pauseJob(jobId: string) {
 
 export function resumeJob(jobId: string) {
   const job = jobs.get(jobId)
-  if (!job || job.status !== 'paused') return
+
+  if (!job || job.status !== 'paused') {return}
 
   job.cancelToken = new AbortController()
   startJob(jobId)
@@ -155,7 +163,8 @@ export function resumeJob(jobId: string) {
 
 export function cancelJob(jobId: string) {
   const job = jobs.get(jobId)
-  if (!job) return
+
+  if (!job) {return}
 
   job.cancelToken?.abort()
   job.status = 'cancelled'
@@ -167,7 +176,8 @@ export function cancelJob(jobId: string) {
 
 export function retryJob(jobId: string) {
   const job = jobs.get(jobId)
-  if (!job || job.status !== 'failed') return
+
+  if (!job || job.status !== 'failed') {return}
 
   job.retryCount = 0
   job.error = undefined
@@ -192,6 +202,7 @@ export function getRunningJobs(): BackgroundJob[] {
 
 export function getJobCount(): { total: number; running: number; queued: number; failed: number } {
   const all = Array.from(jobs.values())
+
   return {
     total: all.length,
     running: all.filter(j => j.status === 'running').length,
@@ -202,7 +213,8 @@ export function getJobCount(): { total: number; running: number; queued: number;
 
 function addJobLog(jobId: string, level: JobLog['level'], message: string) {
   const job = jobs.get(jobId)
-  if (!job) return
+
+  if (!job) {return}
 
   job.logs.push({
     timestamp: Date.now(),

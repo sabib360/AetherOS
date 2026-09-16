@@ -272,7 +272,7 @@ def _sanitize_filename(value: str) -> str:
 def get_task_script_path() -> Path:
     """The generated ``gateway.cmd`` wrapper that the schtasks entry invokes.
 
-    Lives under ``%LOCALAPPDATA%\\hermes\\gateway-service\\<task_name>.cmd``
+    Lives under ``%LOCALAPPDATA%\\aetheros\\gateway-service\\<task_name>.cmd``
     (or ``<AETHEROS_HOME>/gateway-service/<task_name>.cmd`` so per-profile
     Aetheros installs stay self-contained).
     """
@@ -773,7 +773,7 @@ def install(
                 _report_gateway_start(f"direct spawn (PID {pid})")
         else:
             print("ℹ Gateway not started and no auto-start service installed.")
-            print("  Run later with: hermes gateway start")
+            print("  Run later with: aetheros gateway start")
         return
 
     task_name = get_task_name()
@@ -816,7 +816,7 @@ def install(
                 _report_gateway_start(f"direct spawn (PID {pid})")
         else:
             print("ℹ Gateway not started now.")
-            print("  Start manually with: hermes gateway start")
+            print("  Start manually with: aetheros gateway start")
         _print_next_steps()
         return
 
@@ -907,7 +907,7 @@ def _print_next_steps() -> None:
     aetheros_home = Path(get_aetheros_home()).resolve()
     print()
     print("Next steps:")
-    print("  hermes gateway status                      # Check status")
+    print("  aetheros gateway status                      # Check status")
     print(f"  type {aetheros_home}\\logs\\gateway.log       # View logs")
 
 
@@ -1172,7 +1172,7 @@ def status(deep: bool = False) -> None:
     if not task_installed and not startup_installed and not pids:
         print()
         print("To install:")
-        print("  hermes gateway install")
+        print("  aetheros gateway install")
 
 
 def start() -> None:

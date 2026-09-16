@@ -1,8 +1,7 @@
-import { useStore } from '@nanostores/react'
-import { memo, useState } from 'react'
 import { motion } from 'motion/react'
+import { memo, useState } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
-import { addJarvisNotification } from '@/store/jarvis-mode'
 
 const MOCK_MEMORIES = [
   { type: 'preference' as const, label: 'Preferred dark theme', content: 'User prefers dark color schemes with blue accents', time: '2h ago' },
@@ -29,12 +28,12 @@ function MemoryViewComponent() {
       </div>
 
       <div className="relative mb-4">
-        <Codicon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-white/20" />
+        <Codicon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-white/20" name="search" />
         <input
-          value={searchQuery}
+          className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[13px] text-white/70 placeholder:text-white/20 outline-none focus:border-[#00d4ff]/40 transition-colors"
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Search memories..."
-          className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[13px] text-white/70 placeholder:text-white/20 outline-none focus:border-[#00d4ff]/40 transition-colors"
+          value={searchQuery}
         />
       </div>
 
@@ -47,17 +46,18 @@ function MemoryViewComponent() {
       <div className="space-y-2 flex-1 overflow-y-auto scrollbar-dt">
         {MOCK_MEMORIES.map((mem, i) => {
           const cfg = TYPE_CONFIG[mem.type]
+
           return (
             <motion.div
-              key={mem.label}
-              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
               className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.05] transition-all cursor-pointer"
+              initial={{ opacity: 0, y: 8 }}
+              key={mem.label}
+              transition={{ delay: i * 0.05 }}
             >
               <div className="flex items-start gap-3">
                 <div className="flex items-center justify-center size-8 rounded-lg bg-white/[0.05] shrink-0" style={{ color: cfg.color }}>
-                  <Codicon name={cfg.icon} className="size-4" />
+                  <Codicon className="size-4" name={cfg.icon} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -74,7 +74,7 @@ function MemoryViewComponent() {
 
       <div className="mt-4 p-3 rounded-xl bg-white/[0.02] border border-dashed border-white/[0.06]">
         <div className="flex items-center gap-2 text-[12px] text-white/25">
-          <Codicon name="hubot" className="size-4 text-[#00d4ff]" />
+          <Codicon className="size-4 text-[#00d4ff]" name="hubot" />
           Memories are automatically stored and indexed for semantic recall
         </div>
       </div>

@@ -22,6 +22,7 @@ export function MultimodalSettings() {
 
   const handleScanCameras = async () => {
     setScanningCameras(true)
+
     try {
       await enumerateCameras()
     } finally {
@@ -63,8 +64,8 @@ export function MultimodalSettings() {
             <div className="text-xs text-(--ui-text-tertiary)">TTS voice selection</div>
           </div>
           <Select
-            value={state.preferredVoice}
             onValueChange={setPreferredVoice}
+            value={state.preferredVoice}
           >
             <SelectTrigger className="w-40">
               <SelectValue />
@@ -86,8 +87,8 @@ export function MultimodalSettings() {
             <div className="text-xs text-(--ui-text-tertiary)">Microphone for voice input</div>
           </div>
           <Select
-            value={state.audioInputDeviceId}
             onValueChange={setAudioInputDeviceId}
+            value={state.audioInputDeviceId}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="System default" />
@@ -104,8 +105,8 @@ export function MultimodalSettings() {
             <div className="text-xs text-(--ui-text-tertiary)">Speaker for voice responses</div>
           </div>
           <Select
-            value={state.audioOutputDeviceId}
             onValueChange={setAudioOutputDeviceId}
+            value={state.audioOutputDeviceId}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="System default" />
@@ -146,8 +147,8 @@ export function MultimodalSettings() {
           <div className="flex flex-wrap gap-1">
             {state.cameras.map(camera => (
               <span
-                key={camera.deviceId}
                 className="rounded-full bg-(--ui-background-tertiary) px-2 py-0.5 text-xs text-(--ui-text-secondary)"
+                key={camera.deviceId}
               >
                 {camera.label}
               </span>

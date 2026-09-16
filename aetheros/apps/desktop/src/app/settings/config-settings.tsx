@@ -2,21 +2,21 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import {
+  getAetherosConfigDefaults,
+  getAetherosConfigRecord,
+  getAetherosConfigSchema,
+  getElevenLabsVoices,
+  saveAetherosConfig
+} from '@/aetheros'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  getElevenLabsVoices,
-  getAetherosConfigDefaults,
-  getAetherosConfigRecord,
-  getAetherosConfigSchema,
-  saveAetherosConfig
-} from '@/aetheros'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
-import type { ConfigFieldSchema, AetherosConfigRecord } from '@/types/aetheros'
+import type { AetherosConfigRecord, ConfigFieldSchema } from '@/types/aetheros'
 
 import { CONTROL_TEXT, EMPTY_SELECT_VALUE, FIELD_DESCRIPTIONS, FIELD_LABELS, SECTIONS } from './constants'
 import { fieldCopyForSchemaKey } from './field-copy'

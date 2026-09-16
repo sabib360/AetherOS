@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $debugger, $breakpoints, $debugStatus, addBreakpoint, removeBreakpoint, endDebugSession } from '../../store/debugger'
+
+import { $breakpoints, $debugger, $debugStatus, endDebugSession } from '../../store/debugger'
 
 export function DebugPanel() {
   const dbg = useStore($debugger)
@@ -31,7 +32,7 @@ export function DebugPanel() {
             <button className="px-1.5 py-0.5 text-2xs bg-surface-hover rounded hover:bg-surface-muted">
               <span className="codicon codicon-debug-step-out" />
             </button>
-            <button onClick={() => endDebugSession()} className="ml-auto px-1.5 py-0.5 text-2xs bg-red-500/20 text-red-500 rounded hover:bg-red-500/30">
+            <button className="ml-auto px-1.5 py-0.5 text-2xs bg-red-500/20 text-red-500 rounded hover:bg-red-500/30" onClick={() => endDebugSession()}>
               Stop
             </button>
           </div>
@@ -43,7 +44,7 @@ export function DebugPanel() {
           Breakpoints ({bps.length})
         </div>
         {bps.map(bp => (
-          <div key={bp.id} className="flex items-center gap-2 px-3 py-0.5 text-2xs">
+          <div className="flex items-center gap-2 px-3 py-0.5 text-2xs" key={bp.id}>
             <span className={`codicon codicon-${bp.enabled ? 'circle-filled' : 'circle-outline'} ${bp.enabled ? 'text-red-500' : 'text-foreground-secondary'}`} />
             <span className="truncate">{bp.file}:{bp.line}</span>
           </div>
@@ -54,7 +55,7 @@ export function DebugPanel() {
           Call Stack
         </div>
         {dbg.stackFrames.map((f, i) => (
-          <div key={f.id} className={`px-3 py-0.5 text-2xs ${i === 0 ? 'bg-yellow-500/10 text-yellow-500' : ''}`}>
+          <div className={`px-3 py-0.5 text-2xs ${i === 0 ? 'bg-yellow-500/10 text-yellow-500' : ''}`} key={f.id}>
             {f.name} — {f.file}:{f.line}
           </div>
         ))}
@@ -64,7 +65,7 @@ export function DebugPanel() {
           Variables
         </div>
         {dbg.variables.map(v => (
-          <div key={v.name} className="px-3 py-0.5 text-2xs flex gap-2">
+          <div className="px-3 py-0.5 text-2xs flex gap-2" key={v.name}>
             <span className="text-blue-500">{v.name}</span>
             <span className="text-foreground-secondary">=</span>
             <span className="text-green-500">{v.value}</span>

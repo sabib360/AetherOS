@@ -2157,7 +2157,7 @@ def _model_flow_api_key_provider(config, provider_id, current_model=""):
                 print()
                 print(
                     "   Alternatives with workable free usage: DeepSeek, "
-                    "OpenRouter (free models), Groq, Nous."
+                    "OpenRouter (free models), Groq, AetherOS."
                 )
                 print()
                 print("Not saving Gemini as the default provider.")

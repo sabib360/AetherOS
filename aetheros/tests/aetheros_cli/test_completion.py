@@ -17,7 +17,7 @@ from aetheros_cli.completion import _walk, generate_bash, generate_zsh, generate
 # ---------------------------------------------------------------------------
 
 def _make_parser() -> argparse.ArgumentParser:
-    """Build a minimal parser that mirrors the real hermes structure."""
+    """Build a minimal parser that mirrors the real aetheros structure."""
     p = argparse.ArgumentParser(prog="aetheros")
     p.add_argument("--version", "-V", action="store_true")
     p.add_argument("-p", "--profile", help="Profile name")
@@ -274,7 +274,7 @@ class TestProfileCompletion:
         assert "use|delete|show|alias|rename|export)" in out
 
     def test_bash_profile_actions_complete_profile_names(self):
-        """After 'hermes profile use', complete with profile names."""
+        """After 'aetheros profile use', complete with profile names."""
         out = generate_bash(_make_parser())
         # The profile case should have _aetheros_profiles for name-taking actions
         lines = out.split("\n")

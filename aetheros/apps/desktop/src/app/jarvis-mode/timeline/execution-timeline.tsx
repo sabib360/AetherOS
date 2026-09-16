@@ -1,8 +1,10 @@
 import { useStore } from '@nanostores/react'
-import { memo, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo, useEffect, useRef } from 'react'
+
+import { $jarvisOrbState, $jarvisThinkingLabel, $jarvisThinkingStage, type OrbState, type ThinkingStage } from '@/store/jarvis-mode'
+
 import { GlassPanel } from '../shared/glass-panel'
-import { $jarvisThinkingStage, $jarvisThinkingLabel, $jarvisOrbState, type ThinkingStage, type OrbState } from '@/store/jarvis-mode'
 
 interface StageDef {
   stage: ThinkingStage | OrbState
@@ -26,9 +28,11 @@ function FlowLineCanvas({ currentIdx }: { currentIdx: number }) {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
     const dpr = window.devicePixelRatio || 1
     canvas.width = 12 * dpr
     canvas.height = (LINE_COUNT * 44 + 28) * dpr
@@ -83,16 +87,19 @@ function FlowLineCanvas({ currentIdx }: { currentIdx: number }) {
           ctx.stroke()
         }
       }
+
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => cancelAnimationFrame(animId)
   }, [currentIdx])
 
   return (
     <canvas
-      ref={canvasRef}
       className="absolute left-[18px] top-0 pointer-events-none"
+      ref={canvasRef}
       style={{ width: 12, height: LINE_COUNT * 44 + 28 }}
     />
   )
@@ -106,9 +113,9 @@ function TimelineStage({ stage, idx, currentIdx, past, isCurrent, currentLabel }
       {/* Timeline line */}
       <div className="flex flex-col items-center">
         <motion.div
+          animate={isCurrent ? { scale: [1, 1.3, 1] } : {}}
           className={`size-3 rounded-full border-2 flex items-center justify-center transition-all duration-500 relative
             ${isCurrent ? 'border-[#00d4ff] bg-[#00d4ff]/20' : past ? 'border-emerald-400 bg-emerald-400/20' : 'border-white/[0.1] bg-transparent'}`}
-          animate={isCurrent ? { scale: [1, 1.3, 1] } : {}}
           transition={isCurrent ? { duration: 2, repeat: Infinity } : {}}
         >
           {past && <div className="size-1.5 rounded-full bg-emerald-400" />}
@@ -131,8 +138,8 @@ function TimelineStage({ stage, idx, currentIdx, past, isCurrent, currentLabel }
           )}
           {isCurrent && (
             <motion.span
-              className="text-[10px] text-[#00d4ff]"
               animate={{ opacity: [0.4, 1, 0.4] }}
+              className="text-[10px] text-[#00d4ff]"
               transition={{ duration: 1.5, repeat: Infinity }}
             >
               ●
@@ -141,10 +148,10 @@ function TimelineStage({ stage, idx, currentIdx, past, isCurrent, currentLabel }
         </div>
         {isCurrent && currentLabel && (
           <motion.div
-            key={currentLabel}
-            initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-[10px] text-white/25 mt-1 font-mono"
+            initial={{ opacity: 0, y: -4 }}
+            key={currentLabel}
           >
             {currentLabel}
           </motion.div>
@@ -160,7 +167,8 @@ export function ExecutionTimelineComponent() {
   const currentLabel = useStore($jarvisThinkingLabel)
 
   const isIdle = thinkingStage === 'idle' && orbState === 'idle'
-  if (isIdle) return null
+
+  if (isIdle) {return null}
 
   const effectiveStage = thinkingStage !== 'idle' ? thinkingStage : orbState === 'executing' ? 'executing' : orbState === 'success' ? 'complete' : 'understanding'
   const currentIdx = STAGES.findIndex(s => s.stage === effectiveStage)
@@ -168,24 +176,24 @@ export function ExecutionTimelineComponent() {
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: -20 }}
         className="fixed left-[calc(228px+24px)] bottom-24 z-50"
+        exit={{ opacity: 0, x: -20 }}
+        initial={{ opacity: 0, x: -20 }}
       >
-        <GlassPanel intensity="heavy" glow="cyan" className="p-4 rounded-2xl shadow-2xl">
+        <GlassPanel className="p-4 rounded-2xl shadow-2xl" glow="cyan" intensity="heavy">
           <div className="text-[9px] uppercase tracking-[0.2em] text-white/15 font-medium mb-4">Execution Timeline</div>
           <div className="relative">
             <FlowLineCanvas currentIdx={currentIdx} />
             {STAGES.map((stage, i) => (
               <TimelineStage
-                key={stage.stage}
-                stage={stage}
-                idx={i}
                 currentIdx={currentIdx}
-                past={i < currentIdx}
-                isCurrent={i === currentIdx}
                 currentLabel={currentLabel}
+                idx={i}
+                isCurrent={i === currentIdx}
+                key={stage.stage}
+                past={i < currentIdx}
+                stage={stage}
               />
             ))}
           </div>

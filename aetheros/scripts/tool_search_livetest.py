@@ -32,7 +32,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-# Force-isolate the test environment BEFORE any hermes imports.
+# Force-isolate the test environment BEFORE any aetheros imports.
 ORIGINAL_HOME = os.environ.get("AETHEROS_HOME")
 ORIGINAL_AUTH = Path.home() / ".aetheros" / "auth.json"
 

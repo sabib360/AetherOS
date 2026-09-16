@@ -5,15 +5,14 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import {
-  type SecretEntry,
   addSecret,
   removeSecret,
+  type SecretEntry,
 } from '@/store/security'
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -52,9 +51,12 @@ export function SecretsManager() {
 
   const filteredSecrets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
+
     return secrets.filter(s => {
-      if (q && !s.name.toLowerCase().includes(q) && !s.provider.toLowerCase().includes(q)) return false
-      if (categoryFilter !== 'all' && s.category !== categoryFilter) return false
+      if (q && !s.name.toLowerCase().includes(q) && !s.provider.toLowerCase().includes(q)) {return false}
+
+      if (categoryFilter !== 'all' && s.category !== categoryFilter) {return false}
+
       return true
     })
   }, [secrets, searchQuery, categoryFilter])
@@ -62,7 +64,8 @@ export function SecretsManager() {
   const handleRemove = (id: string) => {
     setSecrets(prev => prev.filter(s => s.id !== id))
     removeSecret(id)
-    if (selectedSecret?.id === id) setSelectedSecret(null)
+
+    if (selectedSecret?.id === id) {setSelectedSecret(null)}
     notify({ kind: 'success', title: 'Secret Removed', message: 'Secret has been deleted from the vault' })
   }
 
@@ -218,7 +221,9 @@ function AddSecretDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim() || !value.trim()) return
+
+    if (!name.trim() || !value.trim()) {return}
+
     const secret: SecretEntry = {
       id: `secret-${Date.now()}`,
       name: name.trim(),
@@ -229,6 +234,7 @@ function AddSecretDialog({
       expiresAt: null,
       maskedValue: value.trim().slice(0, 4) + '••••••••••••',
     }
+
     onAdd(secret)
     setName(''); setCategory('api-key'); setProvider(''); setValue('')
   }

@@ -257,6 +257,69 @@ async function resolveReadableFileForIpc(filePath, options = {}) {
   return { realPath, resolvedPath, stat }
 }
 
+/**
+ * Validate a renderer-supplied `aetheros:api` request path.
+ *
+ * The generic bridge concatenates the path onto the backend base URL, so
+ * the path must be a same-host reference: no scheme, no host override, no
+ * traversal, no backslashes, no control characters. Returns the normalized
+ * path, or throws. Known non-`/api/` action tokens (screen/ocr shorthands)
+ * are accepted unchanged for backward compatibility.
+ */
+const API_ACTION_TOKENS = new Set([
+  'screen.analyze',
+  'screen.explain',
+  'screen.ocr',
+  'ocr.perform',
+  'ocr.languages'
+])
+
+function validateApiRequestPath(requestPath) {
+  if (typeof requestPath !== 'string' || requestPath.length === 0) {
+    throw new Error('Invalid request.path: must be a non-empty string.')
+  }
+  if (API_ACTION_TOKENS.has(requestPath)) {
+    return requestPath
+  }
+  if (/[\x00-\x1f\x7f\\]/.test(requestPath)) {
+    throw new Error('Invalid request.path: control characters or backslashes rejected.')
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(requestPath) || requestPath.startsWith('//')) {
+    throw new Error('Invalid request.path: absolute URLs and protocol-relative URLs rejected.')
+  }
+  if (!requestPath.startsWith('/')) {
+    throw new Error('Invalid request.path: must start with "/".')
+  }
+  const segments = requestPath.split('?')[0].split('#')[0].split('/')
+  if (segments.some(segment => segment === '..' || segment === '.')) {
+    throw new Error('Invalid request.path: path traversal rejected.')
+  }
+  return requestPath
+}
+
+// Only the browser workspace's persistent partition may host <webview> guests.
+// Everything else is denied: an unexpected partition is a renderer-compromise
+// smell, not a feature.
+const ALLOWED_WEBVIEW_PARTITIONS = new Set(['persist:aetheros-browser'])
+
+function webviewAttachPolicy(params = {}) {
+  const partition = typeof params.partition === 'string' ? params.partition : ''
+  if (partition && !ALLOWED_WEBVIEW_PARTITIONS.has(partition)) {
+    return { allowed: false, reason: `webview partition denied: ${partition}` }
+  }
+  return {
+    allowed: true,
+    // Enforced on the embedder side (will-attach-webview): guests never get
+    // Node, never inherit a preload, and always run isolated — even if a
+    // compromised renderer crafts the tag with unsafe attributes.
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      webSecurity: true
+    }
+  }
+}
+
 module.exports = {
   DATA_URL_READ_MAX_BYTES,
   DEFAULT_FETCH_TIMEOUT_MS,
@@ -267,5 +330,7 @@ module.exports = {
   resolveReadableFileForIpc,
   resolveRequestedPathForIpc,
   resolveTimeoutMs,
-  sensitiveFileBlockReason
+  sensitiveFileBlockReason,
+  validateApiRequestPath,
+  webviewAttachPolicy
 }

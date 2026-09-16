@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
-import { $processManager, $runningProcesses, $selectedProcess, selectProcess, removeProcess } from '../../store/process-manager'
+
+import { $processManager, $runningProcesses, removeProcess, selectProcess } from '../../store/process-manager'
 
 export function ProcessManager() {
   const pm = useStore($processManager)
@@ -16,11 +17,11 @@ export function ProcessManager() {
       <div className="flex-1 overflow-auto">
         {pm.processes.map(p => (
           <div
-            key={p.id}
-            onClick={() => selectProcess(p.id)}
             className={`px-3 py-1.5 cursor-pointer hover:bg-surface-hover ${
               pm.selectedProcessId === p.id ? 'bg-surface-hover' : ''
             }`}
+            key={p.id}
+            onClick={() => selectProcess(p.id)}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
@@ -32,7 +33,7 @@ export function ProcessManager() {
               <div className="flex items-center gap-1">
                 {p.pid && <span className="text-2xs text-foreground-secondary">PID {p.pid}</span>}
                 {p.status === 'running' && (
-                  <button onClick={e => { e.stopPropagation(); removeProcess(p.id) }} className="text-2xs text-red-500 hover:underline">
+                  <button className="text-2xs text-red-500 hover:underline" onClick={e => { e.stopPropagation(); removeProcess(p.id) }}>
                     Stop
                   </button>
                 )}

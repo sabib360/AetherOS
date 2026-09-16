@@ -1,15 +1,17 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useState } from 'react'
+
 import type { StatusbarItem, StatusbarItemSide } from '@/app/shell/statusbar-controls'
 import { $communications, selectConversation } from '@/store/communications'
-import { InboxView } from './inbox'
-import { ConversationWorkspace } from './conversation'
-import { ContactsView } from './contacts'
-import { SchedulerView } from './scheduler'
+
+import { ActivityLog } from './activity-log'
 import { CommsAIAssistant } from './ai-assistant'
 import { AutomationBuilder } from './automation-builder'
+import { ContactsView } from './contacts'
+import { ConversationWorkspace } from './conversation'
+import { InboxView } from './inbox'
 import { NotificationsView } from './notifications'
-import { ActivityLog } from './activity-log'
+import { SchedulerView } from './scheduler'
 import { CommsSettings } from './settings'
 
 type CommsHubTab = 'inbox' | 'conversation' | 'contacts' | 'scheduler' | 'ai' | 'automation' | 'notifications' | 'activity' | 'settings'
@@ -47,13 +49,13 @@ export function CommunicationsHub({ setStatusbarItemGroup: _ }: CommunicationsHu
         <nav className="flex gap-1">
           {TABS.map(tab => (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors duration-200 ${
                 activeTab === tab.id
                   ? 'bg-(--ui-row-active-background) text-foreground'
                   : 'text-(--ui-text-tertiary) hover:text-foreground'
               }`}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
             >
               <span className={`codicon codicon-${tab.icon} text-sm`} />
               <span>{tab.label}</span>

@@ -50,8 +50,11 @@ const patch = (update: Partial<ContactsState>) =>
   $contacts.set({ ...$contacts.get(), ...update })
 
 export function setContactSearch(query: string) { patch({ searchQuery: query }) }
+
 export function selectContact(id: string | null) { patch({ selectedContactId: id }) }
+
 export function setContactLoading(loading: boolean) { patch({ loading }) }
+
 export function setSelectedTag(tag: string) { patch({ selectedTag: tag }) }
 
 export function addContact(contact: Omit<UnifiedContact, 'id' | 'createdAt' | 'updatedAt'>) {
@@ -61,6 +64,7 @@ export function addContact(contact: Omit<UnifiedContact, 'id' | 'createdAt' | 'u
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   }
+
   patch({ contacts: [...$contacts.get().contacts, newContact] })
 }
 
@@ -68,6 +72,7 @@ export function updateContact(id: string, updates: Partial<UnifiedContact>) {
   const contacts = $contacts.get().contacts.map(c =>
     c.id === id ? { ...c, ...updates, updatedAt: new Date().toISOString() } : c
   )
+
   patch({ contacts })
 }
 
@@ -78,6 +83,7 @@ export function removeContact(id: string) {
 export function getFilteredContacts(): UnifiedContact[] {
   const state = $contacts.get()
   let result = state.contacts
+
   if (state.searchQuery) {
     const q = state.searchQuery.toLowerCase()
     result = result.filter(c =>
@@ -88,17 +94,21 @@ export function getFilteredContacts(): UnifiedContact[] {
       c.links.some(l => l.username.toLowerCase().includes(q) || l.displayName.toLowerCase().includes(q))
     )
   }
+
   if (state.selectedTag) {
     result = result.filter(c => c.tags.includes(state.selectedTag))
   }
+
   return result.sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function getAllTags(): string[] {
   const tags = new Set<string>()
+
   for (const c of $contacts.get().contacts) {
-    for (const t of c.tags) tags.add(t)
+    for (const t of c.tags) {tags.add(t)}
   }
+
   return Array.from(tags).sort()
 }
 
@@ -108,6 +118,7 @@ export function addLinkToContact(contactId: string, link: ContactLink) {
       ? { ...c, links: [...c.links.filter(l => !(l.provider === link.provider && l.accountId === link.accountId)), link], updatedAt: new Date().toISOString() }
       : c
   )
+
   patch({ contacts })
 }
 
@@ -115,7 +126,9 @@ export function mergeContacts(targetId: string, sourceId: string) {
   const state = $contacts.get()
   const target = state.contacts.find(c => c.id === targetId)
   const source = state.contacts.find(c => c.id === sourceId)
-  if (!target || !source) return
+
+  if (!target || !source) {return}
+
   const merged: UnifiedContact = {
     ...target,
     links: [...target.links, ...source.links],
@@ -128,6 +141,7 @@ export function mergeContacts(targetId: string, sourceId: string) {
     confidence: Math.min(1, target.confidence + source.confidence * 0.1),
     updatedAt: new Date().toISOString(),
   }
+
   patch({
     contacts: state.contacts.filter(c => c.id !== sourceId).map(c => c.id === targetId ? merged : c),
   })

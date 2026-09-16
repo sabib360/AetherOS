@@ -348,7 +348,7 @@ class OpenAICodexImageGenProvider(ImageGenProvider):
             return error_response(
                 error=(
                     "No Codex/ChatGPT OAuth credentials available. Run "
-                    "`hermes auth codex` (or `aetheros setup` → Codex) to sign in."
+                    "`aetheros auth codex` (or `aetheros setup` → Codex) to sign in."
                 ),
                 error_type="auth_required",
                 provider="openai-codex",
@@ -373,7 +373,7 @@ class OpenAICodexImageGenProvider(ImageGenProvider):
             return error_response(
                 error=(
                     "No Codex/ChatGPT OAuth credentials available. Run "
-                    "`hermes auth codex` (or `aetheros setup` → Codex) to sign in."
+                    "`aetheros auth codex` (or `aetheros setup` → Codex) to sign in."
                 ),
                 error_type="auth_required",
                 provider="openai-codex",

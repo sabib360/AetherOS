@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { cn } from '@/lib/utils'
 import { notify, notifyError } from '@/store/notifications'
 import {
@@ -12,22 +12,22 @@ import {
   $remoteConnected,
   $remoteInstances,
   $remoteLoading,
-  $remoteLogs,
   $remoteLogLevelFilter,
+  $remoteLogs,
   $remoteTasks,
+  type AgentStatus,
   getActiveInstance,
   getFilteredLogs,
   pauseAgent,
   refreshLogs,
   refreshTasks,
+  type RemoteLogEntry,
+  type RemoteTask,
   restartAgent,
   resumeAgent,
   setLogLevelFilter,
   startAgent,
   stopAgent,
-  type AgentStatus,
-  type RemoteLogEntry,
-  type RemoteTask,
 } from '@/store/remote-agent'
 
 const AGENT_ACTIONS: { status: AgentStatus; label: string; icon: string }[] = [
@@ -128,9 +128,15 @@ export function RemoteAgentDashboardView() {
   const statusVariant = (st: AgentStatus) => {
     switch (st) {
       case 'running': return 'default' as const
+
       case 'stopped': return 'outline' as const
+
       case 'paused': return 'muted' as const
-      case 'starting': case 'stopping': return 'muted' as const
+
+      case 'starting':
+
+ case 'stopping': return 'muted' as const
+
       case 'error': return 'destructive' as const
     }
   }
@@ -138,8 +144,11 @@ export function RemoteAgentDashboardView() {
   const taskStatusVariant = (st: RemoteTask['status']) => {
     switch (st) {
       case 'running': return 'default' as const
+
       case 'completed': return 'muted' as const
+
       case 'failed': return 'destructive' as const
+
       case 'queued': return 'outline' as const
     }
   }
@@ -147,9 +156,13 @@ export function RemoteAgentDashboardView() {
   const logLevelColor = (level: string) => {
     switch (level) {
       case 'error': return 'text-destructive'
+
       case 'warn': return 'text-amber-500'
+
       case 'info': return 'text-primary'
+
       case 'debug': return 'text-muted-foreground'
+
       default: return ''
     }
   }
@@ -371,7 +384,10 @@ export function RemoteAgentDashboardView() {
 function formatUptime(seconds: number): string {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
-  if (h > 0) return `${h}h ${m}m`
-  if (m > 0) return `${m}m`
+
+  if (h > 0) {return `${h}h ${m}m`}
+
+  if (m > 0) {return `${m}m`}
+
   return `${Math.floor(seconds)}s`
 }

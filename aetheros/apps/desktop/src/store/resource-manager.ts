@@ -62,17 +62,23 @@ const patch = (update: Partial<ResourceManagerState>) =>
 
 export function updateMetric(id: string, value: number) {
   const metrics = $resourceManager.get().metrics.map(m => {
-    if (m.id !== id) return m
+    if (m.id !== id) {return m}
     const history = [...m.history.slice(-59), value]
+
     return { ...m, value, history }
   })
+
   patch({ metrics })
 }
 
 export function setProcesses(processes: ProcessInfo[]) { patch({ processes }) }
+
 export function setDisks(disks: DiskUsage[]) { patch({ disks }) }
+
 export function setNetwork(network: NetworkTraffic) { patch({ network }) }
+
 export function setMonitoringActive(active: boolean) { patch({ monitoringActive: active }) }
+
 export function setResourceTab(tab: ResourceManagerState['selectedTab']) { patch({ selectedTab: tab }) }
 
 export function addAlert(alert: ResourceManagerState['alertHistory'][number]) {

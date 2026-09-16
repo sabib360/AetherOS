@@ -92,7 +92,9 @@ const patch = (u: Partial<WorkspaceManagerState>) =>
   $workspaceManager.set({ ...$workspaceManager.get(), ...u })
 
 export function setWorkspaceTab(tab: WorkspaceManagerState['selectedTab']) { patch({ selectedTab: tab }) }
+
 export function setWorkspaceSearch(q: string) { patch({ searchQuery: q }) }
+
 export function setActiveLayout(id: string | null) { patch({ activeLayoutId: id }) }
 
 export function addLayout(layout: WorkspaceLayout) {
@@ -123,5 +125,6 @@ export function updateShortcutLastOpened(id: string) {
   const shortcuts = $workspaceManager.get().shortcuts.map(s =>
     s.id === id ? { ...s, lastOpened: Date.now() } : s
   )
+
   patch({ shortcuts })
 }

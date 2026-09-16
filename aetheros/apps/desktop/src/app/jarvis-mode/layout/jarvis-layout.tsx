@@ -1,14 +1,16 @@
 import { useStore } from '@nanostores/react'
-import { memo, useEffect, useCallback } from 'react'
 import { motion } from 'motion/react'
+import { memo, useCallback, useEffect } from 'react'
+
+import { $jarvisLeftPanelSection, updateJarvisSystemStatus } from '@/store/jarvis-mode'
+
 import { ParticleBackground } from '../animations/particle-background'
-import { JarvisStatusBar } from '../status-bar/jarvis-status-bar'
+import { CommandPalette } from '../command-center/command-palette'
 import { JarvisLeftPanel } from '../panels/left-panel'
 import { JarvisRightPanel } from '../panels/right-panel'
-import { ConversationalWorkspace } from '../workspace/conversational-workspace'
 import { SectionContent } from '../panels/section-content'
-import { CommandPalette } from '../command-center/command-palette'
-import { updateJarvisSystemStatus, $jarvisLeftPanelSection } from '@/store/jarvis-mode'
+import { JarvisStatusBar } from '../status-bar/jarvis-status-bar'
+import { ConversationalWorkspace } from '../workspace/conversational-workspace'
 
 const CHAT_SECTION = 'chat'
 
@@ -16,12 +18,15 @@ function SystemStatusPoller() {
   const poll = useCallback(async () => {
     try {
       const stats = await window.aetherosDesktop?.getSystemStats?.()
+
       if (stats) {
         updateJarvisSystemStatus({ cpu: stats.cpu, memory: stats.memory, gpu: stats.gpu, uptime: stats.uptime })
       }
     } catch { /* ignore */ }
+
     try {
       const health = await window.aetherosDesktop?.getHealthStatus?.()
+
       if (health) {
         updateJarvisSystemStatus({ backend: health.overall === 'healthy' ? 'running' : 'stopped' })
       }
@@ -31,6 +36,7 @@ function SystemStatusPoller() {
   useEffect(() => {
     poll()
     const id = setInterval(poll, 5000)
+
     return () => clearInterval(id)
   }, [poll])
 
@@ -58,11 +64,11 @@ function JarvisLayoutComponent() {
       <div className="relative z-10 flex flex-1 min-h-0">
         <JarvisLeftPanel />
         <motion.div
+          animate={{ opacity: 1 }}
           className="flex-1 min-w-0"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
           key={activeSection}
+          transition={{ duration: 0.5, delay: 0.2 }}
         >
           {showChat ? <ConversationalWorkspace /> : <SectionContent />}
         </motion.div>

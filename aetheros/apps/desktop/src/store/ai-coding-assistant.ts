@@ -119,6 +119,7 @@ export function deselectAllChanges() {
 export function approveChange(changeId: string) {
   const state = $aiCoding.get()
   const change = state.pendingChanges.find(c => c.id === changeId)
+
   if (change) {
     const pendingChanges = state.pendingChanges.filter(c => c.id !== changeId)
     const appliedChanges = [...state.appliedChanges, { ...change, permissionStatus: 'approved' as const }]
@@ -137,6 +138,7 @@ export function approveSelectedChanges() {
 export function rejectChange(changeId: string) {
   const state = $aiCoding.get()
   const change = state.pendingChanges.find(c => c.id === changeId)
+
   if (change) {
     const pendingChanges = state.pendingChanges.filter(c => c.id !== changeId)
     const rejectedChanges = [...state.rejectedChanges, { ...change, permissionStatus: 'rejected' as const }]

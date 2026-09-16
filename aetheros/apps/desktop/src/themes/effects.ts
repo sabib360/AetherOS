@@ -68,15 +68,19 @@ export function applyEnhancedTheme(root: HTMLElement) {
   for (const [key, value] of Object.entries(GLASS_TOKENS)) {
     root.style.setProperty(key, value)
   }
+
   for (const [key, value] of Object.entries(ANIMATION_TOKENS)) {
     root.style.setProperty(key, value)
   }
+
   for (const [key, value] of Object.entries(FOCUS_RING_TOKENS)) {
     root.style.setProperty(key, value)
   }
+
   for (const [key, value] of Object.entries(SURFACE_TOKENS)) {
     root.style.setProperty(key, value)
   }
+
   // Apply AetherOS brand tokens
   for (const [key, value] of Object.entries(AETHEROS_BRAND_TOKENS)) {
     root.style.setProperty(key, value)
@@ -103,6 +107,8 @@ export function setCustomAccentColor(root: HTMLElement, color: string) {
 
 export function getAnimationDuration(name: 'fast' | 'normal' | 'slow'): string {
   const map = { fast: '--anim-duration-fast', normal: '--anim-duration-normal', slow: '--anim-duration-slow' }
-  if (typeof document === 'undefined') return map[name]
+
+  if (typeof document === 'undefined') {return map[name]}
+
   return getComputedStyle(document.documentElement).getPropertyValue(map[name]).trim() || '250ms'
 }

@@ -1,4 +1,23 @@
-"""Memory Engine — personal, workspace, agent, project, temporary, long-term."""
+"""
+Memory Engine — personal, workspace, agent, project, temporary, long-term.
+
+The Memory Engine is designed for quick storage and retrieval of key-value pairs
+with associated metadata. It is optimized for:
+
+1. Fast exact-key lookups (O(1) average case)
+2. Storing agent preferences, workspace states, temporary caches
+3. Managing memory with TTL (time-to-live) for automatic expiration
+4. Importance-based retention and forgetting mechanisms
+5. Scoped memory (personal, workspace, agent-specific, project-specific)
+
+This system is NOT designed for:
+- Semantic search over large text corpora
+- Finding relevant passages in documents
+- Understanding natural language queries
+- Storing large documents or media files
+
+For those use cases, use the RAG (Retrieval-Augmented Generation) system instead.
+"""
 
 from __future__ import annotations
 
@@ -32,8 +51,8 @@ class MemoryEngine:
     def list_personal(self) -> list[MemoryEntry]:
         return self.store.list_memory(MemoryType.PERSONAL)
 
-    def forget_personal(self, key: str):
-        self.store.delete_memory(key, MemoryType.PERSONAL)
+    def forget_personal(self, key: str, secure: bool = False, audit_reason: Optional[str] = None):
+        self.store.delete_memory(key, MemoryType.PERSONAL, secure=secure, audit_reason=audit_reason)
 
     # --- Workspace Memory ---
     def remember_workspace(self, key: str, value: Any,
@@ -46,6 +65,9 @@ class MemoryEngine:
 
     def list_workspace(self) -> list[MemoryEntry]:
         return self.store.list_memory(MemoryType.WORKSPACE)
+
+    def forget_workspace(self, key: str, secure: bool = False, audit_reason: Optional[str] = None):
+        self.store.delete_memory(key, MemoryType.WORKSPACE, secure=secure, audit_reason=audit_reason)
 
     # --- Agent Memory ---
     def remember_agent(self, key: str, value: Any,
@@ -65,6 +87,13 @@ class MemoryEngine:
     def list_agent_memories(self, agent_id: str = "") -> list[MemoryEntry]:
         return self.store.list_memory(MemoryType.AGENT, scope=agent_id)
 
+    def forget_agent(self, key: str, agent_id: str = "", secure: bool = False, audit_reason: Optional[str] = None):
+        entries = self.store.list_memory(MemoryType.AGENT, scope=agent_id)
+        for e in entries:
+            if e.key == key:
+                self.store.delete_memory(key, MemoryType.AGENT, secure=secure, audit_reason=audit_reason)
+                return
+
     # --- Project Memory ---
     def remember_project(self, key: str, value: Any,
                           project_id: str = "",
@@ -82,6 +111,13 @@ class MemoryEngine:
 
     def list_project_memories(self, project_id: str = "") -> list[MemoryEntry]:
         return self.store.list_memory(MemoryType.PROJECT, scope=project_id)
+
+    def forget_project(self, key: str, project_id: str = "", secure: bool = False, audit_reason: Optional[str] = None):
+        entries = self.store.list_memory(MemoryType.PROJECT, scope=project_id)
+        for e in entries:
+            if e.key == key:
+                self.store.delete_memory(key, MemoryType.PROJECT, secure=secure, audit_reason=audit_reason)
+                return
 
     # --- Temporary Memory ---
     def remember_temporary(self, key: str, value: Any,
@@ -129,6 +165,9 @@ class MemoryEngine:
     def list_longterm(self) -> list[MemoryEntry]:
         return self.store.list_memory(MemoryType.LONG_TERM)
 
+    def forget_longterm(self, key: str, secure: bool = False, audit_reason: Optional[str] = None):
+        self.store.delete_memory(key, MemoryType.LONG_TERM, secure=secure, audit_reason=audit_reason)
+
     # --- Combined ---
     def recall_all(self, key: str) -> list[MemoryEntry]:
         return self.store.search_memory(key)
@@ -136,12 +175,12 @@ class MemoryEngine:
     def search_all(self, query: str) -> list[MemoryEntry]:
         return self.store.search_memory(query)
 
-    def clear_type(self, memory_type: MemoryType):
-        self.store.clear_memory_type(memory_type)
+    def clear_type(self, memory_type: MemoryType, secure: bool = False, audit_reason: Optional[str] = None):
+        self.store.clear_memory_type(memory_type, secure=secure, audit_reason=audit_reason)
 
-    def clear_all(self):
+    def clear_all(self, secure: bool = False, audit_reason: Optional[str] = None):
         for mt in MemoryType:
-            self.store.clear_memory_type(mt)
+            self.store.clear_memory_type(mt, secure=secure, audit_reason=audit_reason)
 
     def get_stats(self) -> dict:
         entries = []
@@ -186,6 +225,118 @@ class MemoryEngine:
 
     def reset(self):
         self.clear_all()
+
+    # --- Memory Enhancement Methods ---
+    def consolidate_memories(self, importance_threshold: float = 0.7, 
+                           max_age_seconds: int = 86400,
+                           secure: bool = False, audit_reason: Optional[str] = None) -> int:
+        """
+        Consolidate important temporary memories into long-term storage.
+        
+        This method moves important memories from temporary storage to long-term
+        storage based on their importance score and age. This helps prevent
+        important information from being lost when temporary memories expire.
+        
+        Args:
+            importance_threshold: Minimum importance score (0.0-1.0) for consolidation
+            max_age_seconds: Maximum age in seconds for memories to be considered
+                           for consolidation (older memories are more likely to be
+                           consolidated)
+            secure: If True, perform additional secure deletion checks
+            audit_reason: Reason for deletion (for audit log)
+                           
+        Returns:
+            Number of memories consolidated
+        """
+        from datetime import datetime, timedelta
+        
+        # Get all temporary memories
+        temp_memories = self.store.list_memory(MemoryType.TEMPORARY)
+        if not temp_memories:
+            return 0
+            
+        now = datetime.utcnow()
+        consolidated_count = 0
+        
+        for memory in temp_memories:
+            # Check importance
+            if memory.importance < importance_threshold:
+                continue
+                
+            # Check age
+            try:
+                created = datetime.fromisoformat(memory.created_at.replace("Z", "+00:00"))
+                age_seconds = (now - created).total_seconds()
+                if age_seconds > max_age_seconds:
+                    continue  # Skip very old memories
+            except Exception:
+                # If we can't parse the date, skip consolidation for safety
+                continue
+                
+# Consolidate to long-term memory
+            # Use the same key but change the type to long-term
+            long_term_key = f"consolidated_{memory.key}"
+            self.remember_longterm(
+                key=long_term_key,
+                value=memory.value,
+                tags=memory.tags + ["consolidated", f"from_{memory.memory_type.value}"],
+                importance=memory.importance
+            )
+
+            # Delete the original temporary memory
+            self.forget_temporary(memory.key, secure=secure, audit_reason=audit_reason)
+            consolidated_count += 1
+             
+            logger.info(f"Consolidated {consolidated_count} temporary memories to long-term storage")
+            return consolidated_count
+
+    def forget_less_important(self, memory_type: MemoryType = None, 
+                            keep_percentage: float = 0.3,
+                            secure: bool = False, audit_reason: Optional[str] = None) -> int:
+        """
+        Forget less important memories when storage needs to be freed.
+        
+        This method removes less important memories based on their importance
+        score, keeping only the top percentage most important memories.
+        
+        Args:
+            memory_type: Specific memory type to operate on (None for all types)
+            keep_percentage: Percentage of memories to keep (0.0-1.0)
+                           
+        Returns:
+            Number of memories forgotten
+        """
+        if memory_type:
+            memory_types = [memory_type]
+        else:
+            memory_types = list(MemoryType)
+             
+        total_forgotten = 0
+         
+        for mem_type in memory_types:
+            memories = self.store.list_memory(mem_type)
+            if len(memories) <= 1:  # Don't forget if there's only one or none
+                continue
+                 
+            # Sort by importance (descending)
+            sorted_memories = sorted(memories, key=lambda m: m.importance, reverse=True)
+             
+            # Calculate how many to keep
+            keep_count = max(1, int(len(sorted_memories) * keep_percentage))
+             
+            # Forget the less important ones
+            to_forget = sorted_memories[keep_count:]
+            for memory in to_forget:
+                # Skip protected memory types
+                if mem_type in [MemoryType.PERSONAL, MemoryType.LONG_TERM]:
+                    continue
+                     
+                self.store.delete_memory(memory.key, mem_type, secure=secure, audit_reason=audit_reason)
+                total_forgotten += 1
+                 
+        if total_forgotten > 0:
+            logger.info(f"Forgot {total_forgotten} less important memories")
+        return total_forgotten
 
     # --- Auto Memory ---
     def enable_auto_memory(self):

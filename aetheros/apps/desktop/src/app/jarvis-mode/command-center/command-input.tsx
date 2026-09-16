@@ -1,16 +1,14 @@
 import { useStore } from '@nanostores/react'
-import { memo, useCallback, useRef, useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
-import { VoiceControls } from '../voice/voice-controls'
 import {
-  $jarvisVoiceMode,
-  $jarvisVoiceListening,
   $jarvisVoiceTranscript,
-  $jarvisCommandHistory,
-  $jarvisCommandIndex,
   addJarvisCommand,
 } from '@/store/jarvis-mode'
+
+import { VoiceControls } from '../voice/voice-controls'
 
 interface CommandInputProps {
   onCommand: (command: string) => void
@@ -47,7 +45,7 @@ function CommandInputComponent({ onCommand }: CommandInputProps) {
     : []
 
   useEffect(() => {
-    if (voiceTranscript) setValue(voiceTranscript)
+    if (voiceTranscript) {setValue(voiceTranscript)}
   }, [voiceTranscript])
 
   useEffect(() => {
@@ -56,13 +54,16 @@ function CommandInputComponent({ onCommand }: CommandInputProps) {
         setShowSuggestions(false)
       }
     }
+
     document.addEventListener('mousedown', handleClick)
+
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
   const handleSubmit = useCallback((cmd?: string) => {
     const trimmed = (cmd ?? value).trim()
-    if (!trimmed) return
+
+    if (!trimmed) {return}
     addJarvisCommand(trimmed)
     onCommand(trimmed)
     setValue('')
@@ -73,29 +74,34 @@ function CommandInputComponent({ onCommand }: CommandInputProps) {
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
+
       if (showSuggestions && selectedSuggestion >= 0 && filteredSuggestions[selectedSuggestion]) {
         handleSubmit(filteredSuggestions[selectedSuggestion].cmd)
       } else {
         handleSubmit()
       }
+
       return
     }
 
     if (e.key === 'ArrowDown' && showSuggestions) {
       e.preventDefault()
       setSelectedSuggestion(prev => Math.min(prev + 1, filteredSuggestions.length - 1))
+
       return
     }
 
     if (e.key === 'ArrowUp' && showSuggestions) {
       e.preventDefault()
       setSelectedSuggestion(prev => Math.max(prev - 1, 0))
+
       return
     }
 
     if (e.key === 'Escape') {
       setShowSuggestions(false)
       setSelectedSuggestion(-1)
+
       return
     }
   }, [showSuggestions, selectedSuggestion, filteredSuggestions, handleSubmit])
@@ -116,30 +122,30 @@ function CommandInputComponent({ onCommand }: CommandInputProps) {
       <AnimatePresence>
         {showSuggestions && filteredSuggestions.length > 0 && (
           <motion.div
-            ref={suggestionsRef}
-            initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -5 }}
             className="absolute bottom-full left-0 right-0 mb-2 rounded-2xl bg-black/80 backdrop-blur-2xl border border-white/[0.08] shadow-2xl overflow-hidden"
+            exit={{ opacity: 0, y: -5 }}
+            initial={{ opacity: 0, y: -5 }}
+            ref={suggestionsRef}
           >
             <div className="p-1.5 space-y-0.5">
               {filteredSuggestions.map((s, i) => (
                 <button
-                  key={s.cmd}
-                  onClick={() => { handleSubmit(s.cmd) }}
-                  onMouseEnter={() => setSelectedSuggestion(i)}
                   className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-left transition-all ${
                     i === selectedSuggestion
                       ? 'bg-white/[0.08] text-white'
                       : 'text-white/50 hover:bg-white/[0.04] hover:text-white/70'
                   }`}
+                  key={s.cmd}
+                  onClick={() => { handleSubmit(s.cmd) }}
+                  onMouseEnter={() => setSelectedSuggestion(i)}
                 >
-                  <Codicon name={s.icon} className="size-3.5 text-white/30 shrink-0" />
+                  <Codicon className="size-3.5 text-white/30 shrink-0" name={s.icon} />
                   <div className="flex-1 min-w-0">
                     <div className="text-[12px] font-medium truncate">{s.cmd}</div>
                     <div className="text-[10px] text-white/25 truncate">{s.desc}</div>
                   </div>
-                  <Codicon name="corner-down-left" className="size-3 text-white/20 shrink-0" />
+                  <Codicon className="size-3 text-white/20 shrink-0" name="corner-down-left" />
                 </button>
               ))}
             </div>
@@ -157,26 +163,26 @@ function CommandInputComponent({ onCommand }: CommandInputProps) {
 
         {/* Text input */}
         <textarea
-          ref={inputRef}
-          value={value}
-          onChange={e => handleChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onFocus={() => value.trim() && setShowSuggestions(true)}
-          placeholder="Command AetherOS..."
-          rows={1}
           className="flex-1 bg-transparent text-[14px] text-white/90 placeholder:text-white/20 resize-none outline-none min-h-[36px] max-h-[120px] py-1.5"
+          onChange={e => handleChange(e.target.value)}
+          onFocus={() => value.trim() && setShowSuggestions(true)}
+          onKeyDown={handleKeyDown}
+          placeholder="Command AetherOS..."
+          ref={inputRef}
+          rows={1}
           style={{ fieldSizing: 'content' } as React.CSSProperties}
+          value={value}
         />
 
         {/* Send button */}
         <motion.button
-          onClick={() => handleSubmit()}
-          disabled={!value.trim()}
           className="flex items-center justify-center size-9 rounded-xl bg-gradient-to-r from-[#0066ff] to-[#00d4ff] text-white shrink-0 disabled:opacity-30 disabled:cursor-not-allowed transition-opacity"
+          disabled={!value.trim()}
+          onClick={() => handleSubmit()}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <Codicon name="send" className="size-4" />
+          <Codicon className="size-4" name="send" />
         </motion.button>
       </div>
 
@@ -184,13 +190,13 @@ function CommandInputComponent({ onCommand }: CommandInputProps) {
       <div className="flex items-center justify-center gap-2 mt-2">
         {['Research', 'Write code', 'Fix bug', 'Deploy', 'Summarize'].map(action => (
           <button
+            className="px-2.5 py-1 rounded-lg text-[11px] text-white/25 bg-white/[0.03] border border-white/[0.05] hover:text-white/50 hover:bg-white/[0.06] transition-all"
             key={action}
             onClick={() => {
               setValue(action)
               setShowSuggestions(true)
               inputRef.current?.focus()
             }}
-            className="px-2.5 py-1 rounded-lg text-[11px] text-white/25 bg-white/[0.03] border border-white/[0.05] hover:text-white/50 hover:bg-white/[0.06] transition-all"
           >
             {action}
           </button>

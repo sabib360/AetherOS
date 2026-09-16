@@ -69,7 +69,16 @@ function SelectContent({
   )
 }
 
-function SelectItem({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+function SelectItem({
+  className,
+  children,
+  trailing,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  /** Optional right-aligned hint rendered outside the item's value text, so it
+   *  shows in the open list but never leaks into the trigger's selected label. */
+  trailing?: React.ReactNode
+}) {
   return (
     <SelectPrimitive.Item
       className={cn(
@@ -85,6 +94,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      {trailing && <span className="ml-auto pr-8 text-[0.625rem] text-muted-foreground">{trailing}</span>}
     </SelectPrimitive.Item>
   )
 }

@@ -1,15 +1,14 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useRef, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import {
   $fileUnderstanding,
   addRecentAnalysis,
   setActiveAnalysis,
-  setAutoAnalyzeOnDrop,
   setAnalyzeClipboardImages,
+  setAutoAnalyzeOnDrop,
   setMaxFileSizeMB,
   setOfficeHandling,
   setPdfExtractionMethod
@@ -32,8 +31,10 @@ const DOCUMENT_TYPES: { value: DocumentType; label: string }[] = [
 ]
 
 function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024) {return `${bytes} B`}
+
+  if (bytes < 1048576) {return `${(bytes / 1024).toFixed(1)} KB`}
+
   return `${(bytes / 1048576).toFixed(1)} MB`
 }
 
@@ -48,7 +49,7 @@ export function FileAnalyzer() {
   const [dragOver, setDragOver] = useState(false)
 
   const handleFileSelected = useCallback(async (files: FileList | null) => {
-    if (!files || files.length === 0) return
+    if (!files || files.length === 0) {return}
     const file = files[0]
 
     if (file.size > state.maxFileSizeMB * 1048576) {
@@ -101,11 +102,11 @@ export function FileAnalyzer() {
               ? 'border-primary bg-primary/5'
               : 'border-(--ui-stroke-tertiary) hover:border-(--ui-stroke-secondary)'
           }`}
+          onClick={() => fileInputRef.current?.click()}
           onDragLeave={() => setDragOver(false)}
           onDragOver={e => { e.preventDefault(); setDragOver(true) }}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          onKeyDown={e => { if (e.key === 'Enter') fileInputRef.current?.click() }}
+          onKeyDown={e => { if (e.key === 'Enter') {fileInputRef.current?.click()} }}
           role="button"
           tabIndex={0}
         >
@@ -170,7 +171,7 @@ export function FileAnalyzer() {
             <div className="text-sm font-medium">PDF Extraction</div>
             <div className="text-xs text-(--ui-text-tertiary)}">Method for PDF text extraction</div>
           </div>
-          <Select value={state.pdfExtractionMethod} onValueChange={v => setPdfExtractionMethod(v as 'ocr' | 'text' | 'vision')}>
+          <Select onValueChange={v => setPdfExtractionMethod(v as 'ocr' | 'text' | 'vision')} value={state.pdfExtractionMethod}>
             <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
@@ -187,7 +188,7 @@ export function FileAnalyzer() {
             <div className="text-sm font-medium">Office Documents</div>
             <div className="text-xs text-(--ui-text-tertiary)}">How .docx/.xlsx/.pptx are handled</div>
           </div>
-          <Select value={state.officeHandling} onValueChange={v => setOfficeHandling(v as 'convert' | 'ocr' | 'vision')}>
+          <Select onValueChange={v => setOfficeHandling(v as 'convert' | 'ocr' | 'vision')} value={state.officeHandling}>
             <SelectTrigger className="w-32">
               <SelectValue />
             </SelectTrigger>
@@ -221,8 +222,8 @@ export function FileAnalyzer() {
             <div className="text-xs text-(--ui-text-tertiary)}">Maximum file size for analysis</div>
           </div>
           <Select
-            value={String(state.maxFileSizeMB)}
             onValueChange={v => setMaxFileSizeMB(Number(v))}
+            value={String(state.maxFileSizeMB)}
           >
             <SelectTrigger className="w-20">
               <SelectValue />
@@ -243,8 +244,8 @@ export function FileAnalyzer() {
         <div className="flex flex-wrap gap-1.5">
           {DOCUMENT_TYPES.map(dt => (
             <span
-              key={dt.value}
               className="rounded-full bg-(--ui-background-tertiary) px-2 py-0.5 text-xs text-(--ui-text-secondary)"
+              key={dt.value}
             >
               {dt.label}
             </span>
@@ -258,8 +259,8 @@ export function FileAnalyzer() {
           <div className="flex flex-col gap-2">
             {state.recentAnalyses.slice(0, 5).map((analysis, i) => (
               <button
-                key={i}
                 className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2 text-left transition-colors hover:bg-(--ui-bg-quaternary)"
+                key={i}
                 onClick={() => setActiveAnalysis(analysis)}
                 type="button"
               >
@@ -285,17 +286,30 @@ export function FileAnalyzer() {
 
 function inferDocumentType(fileName: string, mimeType: string): DocumentType {
   const ext = fileName.split('.').pop()?.toLowerCase()
-  if (ext === 'pdf') return 'pdf'
-  if (['doc', 'docx'].includes(ext ?? '')) return 'docx'
-  if (['xls', 'xlsx'].includes(ext ?? '')) return 'xlsx'
-  if (['ppt', 'pptx'].includes(ext ?? '')) return 'pptx'
-  if (ext === 'md') return 'md'
-  if (ext === 'csv') return 'csv'
-  if (ext === 'json') return 'json'
-  if (['xml', 'html', 'svg'].includes(ext ?? '')) return 'xml'
-  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext ?? '')) return 'zip'
-  if (mimeType.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext ?? '')) return 'image'
-  if (mimeType.startsWith('video/') || ['mp4', 'avi', 'mkv', 'mov', 'wmv'].includes(ext ?? '')) return 'video'
-  if (mimeType.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'aac'].includes(ext ?? '')) return 'audio'
+
+  if (ext === 'pdf') {return 'pdf'}
+
+  if (['doc', 'docx'].includes(ext ?? '')) {return 'docx'}
+
+  if (['xls', 'xlsx'].includes(ext ?? '')) {return 'xlsx'}
+
+  if (['ppt', 'pptx'].includes(ext ?? '')) {return 'pptx'}
+
+  if (ext === 'md') {return 'md'}
+
+  if (ext === 'csv') {return 'csv'}
+
+  if (ext === 'json') {return 'json'}
+
+  if (['xml', 'html', 'svg'].includes(ext ?? '')) {return 'xml'}
+
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext ?? '')) {return 'zip'}
+
+  if (mimeType.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(ext ?? '')) {return 'image'}
+
+  if (mimeType.startsWith('video/') || ['mp4', 'avi', 'mkv', 'mov', 'wmv'].includes(ext ?? '')) {return 'video'}
+
+  if (mimeType.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'aac'].includes(ext ?? '')) {return 'audio'}
+
   return 'unknown'
 }

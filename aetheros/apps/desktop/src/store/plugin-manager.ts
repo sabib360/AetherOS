@@ -47,7 +47,8 @@ export const $pluginDetail = atom<InstalledPlugin | null>(null)
 
 export function installPlugin(plugin: InstalledPlugin) {
   const existing = $installedPlugins.get().find(p => p.id === plugin.id)
-  if (existing) return
+
+  if (existing) {return}
   $installedPlugins.set([...$installedPlugins.get(), plugin])
 }
 
@@ -60,6 +61,7 @@ export function enablePlugin(id: string) {
   const plugins = $installedPlugins.get().map(p =>
     p.id === id ? { ...p, enabled: true } : p
   )
+
   $installedPlugins.set(plugins)
 }
 
@@ -67,6 +69,7 @@ export function disablePlugin(id: string) {
   const plugins = $installedPlugins.get().map(p =>
     p.id === id ? { ...p, enabled: false } : p
   )
+
   $installedPlugins.set(plugins)
 }
 
@@ -74,6 +77,7 @@ export function updatePlugin(id: string, version: string) {
   const plugins = $installedPlugins.get().map(p =>
     p.id === id ? { ...p, version, hasUpdate: false, latestVersion: version, updatedAt: new Date().toISOString() } : p
   )
+
   $installedPlugins.set(plugins)
   $availableUpdates.set($availableUpdates.get().filter(u => u.pluginId !== id))
 }
@@ -82,6 +86,7 @@ export function rollbackPlugin(id: string, version: string) {
   const plugins = $installedPlugins.get().map(p =>
     p.id === id ? { ...p, version, hasUpdate: true, updatedAt: new Date().toISOString() } : p
   )
+
   $installedPlugins.set(plugins)
 }
 

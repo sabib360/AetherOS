@@ -1,28 +1,23 @@
+import { useStore } from '@nanostores/react'
+
 import { Badge } from '@/components/ui/badge'
 import { Codicon } from '@/components/ui/codicon'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
+import { $allApprovalRequests } from '@/store/prompts'
 import { $securityState } from '@/store/security'
 
-const RISK_COLORS: Record<string, string> = {
-  low: 'text-emerald-500',
-  medium: 'text-amber-500',
-  high: 'text-orange-500',
-  critical: 'text-red-500',
-}
-
-const SEVERITY_BG: Record<string, string> = {
-  info: 'bg-blue-500/10 border-blue-500/20',
-  warning: 'bg-amber-500/10 border-amber-500/20',
-  error: 'bg-orange-500/10 border-orange-500/20',
-  critical: 'bg-red-500/10 border-red-500/20',
-}
-
 export function OverviewDashboard() {
-  const state = $securityState.get()
-  const pendingApprovals = state.approvalRequests.filter(r => r.status === 'pending')
-  const activeAlerts = state.alerts.filter(a => !a.resolved)
+  // Reactive: header numbers must update when live state changes.
+  const state = useStore($securityState)
+  // Live pending approvals from the gateway event stream (session-keyed).
+  // Counters the backend does not feed (blocked actions, audit totals,
+  // alert feed) are NOT shown — a permanent zero would masquerade as
+  // "nothing ever blocked". See the Audit Log and Alerts tabs for the
+  // real log-backed views.
+  const pendingEntries = Object.entries(useStore($allApprovalRequests))
+  const pendingApprovals = pendingEntries.length
   const runningSandboxes = state.sandboxes.filter(s => s.status === 'running')
 
   return (
@@ -30,105 +25,57 @@ export function OverviewDashboard() {
       <div className="space-y-6 p-6">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
+            color="blue"
             icon="lock"
             label="Active Permissions"
-            value={state.grants.length}
             sub={`${PERMISSION_DEFS.length} categories`}
-            color="blue"
+            value={state.grants.length}
           />
           <StatCard
-            icon="warning"
-            label="Blocked Actions"
-            value={state.blockedActionsCount}
-            sub="All time total"
-            color={state.blockedActionsCount > 0 ? 'amber' : 'green'}
+            color="amber"
+            icon="checklist"
+            label="Pending Approvals"
+            sub="Live across sessions"
+            value={pendingApprovals}
           />
           <StatCard
-            icon="check"
-            label="Recent Approvals"
-            value={state.recentApprovals}
-            sub="This session"
-            color="green"
-          />
-          <StatCard
+            color="purple"
             icon="container"
             label="Running Sandboxes"
-            value={runningSandboxes.length}
             sub={`${state.sandboxes.length} total`}
-            color="purple"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <StatCard
-            icon="history"
-            label="Audit Events"
-            value={state.auditEntries.length}
-            sub="Tracked events"
-            color="slate"
+            value={runningSandboxes.length}
           />
           <StatCard
-            icon="alert"
-            label="Security Alerts"
-            value={activeAlerts.length}
-            sub={`${state.alerts.filter(a => !a.acknowledged).length} unacknowledged`}
-            color={activeAlerts.length > 0 ? 'red' : 'green'}
-          />
-          <StatCard
+            color="indigo"
             icon="device-desktop"
             label="Connected Devices"
-            value={state.sessions.length}
             sub="Active sessions"
-            color="indigo"
+            value={state.sessions.length}
           />
         </div>
-
-        {activeAlerts.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <Codicon className="text-red-500" name="alert" size="1rem" />
-              Active Security Alerts
-            </h3>
-            <div className="space-y-1.5">
-              {activeAlerts.slice(0, 5).map(alert => (
-                <div className={cn('flex items-center gap-3 rounded-lg border px-3 py-2 text-xs', SEVERITY_BG[alert.severity])} key={alert.id}>
-                  <Codicon
-                    className={cn('shrink-0', RISK_COLORS[alert.riskLevel])}
-                    name={alert.severity === 'critical' ? 'error' : 'warning'}
-                    size="1rem"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <span className="font-medium">{alert.title}</span>
-                    <span className="ml-2 text-muted-foreground">{alert.message}</span>
-                  </div>
-                  <Badge className="shrink-0 text-[0.55rem]" variant="outline">{alert.category.replace(/_/g, ' ')}</Badge>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="space-y-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Codicon name="checklist" size="1rem" />
             Pending Approvals
           </h3>
-          {pendingApprovals.length === 0 ? (
+          {pendingApprovals === 0 ? (
             <div className="rounded-lg border border-dashed px-4 py-6 text-center text-xs text-muted-foreground">
               No pending approval requests
             </div>
           ) : (
             <div className="space-y-1.5">
-              {pendingApprovals.slice(0, 5).map(req => (
-                <div className="flex items-center gap-3 rounded-lg border px-3 py-2 text-xs" key={req.id}>
-                  <Codicon className={cn('shrink-0', RISK_COLORS[req.riskLevel])} name="question" size="1rem" />
+              {pendingEntries.slice(0, 5).map(([sessionKey, req]) => (
+                <div className="flex items-center gap-3 rounded-lg border px-3 py-2 text-xs" key={sessionKey}>
+                  <Codicon className="shrink-0 text-amber-500" name="question" size="1rem" />
                   <div className="min-w-0 flex-1">
-                    <span className="font-medium">{req.agentName}</span>
-                    <span className="ml-2 text-muted-foreground">{req.action}</span>
-                    <span className="ml-2 text-muted-foreground/60">{req.target}</span>
+                    <span className="font-medium">{req.description}</span>
+                    {req.command.trim() && (
+                      <span className="ml-2 font-mono text-muted-foreground/60">{req.command.slice(0, 80)}</span>
+                    )}
                   </div>
-                  <Badge className="shrink-0 text-[0.55rem]" variant={req.riskLevel === 'critical' ? 'destructive' : req.riskLevel === 'high' ? 'warn' : 'outline'}>
-                    {req.riskLevel}
+                  <Badge className="shrink-0 text-[0.55rem]" variant="warn">
+                    {sessionKey.length > 12 ? `${sessionKey.slice(0, 8)}…` : sessionKey}
                   </Badge>
                 </div>
               ))}

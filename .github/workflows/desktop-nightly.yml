@@ -79,5 +79,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Aetheros-nightly-${{ matrix.os }}-${{ matrix.arch }}-${{ needs.nightly-version.outputs.version }}
-          path: aetheros/apps/desktop/release/*
+          path: aetheros/apps/desktop/dist-packaged/*
           retention-days: 7

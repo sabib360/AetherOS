@@ -68,6 +68,7 @@ export function setCurrentProject(project: ProjectMetadata | null) {
 
 export function updateCurrentProject(updates: Partial<ProjectMetadata>) {
   const state = $projectWorkspace.get()
+
   if (state.currentProject) {
     $projectWorkspace.set({ ...state, currentProject: { ...state.currentProject, ...updates } })
   }
@@ -100,9 +101,11 @@ export function setFileTreeLoading(loading: boolean) {
 
 export function toggleFolder(folderPath: string) {
   const state = $projectWorkspace.get()
+
   const expanded = state.expandedFolders.includes(folderPath)
     ? state.expandedFolders.filter(f => f !== folderPath)
     : [...state.expandedFolders, folderPath]
+
   $projectWorkspace.set({ ...state, expandedFolders: expanded })
 }
 

@@ -29,7 +29,8 @@ function nextId(): string {
 
 function addLog(task: BackgroundTask, message: string): void {
   task.logs.push(`[${new Date().toISOString().slice(11, 19)}] ${message}`)
-  if (task.logs.length > 100) task.logs.shift()
+
+  if (task.logs.length > 100) {task.logs.shift()}
 }
 
 export function createTask(name: string, type: BackgroundTaskType, description: string, opts?: {
@@ -49,18 +50,22 @@ export function createTask(name: string, type: BackgroundTaskType, description: 
     logs: [],
     estimatedDuration: opts?.estimatedDuration
   }
+
   tasks.set(task.id, task)
   addLog(task, 'Task created')
   tryStartNext()
+
   return task
 }
 
 function tryStartNext(): void {
   const running = Array.from(tasks.values()).filter(t => t.status === 'running').length
-  if (running >= MAX_CONCURRENT) return
+
+  if (running >= MAX_CONCURRENT) {return}
 
   const next = Array.from(tasks.values()).find(t => t.status === 'queued')
-  if (!next) return
+
+  if (!next) {return}
 
   next.status = 'running'
   next.startedAt = Date.now()
@@ -69,14 +74,17 @@ function tryStartNext(): void {
 
 export function updateProgress(taskId: string, progress: number, log?: string): void {
   const task = tasks.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
   task.progress = Math.min(progress, 100)
-  if (log) addLog(task, log)
+
+  if (log) {addLog(task, log)}
 }
 
 export function completeTask(taskId: string, result?: unknown): void {
   const task = tasks.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
   task.status = 'completed'
   task.progress = 100
   task.completedAt = Date.now()
@@ -87,7 +95,8 @@ export function completeTask(taskId: string, result?: unknown): void {
 
 export function failTask(taskId: string, error: string): void {
   const task = tasks.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
   task.status = 'failed'
   task.error = error
   task.completedAt = Date.now()
@@ -97,7 +106,8 @@ export function failTask(taskId: string, error: string): void {
 
 export function pauseTask(taskId: string): void {
   const task = tasks.get(taskId)
-  if (!task || task.status !== 'running') return
+
+  if (!task || task.status !== 'running') {return}
   task.status = 'paused'
   addLog(task, 'Task paused')
   tryStartNext()
@@ -105,7 +115,8 @@ export function pauseTask(taskId: string): void {
 
 export function resumeTask(taskId: string): void {
   const task = tasks.get(taskId)
-  if (!task || task.status !== 'paused') return
+
+  if (!task || task.status !== 'paused') {return}
   task.status = 'running'
   task.startedAt = Date.now()
   addLog(task, 'Task resumed')
@@ -113,7 +124,8 @@ export function resumeTask(taskId: string): void {
 
 export function cancelTask(taskId: string): void {
   const task = tasks.get(taskId)
-  if (!task) return
+
+  if (!task) {return}
   task.status = 'cancelled'
   task.completedAt = Date.now()
   addLog(task, 'Task cancelled')
@@ -122,11 +134,15 @@ export function cancelTask(taskId: string): void {
 
 export function retryTask(taskId: string): void {
   const task = tasks.get(taskId)
-  if (!task || (task.status !== 'failed' && task.status !== 'cancelled')) return
+
+  if (!task || (task.status !== 'failed' && task.status !== 'cancelled')) {return}
+
   if (task.retryCount >= task.maxRetries) {
     addLog(task, 'Max retries reached')
+
     return
   }
+
   task.status = 'queued'
   task.retryCount++
   task.error = undefined
@@ -154,6 +170,7 @@ export function getQueuedTasks(): BackgroundTask[] {
 
 export function getTaskStats(): { total: number; running: number; queued: number; completed: number; failed: number; paused: number } {
   const all = Array.from(tasks.values())
+
   return {
     total: all.length,
     running: all.filter(t => t.status === 'running').length,

@@ -648,12 +648,82 @@ export function useTerminalSession({ cwd, onAddSelectionToChat }: UseTerminalSes
     return () => cancelAnimationFrame(raf)
   }, [activeTheme, themeName])
 
+  // Assess risk level based on executed commands vs. policy
+  const assessRisk = (command: string): 'safe' | 'warning' | 'high' | 'blocked' => {
+    const lower = command.toLowerCase()
+
+    // High-risk patterns
+    const highRiskPatterns = [
+      /rm\s+-rf/,
+      /rm\s+-/,
+      /chmod\s+777/,
+      /chmod\s+o\+w/,
+      /curl\s+.*\|\s*sh/,
+      /wget\s+.*\|\s*sh/,
+      /dd\s+if=/,
+      /format/,
+      /mkfs/,
+      /fdisk/,
+      /rmdir\s+-/,
+    ]
+
+    // Warning patterns
+    const warningPatterns = [
+      /sudo/,
+      /apt-get/,
+      /yum/,
+      /pacman/,
+      /pip\s+install/,
+      /chmod\s+/,
+      /nc\s+/,
+      /netcat/,
+    ]
+
+    // Blocked patterns
+    const blockedPatterns = [
+      /rm\s+--no-preserve-root/,
+      /:\(\s*\)\s*(){\)/, // fork bomb
+    ]
+
+    for (const pattern of highRiskPatterns) {
+      if (pattern.test(lower)) return 'high'
+    }
+
+    for (const pattern of warningPatterns) {
+      if (pattern.test(lower)) return 'warning'
+    }
+
+    for (const pattern of blockedPatterns) {
+      if (pattern.test(lower)) return 'blocked'
+    }
+
+    return 'safe'
+  }
+
+  const riskLevel = useMemo(() => {
+    // Get the last executed command from terminal data or policy
+    const lastCommand = selection.replace(/\r/g, '').trim()
+    if (lastCommand) {
+      return assessRisk(lastCommand)
+    }
+    // Default to safe when no command has been run yet
+    return 'safe'
+  }, [selection])
+
+  const policyViolation = useMemo(() => {
+    // Check if the last command violated any policy
+    // This would be determined by the backend policy engine
+    return undefined
+  }, [selection])
+
   return {
     addSelectionToChat,
     hostRef,
     selection,
     selectionStyle,
     shellName,
-    status
+    status,
+    riskLevel,
+    policyViolation
   }
 }

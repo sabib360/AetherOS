@@ -1599,10 +1599,13 @@ def list_authenticated_providers(
         # Also check auth store and credential pool
         if not _cp_has_creds:
             try:
-                from aetheros_cli.auth import _load_auth_store
+                from aetheros_cli.auth import canonical_provider_id as _canon_id, _load_auth_store
                 _cp_store = _load_auth_store()
                 _cp_providers_store = _cp_store.get("providers", {})
-                if _cp_store and _cp.slug in _cp_providers_store:
+                _cp_slug_hit = _cp.slug in _cp_providers_store
+                if not _cp_slug_hit and _canon_id(_cp.slug) == "aetheros":
+                    _cp_slug_hit = "nous" in _cp_providers_store
+                if _cp_store and _cp_slug_hit:
                     _cp_has_creds = True
             except Exception:
                 pass

@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import type { ManagerProvider, ProviderCategory } from '@/store/provider-manager'
+import type { ManagerProvider } from '@/store/provider-manager'
 
 const PROVIDER_GRADIENTS: Record<string, string> = {
   openai: 'from-emerald-500/20 to-emerald-500/5 ring-emerald-500/20',
@@ -65,7 +65,7 @@ function ProviderCard({ provider, onSelect }: { provider: ManagerProvider; onSel
   const logo = PROVIDER_LOGOS[provider.slug] || provider.slug.slice(0, 2).toUpperCase()
 
   return (
-    <button type="button" onClick={onSelect} className="group relative flex flex-col gap-3 rounded-xl border bg-card p-5 text-left transition-all hover:border-muted-foreground/30 hover:shadow-sm">
+    <button className="group relative flex flex-col gap-3 rounded-xl border bg-card p-5 text-left transition-all hover:border-muted-foreground/30 hover:shadow-sm" onClick={onSelect} type="button">
       <div className="flex items-start justify-between">
         <div className={cn('flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ring-1', gradient)}>
           <span className="text-sm font-bold text-foreground/80">{logo}</span>
@@ -83,15 +83,15 @@ function ProviderCard({ provider, onSelect }: { provider: ManagerProvider; onSel
 
       <div className="flex flex-wrap gap-1.5">
         {provider.authenticated ? (
-          <Badge variant="outline" className="border-green-500/30 text-green-600 text-[10px] h-5">Connected</Badge>
+          <Badge className="border-green-500/30 text-green-600 text-[10px] h-5" variant="outline">Connected</Badge>
         ) : (
-          <Badge variant="outline" className="text-[10px] h-5">Not connected</Badge>
+          <Badge className="text-[10px] h-5" variant="outline">Not connected</Badge>
         )}
         {provider.category === 'local' && (
-          <Badge variant="secondary" className="text-[10px] h-5">Local</Badge>
+          <Badge className="text-[10px] h-5" variant="secondary">Local</Badge>
         )}
         {provider.authType === 'oauth' && (
-          <Badge variant="outline" className="text-[10px] h-5">OAuth</Badge>
+          <Badge className="text-[10px] h-5" variant="outline">OAuth</Badge>
         )}
       </div>
 
@@ -108,12 +108,13 @@ function ProviderCard({ provider, onSelect }: { provider: ManagerProvider; onSel
 }
 
 function ProviderSection({ title, providers, onSelect }: { title: string; providers: ManagerProvider[]; onSelect: (slug: string) => void }) {
-  if (providers.length === 0) return null
+  if (providers.length === 0) {return null}
+
   return (
     <div className="space-y-3">
       <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">{title}</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
-        {providers.map(p => <ProviderCard key={p.slug} provider={p} onSelect={() => onSelect(p.slug)} />)}
+        {providers.map(p => <ProviderCard key={p.slug} onSelect={() => onSelect(p.slug)} provider={p} />)}
       </div>
     </div>
   )
@@ -128,8 +129,9 @@ interface ProviderHubProps {
 
 export function ProviderHub({ providers, search, onSearchChange, onSelectProvider }: ProviderHubProps) {
   const filtered = useMemo(() => {
-    if (!search.trim()) return providers
+    if (!search.trim()) {return providers}
     const q = search.toLowerCase()
+
     return providers.filter(p => p.name.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q))
   }, [providers, search])
 
@@ -141,17 +143,17 @@ export function ProviderHub({ providers, search, onSearchChange, onSelectProvide
     <div className="flex-1 overflow-y-auto p-6">
       <div className="mb-6">
         <Input
+          className="max-w-md font-mono text-sm"
+          onChange={e => onSearchChange(e.target.value)}
           placeholder="Search providers..."
           value={search}
-          onChange={e => onSearchChange(e.target.value)}
-          className="max-w-md font-mono text-sm"
         />
       </div>
 
       <div className="space-y-8">
-        <ProviderSection title="Cloud Providers" providers={cloud} onSelect={onSelectProvider} />
-        <ProviderSection title="Local Providers" providers={local} onSelect={onSelectProvider} />
-        <ProviderSection title="Custom & Compatible" providers={custom} onSelect={onSelectProvider} />
+        <ProviderSection onSelect={onSelectProvider} providers={cloud} title="Cloud Providers" />
+        <ProviderSection onSelect={onSelectProvider} providers={local} title="Local Providers" />
+        <ProviderSection onSelect={onSelectProvider} providers={custom} title="Custom & Compatible" />
       </div>
 
       {filtered.length === 0 && (

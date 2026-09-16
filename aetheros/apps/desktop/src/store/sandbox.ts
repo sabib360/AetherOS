@@ -94,9 +94,13 @@ const patch = (u: Partial<SandboxState>) =>
   $sandbox.set({ ...$sandbox.get(), ...u })
 
 export function setSandboxTab(tab: SandboxState['selectedTab']) { patch({ selectedTab: tab }) }
+
 export function setDefaultPolicy(p: SandboxState['defaultPolicy']) { patch({ defaultPolicy: p }) }
+
 export function setIsolationLevel(l: SandboxState['isolationLevel']) { patch({ isolationLevel: l }) }
+
 export function setGlobalNetworkBlock(v: boolean) { patch({ globalNetworkBlock: v }) }
+
 export function setGlobalFileSystemRestriction(v: boolean) { patch({ globalFileSystemRestriction: v }) }
 
 export function addSandboxEvent(event: SandboxEvent) {
@@ -113,5 +117,6 @@ export function updatePermission(id: string, update: Partial<PermissionRule>) {
     ...p,
     permissions: p.permissions.map(r => r.id === id ? { ...r, ...update } : r)
   }))
+
   patch({ plugins })
 }

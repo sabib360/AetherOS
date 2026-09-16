@@ -38,7 +38,8 @@ let _idCounter = 0
 
 export function addLogEntry(entry: Omit<VoiceLogEntry, 'id'>) {
   const state = $voiceLogging.get()
-  if (!state.enabled) return
+
+  if (!state.enabled) {return}
   const id = `vl-${Date.now()}-${_idCounter++}`
   const newEntry: VoiceLogEntry = { ...entry, id }
   const entries = [newEntry, ...state.entries].slice(0, state.maxEntries)
@@ -46,17 +47,25 @@ export function addLogEntry(entry: Omit<VoiceLogEntry, 'id'>) {
 }
 
 export function clearLogs() { patch({ entries: [] }) }
+
 export function setLoggingEnabled(e: boolean) { patch({ enabled: e }) }
+
 export function setMaxEntries(m: number) { patch({ maxEntries: m }) }
+
 export function setFilterCategory(c: LogCategory | 'all') { patch({ filterCategory: c }) }
+
 export function setFilterSeverity(s: LogSeverity | 'all') { patch({ filterSeverity: s }) }
+
 export function setAutoExport(a: boolean) { patch({ autoExport: a }) }
 
 export function getFilteredEntries(): VoiceLogEntry[] {
   const state = $voiceLogging.get()
+
   return state.entries.filter(e => {
-    if (state.filterCategory !== 'all' && e.category !== state.filterCategory) return false
-    if (state.filterSeverity !== 'all' && e.severity !== state.filterSeverity) return false
+    if (state.filterCategory !== 'all' && e.category !== state.filterCategory) {return false}
+
+    if (state.filterSeverity !== 'all' && e.severity !== state.filterSeverity) {return false}
+
     return true
   })
 }

@@ -1,30 +1,28 @@
 import { useStore } from '@nanostores/react'
 import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
   IconBold,
-  IconItalic,
-  IconStrikethrough,
-  IconHeading,
-  IconList,
-  IconListNumbers,
-  IconQuote,
   IconCode,
   IconEye,
   IconEyeOff,
+  IconHeading,
   IconHistory,
+  IconItalic,
+  IconList,
+  IconListNumbers,
+  IconQuote,
   IconSend,
   IconSparkles,
-  IconTrash,
-  IconArrowBackUp,
-  IconArrowForwardUp
+  IconStrikethrough
 } from '@tabler/icons-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import {
   $smartWorkspace,
-  saveScratchpadSnapshot,
   restoreScratchpadSnapshot,
+  saveScratchpadSnapshot,
   setScratchpadContent
 } from '@/store/smart-workspace'
 
@@ -35,14 +33,20 @@ function renderMarkdown(text: string): string {
     .replace(/>/g, '&gt;')
 
   const lines = escaped.split('\n')
+
   const html = lines
     .map(line => {
-      if (line.startsWith('### ')) return `<h3>${line.slice(4)}</h3>`
-      if (line.startsWith('## ')) return `<h2>${line.slice(3)}</h2>`
-      if (line.startsWith('# ')) return `<h1>${line.slice(2)}</h1>`
-      if (line.startsWith('> ')) return `<blockquote>${line.slice(2)}</blockquote>`
-      if (line.startsWith('- ')) return `<li>${line.slice(2)}</li>`
-      if (line.startsWith('* ')) return `<li>${line.slice(2)}</li>`
+      if (line.startsWith('### ')) {return `<h3>${line.slice(4)}</h3>`}
+
+      if (line.startsWith('## ')) {return `<h2>${line.slice(3)}</h2>`}
+
+      if (line.startsWith('# ')) {return `<h1>${line.slice(2)}</h1>`}
+
+      if (line.startsWith('> ')) {return `<blockquote>${line.slice(2)}</blockquote>`}
+
+      if (line.startsWith('- ')) {return `<li>${line.slice(2)}</li>`}
+
+      if (line.startsWith('* ')) {return `<li>${line.slice(2)}</li>`}
 
       let processed = line
         .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
@@ -100,12 +104,13 @@ export function Scratchpad() {
       pushUndo(state.scratchpadContent)
       setScratchpadContent(value)
 
-      if (autoSaveTimer.current) window.clearTimeout(autoSaveTimer.current)
+      if (autoSaveTimer.current) {window.clearTimeout(autoSaveTimer.current)}
       autoSaveTimer.current = window.setTimeout(() => {
         saveScratchpadSnapshot()
       }, 2000)
 
       const textarea = textareaRef.current
+
       if (textarea) {
         const pos = textarea.selectionStart
         setCursorPos(pos)
@@ -123,14 +128,15 @@ export function Scratchpad() {
 
   useEffect(() => {
     return () => {
-      if (autoSaveTimer.current) window.clearTimeout(autoSaveTimer.current)
+      if (autoSaveTimer.current) {window.clearTimeout(autoSaveTimer.current)}
     }
   }, [])
 
   const applyFormat = useCallback(
     (prefix: string, suffix: string) => {
       const textarea = textareaRef.current
-      if (!textarea) return
+
+      if (!textarea) {return}
       const start = textarea.selectionStart
       const end = textarea.selectionEnd
       const selected = state.scratchpadContent.slice(start, end)
@@ -150,7 +156,7 @@ export function Scratchpad() {
   )
 
   const handleUndo = useCallback(() => {
-    if (!undoStack.length) return
+    if (!undoStack.length) {return}
     const previous = undoStack[undoStack.length - 1]
     setRedoStack(prev => [...prev, state.scratchpadContent])
     setUndoStack(prev => prev.slice(0, -1))
@@ -158,7 +164,7 @@ export function Scratchpad() {
   }, [undoStack, state.scratchpadContent])
 
   const handleRedo = useCallback(() => {
-    if (!redoStack.length) return
+    if (!redoStack.length) {return}
     const next = redoStack[redoStack.length - 1]
     setUndoStack(prev => [...prev, state.scratchpadContent])
     setRedoStack(prev => prev.slice(0, -1))
@@ -182,10 +188,12 @@ export function Scratchpad() {
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         e.preventDefault()
-        if (e.shiftKey) handleRedo()
-        else handleUndo()
+
+        if (e.shiftKey) {handleRedo()}
+        else {handleUndo()}
       }
-      if (e.key === 'Escape') setSlashOpen(false)
+
+      if (e.key === 'Escape') {setSlashOpen(false)}
     },
     [handleUndo, handleRedo]
   )
@@ -206,10 +214,10 @@ export function Scratchpad() {
           </Button>
         ))}
         <div className="mx-1 h-4 w-px bg-(--ui-stroke-tertiary)" />
-        <Button aria-label="Undo" onClick={handleUndo} disabled={!undoStack.length} size="icon-xs" title="Undo" variant="ghost">
+        <Button aria-label="Undo" disabled={!undoStack.length} onClick={handleUndo} size="icon-xs" title="Undo" variant="ghost">
           <IconArrowBackUp className="size-3.5" />
         </Button>
-        <Button aria-label="Redo" onClick={handleRedo} disabled={!redoStack.length} size="icon-xs" title="Redo" variant="ghost">
+        <Button aria-label="Redo" disabled={!redoStack.length} onClick={handleRedo} size="icon-xs" title="Redo" variant="ghost">
           <IconArrowForwardUp className="size-3.5" />
         </Button>
         <div className="mx-1 h-4 w-px bg-(--ui-stroke-tertiary)" />

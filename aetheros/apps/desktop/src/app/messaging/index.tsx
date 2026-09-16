@@ -1,33 +1,31 @@
+import { useStore } from '@nanostores/react'
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { useStore } from '@nanostores/react'
 import { StatusDot, type StatusTone } from '@/components/status-dot'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DisclosureCaret } from '@/components/ui/disclosure-caret'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import {
+  getMessagingPlatforms,
   type MessagingEnvVarInfo,
   type MessagingPlatformInfo,
-  getMessagingPlatforms,
   updateMessagingPlatform
 } from '@/hermes'
 import { Activity, AlertTriangle, AudioLines, BarChart3, ExternalLink, ImageIcon, MessageCircle, MessageSquareText, Save, Settings, Trash2, Volume2, Zap } from '@/lib/icons'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
 import {
   $communications,
-  type CommsHubTab,
-  addMessage,
   clearActivity,
+  type CommsHubTab,
   getAllPlatformMeta,
   getCommsStats,
   setCommsTab,
   setPlatformConnection,
   setPlatformStatus
 } from '@/store/communications'
+import { notify, notifyError } from '@/store/notifications'
 
 import { useRefreshHotkey } from '../hooks/use-refresh-hotkey'
 import { PageSearchShell } from '../page-search-shell'
@@ -35,7 +33,7 @@ import { CREDENTIAL_CONTROL_CLASS } from '../settings/credential-key-ui'
 import { ListRow } from '../settings/primitives'
 import type { SetStatusbarItemGroup } from '../shell/statusbar-controls'
 
-import { AIFeaturesPanel, AutomationCommsPanel, MediaPanel, NotificationsPanel, SettingsSecurityPanel, TemplatesPanel, VoicePanel } from './comms-panels'
+import { AIFeaturesPanel, AutomationCommsPanel, MediaPanel, NotificationsPanel, SettingsSecurityPanel, VoicePanel } from './comms-panels'
 import { DashboardView } from './dashboard-view'
 import { PlatformAvatar } from './platform-icon'
 import { UnifiedInbox } from './unified-inbox'
@@ -68,9 +66,12 @@ const PILL_TONE: Record<StatusTone, string> = {
 const stateLabel = (state: null | string | undefined) => state ? state.replace(/_/g, ' ') : 'unknown'
 
 function stateTone({ enabled, state }: MessagingPlatformInfo): StatusTone {
-  if (!enabled) return 'muted'
-  if (state === 'connected') return 'good'
-  if (state === 'fatal' || state === 'startup_failed') return 'bad'
+  if (!enabled) {return 'muted'}
+
+  if (state === 'connected') {return 'good'}
+
+  if (state === 'fatal' || state === 'startup_failed') {return 'bad'}
+
   return 'warn'
 }
 
@@ -99,6 +100,7 @@ const FIELD_COPY: Record<string, { advanced?: boolean }> = {
 
 function fieldCopy(field: MessagingEnvVarInfo): { label: string; help?: string; placeholder: string; advanced: boolean } {
   const copy = FIELD_COPY[field.key] || {}
+
   return {
     label: field.prompt || field.key,
     help: field.description,
@@ -133,13 +135,16 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
   const [selectedId, setSelectedId] = useState<string>(platformIds[0] ?? '')
 
   const refreshPlatforms = useCallback(async (silent = false) => {
-    if (!silent) setRefreshing(true)
+    if (!silent) {setRefreshing(true)}
+
     try {
       const result = await getMessagingPlatforms()
       setPlatforms(result.platforms)
       const meta = getAllPlatformMeta()
+
       for (const p of result.platforms) {
         const m = meta.find(m => m.id === p.id)
+
         if (m) {
           setPlatformConnection(m.id, {
             connected: p.state === 'connected',
@@ -151,9 +156,9 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
         }
       }
     } catch (err) {
-      if (!silent) notifyError(err, 'Failed to load platforms')
+      if (!silent) {notifyError(err, 'Failed to load platforms')}
     } finally {
-      if (!silent) setRefreshing(false)
+      if (!silent) {setRefreshing(false)}
     }
   }, [])
 
@@ -163,18 +168,23 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
 
   useEffect(() => {
     let cancelled = false
+
     function tick() {
-      if (cancelled || document.hidden) return
+      if (cancelled || document.hidden) {return}
       void refreshPlatforms(true)
     }
+
     const id = window.setInterval(tick, 10000)
+
     return () => { cancelled = true; window.clearInterval(id) }
   }, [refreshPlatforms])
 
   const visiblePlatforms = useMemo(() => {
-    if (!platforms) return []
+    if (!platforms) {return []}
     const q = query.trim().toLowerCase()
-    if (!q) return platforms
+
+    if (!q) {return platforms}
+
     return platforms.filter(p =>
       [p.id, p.name, p.description, p.state]
         .filter(Boolean)
@@ -183,7 +193,8 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
   }, [platforms, query])
 
   const selected = useMemo(() => {
-    if (!platforms) return null
+    if (!platforms) {return null}
+
     return platforms.find(p => p.id === selectedId) || platforms[0] || null
   }, [platforms, selectedId])
 
@@ -195,6 +206,7 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
 
   async function handleToggle(platform: MessagingPlatformInfo, enabled: boolean) {
     setSaving(`enabled:${platform.id}`)
+
     try {
       await updateMessagingPlatform(platform.id, { enabled })
       setPlatforms(current =>
@@ -215,8 +227,10 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
 
   async function handleSave(platform: MessagingPlatformInfo) {
     const env = trimEdits(edits[platform.id] || {})
-    if (Object.keys(env).length === 0) return
+
+    if (Object.keys(env).length === 0) {return}
     setSaving(`env:${platform.id}`)
+
     try {
       await updateMessagingPlatform(platform.id, { env })
       setEdits(current => ({ ...current, [platform.id]: {} }))
@@ -231,6 +245,7 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
 
   async function handleClear(platform: MessagingPlatformInfo, key: string) {
     setSaving(`clear:${key}`)
+
     try {
       await updateMessagingPlatform(platform.id, { clear_env: [key] })
       setEdits(current => ({
@@ -275,17 +290,18 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
         <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-(--ui-stroke-tertiary) px-3">
           {TABS.map((tab: { id: CommsHubTab; label: string }) => {
             const Icon = TAB_ICONS[tab.id] || MessageCircle
+
             return (
               <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCommsTab(tab.id)}
                 className={cn(
                   'flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
                   hubTab === tab.id
                     ? 'border-primary text-foreground'
                     : 'border-transparent text-(--ui-text-secondary) hover:text-foreground'
                 )}
+                key={tab.id}
+                onClick={() => setCommsTab(tab.id)}
+                type="button"
               >
                 <Icon className="size-3.5" />
                 {tab.label}
@@ -304,14 +320,14 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
                   {visiblePlatforms.map(platform => (
                     <li key={platform.id}>
                       <button
-                        type="button"
-                        onClick={() => setSelectedId(platform.id)}
                         className={cn(
                           'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
                           selected?.id === platform.id
                             ? 'bg-(--ui-row-active-background) text-foreground'
                             : 'text-(--ui-text-secondary) hover:bg-(--ui-row-hover-background) hover:text-foreground'
                         )}
+                        onClick={() => setSelectedId(platform.id)}
+                        type="button"
                       >
                         <PlatformAvatar platformId={platform.id} platformName={platform.name} />
                         <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
@@ -336,11 +352,11 @@ export function MessagingView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
                       }))
                     }
                     onSave={() => void handleSave(selected)}
+                    onShowAdvanced={setShowAdvanced}
                     onToggle={enabled => void handleToggle(selected, enabled)}
                     platform={selected}
                     saving={saving}
                     showAdvanced={showAdvanced}
-                    onShowAdvanced={setShowAdvanced}
                   />
                 )}
               </main>
@@ -465,9 +481,9 @@ function PlatformDetail({
           {hiddenCount > 0 && (
             <section>
               <button
-                type="button"
                 className="flex w-full items-center justify-between gap-2 py-0.5 text-left text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground"
                 onClick={() => onShowAdvanced(!showAdvanced)}
+                type="button"
               >
                 <span>Advanced ({hiddenCount})</span>
                 <DisclosureCaret open={showAdvanced} size="0.875rem" />

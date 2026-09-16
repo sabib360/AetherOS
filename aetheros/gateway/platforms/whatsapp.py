@@ -33,6 +33,20 @@ from aetheros_constants import get_aetheros_dir
 
 logger = logging.getLogger(__name__)
 
+# Max size for bridge-cached media handed to the agent.  Matches the
+# Telegram and Slack document caps (20 MB) so a giant attachment can't
+# flood the agent's context.  Oversized bridge files are skipped with a
+# note rather than being forwarded to the model.
+_MAX_BRIDGE_MEDIA_BYTES = 20 * 1024 * 1024
+
+
+def _bridge_media_too_large(path: str) -> bool:
+    """Return True when a bridge-cached media file exceeds the size cap."""
+    try:
+        return os.path.getsize(path) > _MAX_BRIDGE_MEDIA_BYTES
+    except OSError:
+        return False
+
 
 def _kill_port_process(port: int) -> None:
     """Kill any process listening on the given TCP port."""
@@ -799,7 +813,7 @@ class WhatsAppAdapter(BasePlatformAdapter):
                     # auto-reconnect later, e.g. after a code 515 restart).
                     print(f"[{self.name}] ⚠ WhatsApp not connected after 30s")
                     print(f"[{self.name}]   Bridge log: {self._bridge_log}")
-                    print(f"[{self.name}]   If session expired, re-pair: hermes whatsapp")
+                    print(f"[{self.name}]   If session expired, re-pair: aetheros whatsapp")
             
             # Create a persistent HTTP session for all bridge communication
             self._http_session = aiohttp.ClientSession()
@@ -1357,6 +1371,13 @@ class WhatsAppAdapter(BasePlatformAdapter):
             cached_urls = []
             media_types = []
             for url in raw_urls:
+                if os.path.isabs(url) and _bridge_media_too_large(url):
+                    print(
+                        f"[{self.name}] Skipping oversized bridge media: {url} "
+                        f"(>{_MAX_BRIDGE_MEDIA_BYTES} bytes)",
+                        flush=True,
+                    )
+                    continue
                 if msg_type == MessageType.PHOTO and url.startswith(("http://", "https://")):
                     try:
                         cached_path = await cache_image_from_url(url, ext=".jpg")

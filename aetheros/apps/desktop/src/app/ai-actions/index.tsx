@@ -51,6 +51,7 @@ export function AiActionsView() {
         <div className="space-y-6">
           {CATEGORIES.map(category => {
             const items = AI_ACTIONS.filter(a => a.category === category)
+
             return (
               <div key={category}>
                 <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-(--ui-text-tertiary)">

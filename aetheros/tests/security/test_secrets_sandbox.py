@@ -52,6 +52,28 @@ class TestSecrets:
     def test_backend_force(self, secrets):
         assert secrets.backend == SecretBackend.ENCRYPTED_VAULT
 
+    def test_audit_events_emitted_on_store_and_retrieve(self, secrets):
+        from aetheros_security.audit import AuditEventType, AuditLogger
+
+        secrets.store("aud_key", "super-secret-value", category=SecretCategory.API_KEY)
+        assert secrets.retrieve("aud_key") == "super-secret-value"
+
+        audit = AuditLogger()
+        events = [e["event_type"] for e in audit.get_recent(100)]
+        assert AuditEventType.SECRET_CREATED.value in events
+        assert AuditEventType.SECRET_ACCESSED.value in events
+
+    def test_audit_entries_never_contain_secret_value(self, secrets):
+        from aetheros_security.audit import AuditLogger
+
+        secrets.store("aud_key2", "super-secret-value", category=SecretCategory.API_KEY)
+        secrets.retrieve("aud_key2")
+
+        audit = AuditLogger()
+        for entry in audit.get_recent(100):
+            assert "super-secret-value" not in str(entry).lower()
+            assert "super-secret-value" not in str(entry["details"]).lower()
+
 
 class TestSandbox:
     def test_import_windows_safe(self):

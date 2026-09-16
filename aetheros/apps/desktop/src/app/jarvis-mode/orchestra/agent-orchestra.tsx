@@ -1,9 +1,11 @@
 import { useStore } from '@nanostores/react'
-import { memo, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
-import { GlassPanel } from '../shared/glass-panel'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo } from 'react'
+
 import { $jarvisOrchestra, $jarvisOrchestraActive, clearOrchestra, type OrchestraModel } from '@/store/jarvis-mode'
 import { $jarvisSystemStatus } from '@/store/jarvis-mode'
+
+import { GlassPanel } from '../shared/glass-panel'
 
 const PROVIDER_COLORS: Record<string, string> = {
   openai: '#10a37f',
@@ -20,9 +22,9 @@ function ModelCard({ model }: { model: OrchestraModel }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/[0.02] border border-white/[0.06]"
+      initial={{ opacity: 0, y: 10, scale: 0.95 }}
     >
       {/* Status indicator */}
       <div className="relative">
@@ -33,8 +35,8 @@ function ModelCard({ model }: { model: OrchestraModel }) {
         }`} />
         {model.status === 'working' && (
           <motion.div
-            className="absolute inset-0 size-2.5 rounded-full bg-[#00d4ff]"
             animate={{ scale: [1, 1.8, 1], opacity: [0.5, 0, 0.5] }}
+            className="absolute inset-0 size-2.5 rounded-full bg-[#00d4ff]"
             transition={{ duration: 1.5, repeat: Infinity }}
           />
         )}
@@ -65,15 +67,15 @@ export function AgentOrchestraComponent() {
   const activeCount = useStore($jarvisOrchestraActive)
   const systemStatus = useStore($jarvisSystemStatus)
 
-  if (orchestra.length === 0) return null
+  if (orchestra.length === 0) {return null}
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="fixed right-[calc(280px+24px)] bottom-24 z-50 w-[320px]"
+      initial={{ opacity: 0, y: 20 }}
     >
-      <GlassPanel intensity="heavy" glow="blue" className="p-4 rounded-2xl shadow-2xl">
+      <GlassPanel className="p-4 rounded-2xl shadow-2xl" glow="blue" intensity="heavy">
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -82,7 +84,7 @@ export function AgentOrchestraComponent() {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[9px] text-white/15">{activeCount} active</span>
-            <button onClick={clearOrchestra} className="text-[9px] text-white/15 hover:text-white/30 transition-colors">Clear</button>
+            <button className="text-[9px] text-white/15 hover:text-white/30 transition-colors" onClick={clearOrchestra}>Clear</button>
           </div>
         </div>
 

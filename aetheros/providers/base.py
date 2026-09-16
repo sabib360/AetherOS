@@ -48,6 +48,9 @@ class ProviderProfile:
     display_name: str = ""       # e.g. "GMI Cloud" — shown in picker/labels
     description: str = ""        # e.g. "GMI Cloud (multi-model direct API)" — picker subtitle
     signup_url: str = ""         # e.g. "https://www.gmicloud.ai/" — shown during setup
+    logo: str = ""               # short logo/emoji shown in provider lists ("" = none)
+    version: str = ""            # provider profile/API version marker ("" = unversioned)
+    category: str = "cloud"      # cloud | local | aggregator — used for routing/health grouping
 
     # ── Auth & endpoints ─────────────────────────────────────
     env_vars: tuple = ()
@@ -55,6 +58,7 @@ class ProviderProfile:
     models_url: str = ""  # explicit models endpoint; falls back to {base_url}/models
     auth_type: str = "api_key"   # api_key|oauth_device_code|oauth_external|copilot|aws_sdk
     supports_health_check: bool = True  # False → doctor skips /models probe for this provider
+    supports_streaming: bool = True     # False → runtime must use non-streaming transport
 
     # ── Vision support ────────────────────────────────────────
     # True when the provider's API accepts image content inside
@@ -158,6 +162,102 @@ class ProviderProfile:
         per-model.
         """
         return self.default_max_tokens
+
+    def check_health(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        timeout: float = 8.0,
+    ) -> dict:
+        """Probe the provider's models endpoint and report connectivity.
+
+        Returns a dict::
+
+            {"provider": self.name, "online": bool, "latency_ms": int | None,
+             "http_status": int | None, "authenticated": bool,
+             "error": str | None, "checked_at": float}
+
+        ``online`` is True when the endpoint responded (any HTTP status —
+        including 401, which proves reachability but failed auth). Providers
+        that declare ``supports_health_check=False`` or that have no base URL
+        return ``online=False`` with ``error`` explaining why, so callers can
+        distinguish "skipped" from "down".
+
+        Reuses :meth:`fetch_models` so auth quirks (x-api-key, custom
+        headers) are honored automatically. Subclasses may override to probe
+        a cheaper liveness path.
+        """
+        import time as _time
+
+        checked_at = _time.time()
+        if not self.supports_health_check:
+            return {
+                "provider": self.name,
+                "online": False,
+                "latency_ms": None,
+                "http_status": None,
+                "authenticated": False,
+                "error": "health_check_disabled",
+                "checked_at": checked_at,
+            }
+        url = (self.models_url or "").strip() or base_url or self.base_url
+        if not url:
+            return {
+                "provider": self.name,
+                "online": False,
+                "latency_ms": None,
+                "http_status": None,
+                "authenticated": False,
+                "error": "no_base_url",
+                "checked_at": checked_at,
+            }
+
+        # API-key providers can't be probed without a key — report that
+        # instead of hitting the network with no credentials (and burning a
+        # caller's timeout on a guaranteed 401).
+        if self.auth_type == "api_key" and not api_key:
+            return {
+                "provider": self.name,
+                "online": False,
+                "latency_ms": None,
+                "http_status": None,
+                "authenticated": False,
+                "error": "no_api_key",
+                "checked_at": checked_at,
+            }
+
+        start = _time.monotonic()
+        try:
+            models = self.fetch_models(api_key=api_key, timeout=timeout)
+        except Exception as exc:  # defensive — fetch_models already swallows
+            return {
+                "provider": self.name,
+                "online": False,
+                "latency_ms": None,
+                "http_status": None,
+                "authenticated": False,
+                "error": str(exc)[:300],
+                "checked_at": checked_at,
+            }
+        latency_ms = int((_time.monotonic() - start) * 1000)
+        # fetch_models returns None both for HTTP failure and for providers
+        # with no listable catalog (bedrock, copilot-acp, ...). None is not
+        # "down" — treat it as reachable-unknown so we don't flag valid
+        # providers offline.
+        return {
+            "provider": self.name,
+            "online": models is not None,
+            "latency_ms": latency_ms,
+            "http_status": None,
+            "authenticated": models is not None,
+            "error": None if models is not None else "no_listable_catalog",
+            "checked_at": checked_at,
+        }
+
+    def get_health_probe_url(self) -> str:
+        """Return the URL used by ``check_health`` (for display/debug)."""
+        return (self.models_url or "").strip() or (self.base_url.rstrip("/") + "/models" if self.base_url else "")
 
     def fetch_models(
         self,

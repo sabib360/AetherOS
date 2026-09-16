@@ -1,14 +1,14 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Check, ChevronRight, ExternalLink, Loader2 } from '@/lib/icons'
-import { cn } from '@/lib/utils'
-import { startManualOnboarding } from '@/store/onboarding'
 import {
   getMessagingPlatforms,
   testMessagingPlatform,
   validateProviderCredential
 } from '@/hermes'
+import { Check, ChevronRight, ExternalLink, Loader2 } from '@/lib/icons'
+import { cn } from '@/lib/utils'
+import { startManualOnboarding } from '@/store/onboarding'
 
 export function OnboardingSettings() {
   const [testingProviders, setTestingProviders] = useState(false)
@@ -37,6 +37,7 @@ export function OnboardingSettings() {
     for (const key of providerKeys) {
       try {
         const result = await validateProviderCredential(key, 'probe', '')
+
         if (result.ok && result.reachable) {
           providerOk++
         }
@@ -45,10 +46,12 @@ export function OnboardingSettings() {
 
     try {
       const platforms = await getMessagingPlatforms()
+
       for (const platform of platforms.platforms) {
         if (platform.configured && platform.enabled) {
           try {
             const test = await testMessagingPlatform(platform.id)
+
             if (test.ok) {
               integrationOk++
             }
@@ -132,8 +135,8 @@ export function OnboardingSettings() {
             />
             <QuickAction
               description="View and edit all API keys"
-              label="Manage API Keys"
               href="#"
+              label="Manage API Keys"
             />
           </div>
         </div>
@@ -155,9 +158,9 @@ export function OnboardingSettings() {
               { name: 'Novita', url: 'https://novita.ai/settings/api-keys' },
             ].map(p => (
               <a
-                key={p.name}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-card/20 px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all"
                 href={p.url}
+                key={p.name}
                 rel="noopener noreferrer"
                 target="_blank"
               >

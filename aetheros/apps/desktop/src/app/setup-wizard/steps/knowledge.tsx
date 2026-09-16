@@ -28,7 +28,7 @@ export function KnowledgeStep() {
 
       <div className="space-y-3">
         {KNOWLEDGE_OPTIONS.map(opt => (
-          <div key={opt.id} className="flex items-center justify-between rounded-lg border p-4">
+          <div className="flex items-center justify-between rounded-lg border p-4" key={opt.id}>
             <div>
               <Label className="text-base">{opt.label}</Label>
               <p className="text-sm text-muted-foreground">{opt.description}</p>

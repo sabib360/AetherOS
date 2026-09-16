@@ -311,18 +311,26 @@ const patch = (update: Partial<CommunicationsState>) =>
   $communications.set({ ...$communications.get(), ...update })
 
 export function setCommsTab(tab: CommsHubTab) { patch({ activeTab: tab }) }
+
 export function setCommsSearch(query: string) { patch({ searchQuery: query }) }
+
 export function setCommsLoading(loading: boolean) { patch({ loading }) }
+
 export function setInboxFilter(filter: InboxFilter) { patch({ inboxFilter: filter }) }
+
 export function setInboxSearch(search: string) { patch({ inboxSearch: search }) }
+
 export function setPlatformFilter(filter: CommsPlatformId | 'all') { patch({ selectedPlatformFilter: filter }) }
+
 export function selectConversation(id: string | null) { patch({ selectedConversation: id }) }
+
 export function selectPlatform(id: CommsPlatformId | null) { patch({ selectedPlatform: id }) }
 
 export function setPlatformConnection(id: CommsPlatformId, update: Partial<PlatformConnection>) {
   const connections = $communications.get().platformConnections.map(p =>
     p.id === id ? { ...p, ...update } : p
   )
+
   patch({ platformConnections: connections })
 }
 
@@ -338,6 +346,7 @@ export function setPlatformStatus(id: CommsPlatformId, connected: boolean, onlin
 
 export function incrementPlatformStats(id: CommsPlatformId, field: 'messagesToday' | 'aiReplies' | 'queued' | 'failed') {
   const connection = $communications.get().platformConnections.find(p => p.id === id)
+
   if (connection) {
     setPlatformConnection(id, { [field]: connection[field] + 1 })
   }
@@ -362,6 +371,7 @@ export function addMessage(msg: Omit<UnifiedMessage, 'id' | 'read' | 'timestamp'
     read: false,
     timestamp: new Date().toISOString()
   }
+
   const messages = $communications.get().messages
   patch({ messages: [newMsg, ...messages].slice(0, 500) })
   updatePlatformLastActivity(msg.platform)
@@ -378,6 +388,7 @@ export function markMessageRead(id: string) {
   const messages = $communications.get().messages.map(m =>
     m.id === id ? { ...m, read: true } : m
   )
+
   patch({ messages })
 }
 
@@ -385,9 +396,11 @@ export function markConversationRead(conversationId: string) {
   const messages = $communications.get().messages.map(m =>
     m.conversationId === conversationId ? { ...m, read: true } : m
   )
+
   const conversations = $communications.get().conversations.map(c =>
     c.id === conversationId ? { ...c, unreadCount: 0 } : c
   )
+
   patch({ messages, conversations })
 }
 
@@ -395,6 +408,7 @@ export function togglePinMessage(id: string) {
   const messages = $communications.get().messages.map(m =>
     m.id === id ? { ...m, pinned: !m.pinned } : m
   )
+
   patch({ messages })
 }
 
@@ -402,6 +416,7 @@ export function toggleImportantMessage(id: string) {
   const messages = $communications.get().messages.map(m =>
     m.id === id ? { ...m, important: !m.important } : m
   )
+
   patch({ messages })
 }
 
@@ -409,6 +424,7 @@ export function archiveMessage(id: string) {
   const messages = $communications.get().messages.map(m =>
     m.id === id ? { ...m, archived: true } : m
   )
+
   patch({ messages })
 }
 
@@ -416,8 +432,10 @@ export function setAIReplied(messageId: string, response: string) {
   const messages = $communications.get().messages.map(m =>
     m.id === messageId ? { ...m, aiReplied: true, aiResponse: response } : m
   )
+
   patch({ messages })
   const msg = messages.find(m => m.id === messageId)
+
   if (msg) {
     incrementPlatformStats(msg.platform, 'aiReplies')
     addActivity({
@@ -458,6 +476,7 @@ export function updateAutomationRule(id: string, update: Partial<AutomationRule>
   const rules = $communications.get().automationRules.map(r =>
     r.id === id ? { ...r, ...update } : r
   )
+
   patch({ automationRules: rules })
 }
 
@@ -496,12 +515,29 @@ export function getFilteredMessages(): UnifiedMessage[] {
   }
 
   switch (filter) {
-    case 'unread': msgs = msgs.filter(m => !m.read); break
-    case 'important': msgs = msgs.filter(m => m.important); break
-    case 'pinned': msgs = msgs.filter(m => m.pinned); break
-    case 'ai-only': msgs = msgs.filter(m => m.aiReplied); break
-    case 'archived': msgs = msgs.filter(m => m.archived); break
-    default: msgs = msgs.filter(m => !m.archived); break
+    case 'unread': msgs = msgs.filter(m => !m.read);
+
+ break
+
+    case 'important': msgs = msgs.filter(m => m.important);
+
+ break
+
+    case 'pinned': msgs = msgs.filter(m => m.pinned);
+
+ break
+
+    case 'ai-only': msgs = msgs.filter(m => m.aiReplied);
+
+ break
+
+    case 'archived': msgs = msgs.filter(m => m.archived);
+
+ break
+
+    default: msgs = msgs.filter(m => !m.archived);
+
+ break
   }
 
   if (search) {
@@ -516,6 +552,7 @@ export function getFilteredMessages(): UnifiedMessage[] {
 
 export function getCommsStats(): CommsStats {
   const state = $communications.get()
+
   return {
     connectedAccounts: state.platformConnections.filter(p => p.connected).length,
     onlineStatus: state.platformConnections.filter(p => p.online).length,

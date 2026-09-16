@@ -1,15 +1,22 @@
 import { useStore } from '@nanostores/react'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
+import { sessionRoute } from '@/app/routes'
+import { AgentCard, type AgentCardStatus } from '@/components/agent/agent-card'
+import { ExecutionTimeline } from '@/components/agi/execution-timeline'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { BrailleSpinner } from '@/components/ui/braille-spinner'
 import { FadeText } from '@/components/ui/fade-text'
 import { type Translations, useI18n } from '@/i18n'
+import { sessionTitle } from '@/lib/chat-runtime'
 import { AlertCircle, CheckCircle2, Sparkles } from '@/lib/icons'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
-import { $activeSessionId } from '@/store/session'
+import { $gateway } from '@/store/gateway'
+import { notifyError } from '@/store/notifications'
+import { $activeSessionId, $gatewayState, $sessions } from '@/store/session'
 import {
   $subagentsBySession,
   buildSubagentTree,
@@ -77,8 +84,12 @@ interface AgentsViewProps {
 
 export function AgentsView({ onClose }: AgentsViewProps) {
   const { t } = useI18n()
+  const navigate = useNavigate()
   const activeSessionId = useStore($activeSessionId)
   const subagentsBySession = useStore($subagentsBySession)
+  const sessions = useStore($sessions)
+  const gateway = useStore($gateway)
+  const gatewayState = useStore($gatewayState)
 
   const activeSubagents = useMemo(
     () => (activeSessionId ? (subagentsBySession[activeSessionId] ?? []) : []),
@@ -86,6 +97,44 @@ export function AgentsView({ onClose }: AgentsViewProps) {
   )
 
   const tree = useMemo(() => buildSubagentTree(activeSubagents), [activeSubagents])
+
+  const offline = gatewayState !== 'open' && gatewayState !== 'connected'
+  const session = activeSessionId ? sessions.find(s => s.id === activeSessionId) ?? null : null
+
+  const cardStatus = useMemo<AgentCardStatus>(() => {
+    const flat = tree.flatMap(function walk(n: SubagentNode): SubagentNode[] {
+      return [n, ...n.children.flatMap(walk)]
+    })
+    if (flat.some(n => n.status === 'running' || n.status === 'queued')) {
+      return 'running'
+    }
+    if (flat.some(n => n.status === 'failed' || n.status === 'interrupted')) {
+      return 'failed'
+    }
+    return flat.length > 0 ? 'completed' : 'idle'
+  }, [tree])
+
+  const currentActivity = useMemo(() => {
+    const flat = tree.flatMap(function walk(n: SubagentNode): SubagentNode[] {
+      return [n, ...n.children.flatMap(walk)]
+    })
+    const live = flat.find(n => n.status === 'running' || n.status === 'queued')
+    const entries = live ? live.stream : flat[0]?.stream
+    const last = entries?.[entries.length - 1]
+    return last ? last.text : null
+  }, [tree])
+
+  const stopSession = useCallback(async () => {
+    if (!gateway || !activeSessionId) {
+      notifyError(new Error('Gateway is not connected'), 'Stop unavailable while offline')
+      return
+    }
+    try {
+      await gateway.request('session.interrupt', { session_id: activeSessionId })
+    } catch (e) {
+      notifyError(e, 'Failed to stop the active session')
+    }
+  }, [activeSessionId, gateway])
 
   return (
     <OverlayView
@@ -98,6 +147,25 @@ export function AgentsView({ onClose }: AgentsViewProps) {
         <h2 className="text-sm font-semibold text-foreground">{t.agents.title}</h2>
         <p className="text-xs text-muted-foreground/80">{t.agents.subtitle}</p>
       </header>
+      {activeSessionId ? (
+        <div className="mb-4 grid shrink-0 gap-3">
+          <AgentCard
+            currentActivity={currentActivity}
+            goal={tree[0]?.goal ?? null}
+            model={session?.model ?? tree[0]?.model ?? null}
+            nodes={tree}
+            onInspect={() => {
+              navigate(sessionRoute(activeSessionId))
+              onClose()
+            }}
+            onStop={stopSession}
+            status={cardStatus}
+            stopDisabled={offline || !gateway}
+            title={session ? sessionTitle(session) : t.agents.title}
+          />
+          <ExecutionTimeline nodes={tree} />
+        </div>
+      ) : null}
       <SubagentTree tree={tree} />
     </OverlayView>
   )

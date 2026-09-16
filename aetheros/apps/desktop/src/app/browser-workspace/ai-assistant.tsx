@@ -1,10 +1,10 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
-import { $browser, setBrowserMode } from '@/store/browser-workspace'
 import {
-  $browserPermissions, addPermissionRequest, grantPermission, denyPermission,
+  $browserPermissions, addPermissionRequest, denyPermission, grantPermission,
 } from '@/store/browser-permissions'
+import { $browser } from '@/store/browser-workspace'
 
 type Suggestion = {
   label: string
@@ -30,7 +30,7 @@ export function BrowserAiAssistant() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   const handleSubmit = () => {
-    if (!query.trim()) return
+    if (!query.trim()) {return}
     const userMsg = { role: 'user', content: query.trim() }
     setMessages(prev => [...prev, userMsg])
 
@@ -71,7 +71,7 @@ export function BrowserAiAssistant() {
           <span className="codicon codicon-comment-discussion" />
           AI Assistant
         </span>
-        <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-0.5 hover:bg-(--ui-surface-hover) rounded">
+        <button className="p-0.5 hover:bg-(--ui-surface-hover) rounded" onClick={() => setSidebarOpen(!sidebarOpen)}>
           <span className={`codicon codicon-${sidebarOpen ? 'panel-close' : 'panel-open'} text-xs`} />
         </button>
       </div>
@@ -84,9 +84,9 @@ export function BrowserAiAssistant() {
                 <p className="text-xs text-(--ui-text-tertiary) mb-2">Suggestions:</p>
                 {suggestions.map(s => (
                   <button
+                    className="block w-full text-left px-2 py-1.5 text-xs hover:bg-(--ui-surface-hover) rounded border border-(--ui-border)"
                     key={s.label}
                     onClick={() => { setQuery(s.prompt); setTimeout(() => handleSubmit(), 100) }}
-                    className="block w-full text-left px-2 py-1.5 text-xs hover:bg-(--ui-surface-hover) rounded border border-(--ui-border)"
                   >
                     {s.label}
                   </button>
@@ -94,7 +94,7 @@ export function BrowserAiAssistant() {
               </div>
             )}
             {messages.map((msg, i) => (
-              <div key={i} className={`text-xs ${msg.role === 'user' ? 'text-(--ui-text)' : 'text-(--ui-text-secondary)'}`}>
+              <div className={`text-xs ${msg.role === 'user' ? 'text-(--ui-text)' : 'text-(--ui-text-secondary)'}`} key={i}>
                 {msg.role === 'user' && <span className="font-medium block mb-0.5">You:</span>}
                 <div className="whitespace-pre-wrap">{msg.content}</div>
               </div>
@@ -105,16 +105,16 @@ export function BrowserAiAssistant() {
             <div className="px-3 py-2 border-t border-(--ui-border) bg-yellow-50">
               <p className="text-xs font-medium text-yellow-800 mb-1">Permission Requested</p>
               {permissions.pendingRequests.map(req => (
-                <div key={req.id} className="text-xs text-yellow-700 mb-1">
+                <div className="text-xs text-yellow-700 mb-1" key={req.id}>
                   <p>{req.reason}</p>
                   <p className="text-[10px] text-yellow-600">{req.url}</p>
                   <div className="flex gap-1 mt-1">
-                    <button onClick={() => grantPermission(req.id, 'once')}
-                      className="px-2 py-0.5 text-[10px] bg-green-600 text-white rounded hover:opacity-90">Allow Once</button>
-                    <button onClick={() => grantPermission(req.id, 'session')}
-                      className="px-2 py-0.5 text-[10px] bg-blue-600 text-white rounded hover:opacity-90">Allow Session</button>
-                    <button onClick={() => denyPermission(req.id)}
-                      className="px-2 py-0.5 text-[10px] bg-gray-400 text-white rounded hover:opacity-90">Deny</button>
+                    <button className="px-2 py-0.5 text-[10px] bg-green-600 text-white rounded hover:opacity-90"
+                      onClick={() => grantPermission(req.id, 'once')}>Allow Once</button>
+                    <button className="px-2 py-0.5 text-[10px] bg-blue-600 text-white rounded hover:opacity-90"
+                      onClick={() => grantPermission(req.id, 'session')}>Allow Session</button>
+                    <button className="px-2 py-0.5 text-[10px] bg-gray-400 text-white rounded hover:opacity-90"
+                      onClick={() => denyPermission(req.id)}>Deny</button>
                   </div>
                 </div>
               ))}
@@ -124,14 +124,14 @@ export function BrowserAiAssistant() {
           <div className="p-2 border-t border-(--ui-border)">
             <div className="flex gap-1">
               <input
+                className="flex-1 px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
+                onChange={e => setQuery(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') {handleSubmit()} }}
+                placeholder="Ask about this page..."
                 type="text"
                 value={query}
-                onChange={e => setQuery(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }}
-                className="flex-1 px-2 py-1 text-xs border border-(--ui-border) rounded bg-(--ui-surface) outline-none"
-                placeholder="Ask about this page..."
               />
-              <button onClick={handleSubmit} className="px-2 py-1 bg-(--ui-accent) text-white text-xs rounded hover:opacity-90">
+              <button className="px-2 py-1 bg-(--ui-accent) text-white text-xs rounded hover:opacity-90" onClick={handleSubmit}>
                 <span className="codicon codicon-send" />
               </button>
             </div>

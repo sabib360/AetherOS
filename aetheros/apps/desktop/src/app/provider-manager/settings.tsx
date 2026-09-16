@@ -27,19 +27,19 @@ export function ProviderSettings() {
                 <div className="space-y-2">
                   <Label>Timeout (ms)</Label>
                   <Input
+                    className="font-mono text-sm"
+                    onChange={e => updateSettings({ timeout: parseInt(e.target.value) || 30000 })}
                     type="number"
                     value={settings.timeout}
-                    onChange={e => updateSettings({ timeout: parseInt(e.target.value) || 30000 })}
-                    className="font-mono text-sm"
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>Max Retries</Label>
                   <Input
+                    className="font-mono text-sm"
+                    onChange={e => updateSettings({ retries: parseInt(e.target.value) || 3 })}
                     type="number"
                     value={settings.retries}
-                    onChange={e => updateSettings({ retries: parseInt(e.target.value) || 3 })}
-                    className="font-mono text-sm"
                   />
                 </div>
               </div>
@@ -47,17 +47,17 @@ export function ProviderSettings() {
               <div className="space-y-2">
                 <Label>Max Concurrent Requests</Label>
                 <Input
+                  className="font-mono text-sm max-w-[200px]"
+                  onChange={e => updateSettings({ maxConcurrency: parseInt(e.target.value) || 5 })}
                   type="number"
                   value={settings.maxConcurrency}
-                  onChange={e => updateSettings({ maxConcurrency: parseInt(e.target.value) || 5 })}
-                  className="font-mono text-sm max-w-[200px]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Fallback Provider</Label>
-                  <Select value={settings.fallbackProvider ?? ''} onValueChange={v => updateSettings({ fallbackProvider: v || null })}>
+                  <Select onValueChange={v => updateSettings({ fallbackProvider: v || null })} value={settings.fallbackProvider ?? ''}>
                     <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">None</SelectItem>
@@ -67,7 +67,7 @@ export function ProviderSettings() {
                 </div>
                 <div className="space-y-2">
                   <Label>Preferred Provider</Label>
-                  <Select value={settings.preferredProvider ?? ''} onValueChange={v => updateSettings({ preferredProvider: v || null })}>
+                  <Select onValueChange={v => updateSettings({ preferredProvider: v || null })} value={settings.preferredProvider ?? ''}>
                     <SelectTrigger><SelectValue placeholder="Auto" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="">Auto</SelectItem>
@@ -88,7 +88,7 @@ export function ProviderSettings() {
                 { id: 'caching' as const, label: 'Response Caching', description: 'Cache responses for identical requests' },
                 { id: 'compression' as const, label: 'Compression', description: 'Compress request/response data' }
               ].map(feature => (
-                <div key={feature.id} className="flex items-center justify-between rounded-lg border p-4">
+                <div className="flex items-center justify-between rounded-lg border p-4" key={feature.id}>
                   <div>
                     <Label className="text-base">{feature.label}</Label>
                     <p className="text-sm text-muted-foreground">{feature.description}</p>

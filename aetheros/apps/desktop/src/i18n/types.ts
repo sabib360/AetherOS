@@ -74,6 +74,7 @@ export interface Translations {
       desktopBootFailed: string
       gatewaySignInRequired: string
       ipcBridgeUnavailable: string
+      reconnectFailed: string
     }
     failure: {
       title: string
@@ -395,6 +396,7 @@ export interface Translations {
       provider: string
       model: string
       applying: string
+      setUpHint: string
       auxiliaryTitle: string
       resetAllToMain: string
       auxiliaryDesc: string
@@ -560,6 +562,14 @@ export interface Translations {
     archivedChats: string
     sections: Record<'sessions' | 'system' | 'usage', string>
     sectionDescriptions: Record<'sessions' | 'system' | 'usage', string>
+    emergencyStop: {
+      title: string
+      description: string
+      confirm: string
+      success: string
+      partial: string
+      failed: string
+    }
     nav: Record<'newChat' | 'settings' | 'skills' | 'messaging' | 'artifacts', { title: string; detail: string }>
     sectionEntries: Record<'sessions' | 'system' | 'usage', { title: string; detail: string }>
     providerNavigate: string

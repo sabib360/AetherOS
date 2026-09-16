@@ -409,7 +409,7 @@ Complete project rebrand from "Hermes" to "AetherOS":
 - Complete Electron shell with 56 IPC handlers in `electron/main.cjs`
 - React + nanostores frontend with 42 state stores
 - Per-profile theme system (skin × light/dark mode)
-- OAuth onboarding flow (Nous Portal, OpenAI, Anthropic, xAI, Gemini, etc.)
+- OAuth onboarding flow (AetherOS, OpenAI, Anthropic, xAI, Gemini, etc.)
 - Dynamic provider catalog from backend `getGlobalModelOptions()`
 - Six installer targets (macOS ARM/x64, Windows x64/ARM, Linux x64/ARM)
 - Tauri v2 bootstrap installer for first-launch setup

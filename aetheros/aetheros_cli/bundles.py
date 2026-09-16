@@ -44,7 +44,7 @@ def _cmd_list(args) -> None:
     if not bundles:
         c.print(
             f"[dim]No bundles installed yet. Create one with:\n"
-            f"  hermes bundles create <name> --skill skill1 --skill skill2[/]\n"
+            f"  aetheros bundles create <name> --skill skill1 --skill skill2[/]\n"
             f"Bundles directory: [bold]{_bundles_dir()}[/]"
         )
         return
@@ -164,7 +164,7 @@ def _cmd_reload(args) -> None:
 
 
 def register_cli(subparser) -> None:
-    """Build the ``hermes bundles`` argparse tree.
+    """Build the ``aetheros bundles`` argparse tree.
 
     Called from ``aetheros_cli/main.py`` where it owns the top-level
     ``bundles`` subparser. Keeping registration here means the bundles
@@ -194,7 +194,7 @@ def register_cli(subparser) -> None:
     )
     p_create.add_argument(
         "--description", "-d", default="",
-        help="Human-readable description shown in /help and `hermes bundles list`",
+        help="Human-readable description shown in /help and `aetheros bundles list`",
     )
     p_create.add_argument(
         "--instruction", "-i", default="",
@@ -220,7 +220,7 @@ def register_cli(subparser) -> None:
 
 
 def bundles_command(args) -> None:
-    """Dispatch ``hermes bundles <subcommand>`` to the right handler."""
+    """Dispatch ``aetheros bundles <subcommand>`` to the right handler."""
     handler = getattr(args, "_bundles_handler", None)
     if handler is None:
         # No subcommand given — default to list.

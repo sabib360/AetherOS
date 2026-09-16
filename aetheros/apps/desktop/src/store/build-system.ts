@@ -56,6 +56,7 @@ export function setCurrentBuild(build: BuildResult | null) {
 
 export function updateBuildOutput(output: string) {
   const state = $buildSystem.get()
+
   if (state.currentBuild) {
     $buildSystem.set({ ...state, currentBuild: { ...state.currentBuild, output: state.currentBuild.output + output } })
   }

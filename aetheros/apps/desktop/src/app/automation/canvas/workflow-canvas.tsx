@@ -1,12 +1,16 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type WheelEvent as ReactWheelEvent } from 'react'
+import { type DragEvent, type MouseEvent as ReactMouseEvent, type WheelEvent as ReactWheelEvent, useCallback, useEffect, useRef, useState } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
 import {
   $automation,
+  type ActionKind,
   addConnection,
   addNode,
+  type ConditionKind,
+  type NodeType,
+  type Position,
   selectAll,
   selectConnection,
   selectNode,
@@ -15,16 +19,12 @@ import {
   setEditingNode,
   setNodePosition,
   setShowNodePalette,
-  type NodeType,
-  type Position,
   type TriggerKind,
-  type ActionKind,
-  type ConditionKind,
 } from '@/store/automation'
 
 import { CanvasNode } from './canvas-node'
-import { MiniMap } from './mini-map'
 import { ConnectionLine } from './connection-line'
+import { MiniMap } from './mini-map'
 
 export function WorkflowCanvas() {
   const state = useStore($automation)
@@ -44,10 +44,14 @@ export function WorkflowCanvas() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '=') { e.preventDefault(); setCanvasScale(Math.min(3, state.canvasScale + 0.1)) }
+
       if ((e.metaKey || e.ctrlKey) && e.key === '-') { e.preventDefault(); setCanvasScale(Math.max(0.1, state.canvasScale - 0.1)) }
+
       if ((e.metaKey || e.ctrlKey) && e.key === '0') { e.preventDefault(); setCanvasScale(1) }
     }
+
     window.addEventListener('keydown', handleKeyDown)
+
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [state.canvasScale])
 
@@ -74,6 +78,7 @@ export function WorkflowCanvas() {
     if (isPanning) {
       setCanvasPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y })
     }
+
     if (draggingNode) {
       const dx = e.clientX - dragStart.x
       const dy = e.clientY - dragStart.y
@@ -81,8 +86,10 @@ export function WorkflowCanvas() {
       const snappedY = state.snapToGrid ? Math.round((nodeDragStart.y + dy) / state.gridSize) * state.gridSize : nodeDragStart.y + dy
       setNodePosition(draggingNode, { x: snappedX, y: snappedY })
     }
+
     if (connecting) {
       const rect = canvasRef.current?.getBoundingClientRect()
+
       if (rect) {
         setConnectionEnd({ x: (e.clientX - rect.left - state.canvasPan.x) / state.canvasScale, y: (e.clientY - rect.top - state.canvasPan.y) / state.canvasScale })
       }
@@ -92,6 +99,7 @@ export function WorkflowCanvas() {
   const handleMouseUp = useCallback(() => {
     setIsPanning(false)
     setDraggingNode(null)
+
     if (connecting) {
       setConnecting(null)
       setConnectionEnd(null)
@@ -103,13 +111,15 @@ export function WorkflowCanvas() {
     setDraggingNode(nodeId)
     setDragStart({ x: e.clientX, y: e.clientY })
     const node = nodeMap.get(nodeId)
-    if (node) setNodeDragStart({ x: node.position.x, y: node.position.y })
+
+    if (node) {setNodeDragStart({ x: node.position.x, y: node.position.y })}
   }, [nodeMap])
 
   const handlePortMouseDown = useCallback((nodeId: string, portId: string, e: ReactMouseEvent) => {
     e.stopPropagation()
     setConnecting({ nodeId, portId })
     const rect = canvasRef.current?.getBoundingClientRect()
+
     if (rect) {
       setConnectionEnd({ x: (e.clientX - rect.left - state.canvasPan.x) / state.canvasScale, y: (e.clientY - rect.top - state.canvasPan.y) / state.canvasScale })
     }
@@ -119,7 +129,9 @@ export function WorkflowCanvas() {
     e.preventDefault()
     setDropHighlight(false)
     const data = e.dataTransfer.getData('application/aetheros-node')
-    if (!data || !canvasRef.current) return
+
+    if (!data || !canvasRef.current) {return}
+
     try {
       const { type, kind, label } = JSON.parse(data) as { type: NodeType; kind: TriggerKind | ActionKind | ConditionKind; label: string }
       const rect = canvasRef.current.getBoundingClientRect()
@@ -142,10 +154,12 @@ export function WorkflowCanvas() {
     if (connecting && connecting.nodeId !== targetNodeId) {
       const sourcePortIsOutput = connecting.portId.endsWith('-out')
       const targetPortIsInput = targetPortId.endsWith('-in')
+
       if (sourcePortIsOutput && targetPortIsInput) {
         addConnection(connecting.nodeId, connecting.portId, targetNodeId, targetPortId)
       }
     }
+
     setConnecting(null)
     setConnectionEnd(null)
   }, [connecting])
@@ -158,55 +172,59 @@ export function WorkflowCanvas() {
   return (
     <div className="relative h-full w-full overflow-hidden">
       <div
-        ref={canvasRef}
-        data-canvas-bg
         className={cn('absolute inset-0 cursor-grab', (isPanning || state.isPanning) && 'cursor-grabbing', dropHighlight && 'bg-primary/5')}
+        data-canvas-bg
+        onClick={() => { }}
+        onContextMenu={e => { e.preventDefault(); selectAll() }}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleCanvasDrop}
+        onMouseDown={handleMouseDown}
+        onMouseLeave={handleMouseUp}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onWheel={handleWheel}
+        ref={canvasRef}
         style={{
           backgroundImage: state.snapToGrid ? `radial-gradient(circle, rgba(128,128,128,0.15) 1px, transparent 1px)` : undefined,
           backgroundSize: `${state.gridSize * state.canvasScale}px ${state.gridSize * state.canvasScale}px`,
           backgroundPosition: `${state.canvasPan.x}px ${state.canvasPan.y}px`,
         }}
-        onWheel={handleWheel}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-        onDrop={handleCanvasDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onContextMenu={e => { e.preventDefault(); selectAll() }}
-        onClick={() => { }}
       >
-        <div style={canvasStyle} className="absolute">
+        <div className="absolute" style={canvasStyle}>
           {workflow?.connections.map(conn => {
             const source = nodeMap.get(conn.sourceNodeId)
             const target = nodeMap.get(conn.targetNodeId)
-            if (!source || !target) return null
+
+            if (!source || !target) {return null}
+
             return (
               <ConnectionLine
-                key={conn.id}
                 connection={conn}
+                isSelected={state.selectedConnectionIds.includes(conn.id)}
+                key={conn.id}
+                onClick={() => selectConnection(conn.id)}
                 sourceNode={source}
                 targetNode={target}
-                isSelected={state.selectedConnectionIds.includes(conn.id)}
-                onClick={() => selectConnection(conn.id)}
               />
             )
           })}
 
           {connecting && connectionEnd && (() => {
             const sourceNode = nodeMap.get(connecting.nodeId)
-            if (!sourceNode) return null
+
+            if (!sourceNode) {return null}
+
             return (
               <svg className="pointer-events-none absolute inset-0 h-full w-full" style={{ overflow: 'visible' }}>
                 <line
-                  x1={sourceNode.position.x + sourceNode.size.width}
-                  y1={sourceNode.position.y + sourceNode.size.height / 2}
-                  x2={connectionEnd.x}
-                  y2={connectionEnd.y}
                   stroke="var(--color-primary)"
-                  strokeWidth={2}
                   strokeDasharray="5,5"
+                  strokeWidth={2}
+                  x1={sourceNode.position.x + sourceNode.size.width}
+                  x2={connectionEnd.x}
+                  y1={sourceNode.position.y + sourceNode.size.height / 2}
+                  y2={connectionEnd.y}
                 />
               </svg>
             )
@@ -214,43 +232,43 @@ export function WorkflowCanvas() {
 
           {workflow?.nodes.map(node => (
             <CanvasNode
+              isEditing={state.editingNodeId === node.id}
+              isSelected={state.selectedNodeIds.includes(node.id)}
               key={node.id}
               node={node}
-              isSelected={state.selectedNodeIds.includes(node.id)}
-              isEditing={state.editingNodeId === node.id}
-              onSelect={(multi) => selectNode(node.id, multi)}
+              onDoubleClick={() => setEditingNode(node.id)}
               onDragStart={(e) => handleNodeDragStart(node.id, e)}
               onPortMouseDown={(portId, e) => handlePortMouseDown(node.id, portId, e)}
               onPortMouseUp={(portId) => handlePortMouseUp(node.id, portId)}
-              onDoubleClick={() => setEditingNode(node.id)}
+              onSelect={(multi) => selectNode(node.id, multi)}
             />
           ))}
         </div>
       </div>
 
       <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-lg border bg-background/80 px-2 py-1 backdrop-blur-sm">
-        <button type="button" onClick={() => setCanvasScale(state.canvasScale - 0.1)} className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground">
+        <button className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground" onClick={() => setCanvasScale(state.canvasScale - 0.1)} type="button">
           <Codicon name="zoom-out" size="0.875rem" />
         </button>
         <span className="min-w-[3rem] text-center text-xs tabular-nums text-(--ui-text-tertiary)">
           {Math.round(state.canvasScale * 100)}%
         </span>
-        <button type="button" onClick={() => setCanvasScale(state.canvasScale + 0.1)} className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground">
+        <button className="rounded p-0.5 text-(--ui-text-tertiary) hover:text-foreground" onClick={() => setCanvasScale(state.canvasScale + 0.1)} type="button">
           <Codicon name="zoom-in" size="0.875rem" />
         </button>
         <span className="mx-1 text-(--ui-stroke-tertiary)">|</span>
-        <button type="button" onClick={() => setCanvasScale(1)} className="rounded p-0.5 text-xs text-(--ui-text-tertiary) hover:text-foreground">
+        <button className="rounded p-0.5 text-xs text-(--ui-text-tertiary) hover:text-foreground" onClick={() => setCanvasScale(1)} type="button">
           Reset
         </button>
       </div>
 
       <div className="absolute bottom-3 right-3 flex items-center gap-1">
         <button
-          type="button"
-          onClick={() => setShowNodePalette(!state.showNodePalette)}
           className={cn('rounded-lg border px-2 py-1 text-xs backdrop-blur-sm transition-colors', state.showNodePalette ? 'bg-primary/10 text-primary border-primary/20' : 'bg-background/80 text-(--ui-text-tertiary) border-(--ui-stroke-tertiary)')}
+          onClick={() => setShowNodePalette(!state.showNodePalette)}
+          type="button"
         >
-          <Codicon name="add" size="0.75rem" className="mr-1 inline" />
+          <Codicon className="mr-1 inline" name="add" size="0.75rem" />
           Nodes
         </button>
       </div>

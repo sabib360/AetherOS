@@ -1,19 +1,21 @@
-import { memo, useCallback, useRef, useState, useEffect } from 'react'
 import { useStore } from '@nanostores/react'
-import { motion, AnimatePresence } from 'motion/react'
-import { GlassPanel } from '../shared/glass-panel'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+
 import {
-  $jarvisVoiceMode,
-  $jarvisVoiceListening,
-  $jarvisVoiceTranscript,
   $jarvisCommandHistory,
   $jarvisCommandIndex,
   $jarvisOrbState,
-  setJarvisOrbState,
-  setJarvisVoiceMode,
+  $jarvisVoiceListening,
+  $jarvisVoiceMode,
+  $jarvisVoiceTranscript,
+  addJarvisCommand,
   addJarvisNotification,
-  addJarvisCommand
+  setJarvisOrbState,
+  setJarvisVoiceMode
 } from '@/store/jarvis-mode'
+
+import { GlassPanel } from '../shared/glass-panel'
 
 interface CommandBarProps {
   onCommand?: (command: string) => void
@@ -54,7 +56,8 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
 
   const handleSend = useCallback(() => {
     const cmd = input.trim()
-    if (!cmd) return
+
+    if (!cmd) {return}
     addJarvisCommand(cmd)
     setJarvisOrbState('thinking')
     onCommand?.(cmd)
@@ -64,32 +67,54 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (showSuggestions && filteredSuggestions.length > 0) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); setSuggestionIdx(prev => Math.min(prev + 1, filteredSuggestions.length - 1)); return }
-      if (e.key === 'ArrowUp') { e.preventDefault(); setSuggestionIdx(prev => Math.max(prev - 1, 0)); return }
-      if (e.key === 'Tab') { e.preventDefault(); if (suggestionIdx >= 0) { setInput(filteredSuggestions[suggestionIdx]); setShowSuggestions(false); setSuggestionIdx(-1) }; return }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setSuggestionIdx(prev => Math.min(prev + 1, filteredSuggestions.length - 1));
+
+ return }
+
+      if (e.key === 'ArrowUp') { e.preventDefault(); setSuggestionIdx(prev => Math.max(prev - 1, 0));
+
+ return }
+
+      if (e.key === 'Tab') { e.preventDefault();
+
+ if (suggestionIdx >= 0) { setInput(filteredSuggestions[suggestionIdx]); setShowSuggestions(false); setSuggestionIdx(-1) };
+
+ return }
     }
 
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); return }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend();
+
+ return }
+
     if (e.key === 'ArrowUp' && !input) {
       const hist = commandHistory
+
       if (hist.length > 0) { setInput(hist[0]); }
+
       return
     }
-    if (e.key === 'Escape') { setShowSuggestions(false); inputRef.current?.blur(); return }
+
+    if (e.key === 'Escape') { setShowSuggestions(false); inputRef.current?.blur();
+
+ return }
   }, [showSuggestions, filteredSuggestions, suggestionIdx, input, commandHistory, handleSend])
 
   const handleDragOver = useCallback((e: React.DragEvent) => { e.preventDefault(); setDragging(true) }, [])
   const handleDragLeave = useCallback(() => setDragging(false), [])
+
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault(); setDragging(false)
     const files = Array.from(e.dataTransfer.files)
+
     if (files.length > 0) {
       const names = files.map(f => f.name).join(', ')
       setInput(prev => prev + ` [${names}]`)
       addJarvisNotification({ title: 'Files Dropped', message: `${files.length} file(s) attached`, type: 'info' })
     }
+
     const text = e.dataTransfer.getData('text')
-    if (text) setInput(prev => prev + text)
+
+    if (text) {setInput(prev => prev + text)}
   }, [])
 
   useEffect(() => {
@@ -100,6 +125,7 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
 
   const autoResize = useCallback(() => {
     const el = inputRef.current
+
     if (el) {
       el.style.height = 'auto'
       el.style.height = `${Math.min(el.scrollHeight, 120)}px`
@@ -114,12 +140,12 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
       <AnimatePresence>
         {dragging && (
           <motion.div
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             className="absolute inset-0 rounded-2xl border-2 border-dashed border-[#00d4ff]/40 bg-[#00d4ff]/5 flex items-center justify-center z-20"
-            onDragOver={handleDragOver}
+            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
             onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
             onDrop={handleDrop}
           >
             <div className="text-center">
@@ -134,17 +160,17 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
       <AnimatePresence>
         {showSuggestions && filteredSuggestions.length > 0 && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
             className="absolute bottom-full left-4 right-4 mb-2 rounded-xl bg-black/80 backdrop-blur-2xl border border-white/[0.08] overflow-hidden shadow-2xl"
+            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+            initial={{ opacity: 0, y: 10, scale: 0.95 }}
           >
             <div className="py-1">
               {filteredSuggestions.map((s, i) => (
                 <button
-                  key={s}
                   className={`w-full flex items-center gap-3 px-3 py-2 text-left text-[13px] transition-all
                     ${i === suggestionIdx ? 'bg-white/[0.08] text-white' : 'text-white/50 hover:bg-white/[0.04] hover:text-white/70'}`}
+                  key={s}
                   onClick={() => { setInput(s); setShowSuggestions(false); inputRef.current?.focus() }}
                   onMouseEnter={() => setSuggestionIdx(i)}
                 >
@@ -159,20 +185,20 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
 
       {/* Input bar */}
       <GlassPanel
-        intensity="heavy"
-        glow={orbState === 'listening' || voiceListening ? 'cyan' : 'none'}
         className={`p-2 rounded-2xl transition-all duration-300
           ${dragging ? 'ring-2 ring-[#00d4ff]/40' : focused ? 'ring-1 ring-white/[0.08]' : ''}
           ${voiceListening ? 'shadow-[0_0_20px_rgba(0,212,255,0.1)]' : ''}`}
-        onDragOver={handleDragOver}
+        glow={orbState === 'listening' || voiceListening ? 'cyan' : 'none'}
+        intensity="heavy"
         onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
         onDrop={handleDrop}
       >
         {/* Voice button */}
         <button
-          onClick={() => setJarvisVoiceMode(voiceMode === 'off' ? 'push-to-talk' : 'off')}
           className={`flex items-center justify-center size-9 rounded-xl transition-all shrink-0
             ${voiceListening ? 'bg-emerald-500/20 text-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.3)]' : 'text-white/30 hover:text-white/60 hover:bg-white/[0.06]'}`}
+          onClick={() => setJarvisVoiceMode(voiceMode === 'off' ? 'push-to-talk' : 'off')}
         >
           <span className="codicon codicon-microphone text-lg" />
         </button>
@@ -180,15 +206,15 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
         {/* Textarea */}
         <div className="flex-1 relative">
           <textarea
-            ref={inputRef}
-            value={input}
+            className="w-full bg-transparent text-[13px] text-white/70 placeholder:text-white/15 outline-none resize-none py-2 px-1 max-h-[120px] leading-relaxed"
+            onBlur={() => setTimeout(() => { setFocused(false); setShowSuggestions(false) }, 200)}
             onChange={e => { setInput(e.target.value); setShowSuggestions(true); setSuggestionIdx(-1) }}
             onFocus={() => { setFocused(true); setShowSuggestions(true) }}
-            onBlur={() => setTimeout(() => { setFocused(false); setShowSuggestions(false) }, 200)}
             onKeyDown={handleKeyDown}
             placeholder={voiceListening ? 'Listening...' : 'Command your mission...'}
+            ref={inputRef}
             rows={1}
-            className="w-full bg-transparent text-[13px] text-white/70 placeholder:text-white/15 outline-none resize-none py-2 px-1 max-h-[120px] leading-relaxed"
+            value={input}
           />
           {voiceListening && (
             <div className="flex items-center gap-1 mt-1">
@@ -208,12 +234,12 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
 
         {/* Send button */}
         <button
-          onClick={handleSend}
-          disabled={!input.trim()}
           className={`flex items-center justify-center size-9 rounded-xl transition-all shrink-0
             ${input.trim()
               ? 'bg-gradient-to-r from-[#0066ff] to-[#00d4ff] text-white shadow-[0_0_12px_rgba(0,102,255,0.3)] hover:shadow-[0_0_20px_rgba(0,102,255,0.4)]'
               : 'bg-white/[0.04] text-white/20'}`}
+          disabled={!input.trim()}
+          onClick={handleSend}
         >
           <span className="codicon codicon-send text-sm" />
         </button>
@@ -223,15 +249,15 @@ function CommandBarComponent({ onCommand }: CommandBarProps) {
       <div className="flex items-center gap-2 mt-2 px-1">
         {['Build', 'Deploy', 'Analyze', 'Monitor'].map(chip => (
           <GlassPanel
-            key={chip}
-            intensity="light"
-            glow="none"
             border={false}
             className="overflow-hidden"
+            glow="none"
+            intensity="light"
+            key={chip}
           >
             <button
-              onClick={() => { setInput(chip + ' '); inputRef.current?.focus() }}
               className="px-2.5 py-1 rounded-lg text-[10px] font-medium text-white/20 hover:text-white/40 transition-all cursor-pointer"
+              onClick={() => { setInput(chip + ' '); inputRef.current?.focus() }}
             >
               {chip}
             </button>

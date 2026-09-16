@@ -49,6 +49,7 @@ class AuditEventType(Enum):
     AUTH_FAILURE = "auth_failure"
     SESSION_STARTED = "session_started"
     SESSION_ENDED = "session_ended"
+    SECRET_CREATED = "secret_created"
     SECRET_ACCESSED = "secret_accessed"
     CONFIG_CHANGED = "config_changed"
     SYSTEM_ERROR = "system_error"
@@ -360,8 +361,15 @@ _audit_logger: AuditLogger | None = None
 
 
 def get_audit_logger() -> AuditLogger:
-    """Return the global AuditLogger singleton."""
+    """Return the global AuditLogger singleton.
+
+    AETHEROS_HOME is per-profile (and per-test), so a singleton that caches
+    its path from first construction would silently write audit events to the
+    wrong profile's log after a home switch. Rebuild when the home moves.
+    """
     global _audit_logger
-    if _audit_logger is None:
+    from aetheros_constants import get_aetheros_home
+    expected = get_aetheros_home() / "audit.jsonl"
+    if _audit_logger is None or _audit_logger._log_file != expected:
         _audit_logger = AuditLogger()
     return _audit_logger

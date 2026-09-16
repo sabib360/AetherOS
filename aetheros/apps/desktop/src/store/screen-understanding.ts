@@ -47,18 +47,29 @@ const patch = (u: Partial<ScreenUnderstandingState>) =>
   $screenUnderstanding.set({ ...$screenUnderstanding.get(), ...u })
 
 export function setCaptureMode(m: CaptureMode) { patch({ captureMode: m }) }
+
 export function setCaptureStatus(s: CaptureStatus) { patch({ status: s }) }
+
 export function setLastCapture(c: CaptureResult | null) { patch({ lastCapture: c }) }
+
 export function addCaptureToHistory(c: CaptureResult) {
   patch({ captureHistory: [c, ...$screenUnderstanding.get().captureHistory].slice(0, 50) })
 }
+
 export function setOcrEnabled(e: boolean) { patch({ ocrEnabled: e }) }
+
 export function setAutoAnalyze(a: boolean) { patch({ autoAnalyze: a }) }
+
 export function setSelectedWindow(w: string | null) { patch({ selectedWindow: w }) }
+
 export function setAvailableWindows(w: { id: string; title: string; app: string }[]) { patch({ availableWindows: w }) }
+
 export function setRegionSelection(r: { x: number; y: number; width: number; height: number } | null) { patch({ regionSelection: r }) }
+
 export function setAskBeforeCapture(a: boolean) { patch({ askBeforeCapture: a }) }
+
 export function setScreenOverlayVisible(v: boolean) { patch({ showOverlay: v }) }
+
 export function setScreenOverlayPosition(p: { x: number; y: number }) { patch({ overlayPosition: p }) }
 
 export function resetScreenCapture() {

@@ -10,7 +10,7 @@ Why tools instead of just shelling out to ``aetheros kanban``?
 
 1. **Backend portability.** A worker whose terminal tool points at Docker
    / Modal / Singularity / SSH would run ``aetheros kanban complete …``
-   inside the container, where ``hermes`` isn't installed and the DB
+   inside the container, where ``aetheros`` isn't installed and the DB
    isn't mounted. Tools run in the agent's Python process, so they
    always reach ``~/.aetheros/kanban.db`` regardless of terminal backend.
 
@@ -21,7 +21,7 @@ Why tools instead of just shelling out to ``aetheros kanban``?
    model can reason about, not stderr strings it has to parse.
 
 Humans continue to use the CLI (``aetheros kanban …``), the dashboard
-(``hermes dashboard``), and the slash command (``/kanban …``) — all
+(``aetheros dashboard``), and the slash command (``/kanban …``) — all
 three bypass the agent entirely. The tools are for dispatcher-spawned
 worker handoffs and for configured orchestrator profiles that route work
 through the board.

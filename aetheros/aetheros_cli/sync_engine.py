@@ -446,7 +446,7 @@ class SyncEngine:
 
         raw_history = _load_json(_history_path(), {})
         self._version_history = {
-            k: [VersionSnapshot.from_dict(s) for s in snapshots]
+            k: [VersionSnapshot.from_dict(s) for s in v]
             for k, v in raw_history.items()
         }
 

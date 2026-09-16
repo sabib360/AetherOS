@@ -186,7 +186,7 @@ class TestTencentTokenhubCanonicalProvider:
 
 
 # =============================================================================
-# OpenRouter / Nous Portal curated lists
+# OpenRouter / AetherOS curated lists
 # =============================================================================
 
 
@@ -381,7 +381,7 @@ class TestTencentTokenhubAuxiliary:
 
 
 class TestTencentTokenhubDoctor:
-    """Verify hermes doctor recognizes Tencent TokenHub env vars."""
+    """Verify aetheros doctor recognizes Tencent TokenHub env vars."""
 
     def test_provider_env_hints(self):
         from aetheros_cli.doctor import _PROVIDER_ENV_HINTS

@@ -1,5 +1,6 @@
-import { type ReactNode, memo, type HTMLAttributes } from 'react'
-import { motion, type HTMLMotionProps } from 'motion/react'
+import { type HTMLMotionProps, motion } from 'motion/react'
+import { memo, type ReactNode } from 'react'
+
 import { cn } from '@/lib/utils'
 
 interface GlassPanelProps extends HTMLMotionProps<'div'> {

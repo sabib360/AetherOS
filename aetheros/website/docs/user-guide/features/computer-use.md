@@ -37,16 +37,16 @@ Pick whichever path is most convenient — both run the same upstream installer:
 **Option 1: dedicated CLI command (most direct).**
 
 ```
-hermes computer-use install
+aetheros computer-use install
 ```
 
 This fetches and runs the upstream cua-driver installer:
 `curl -fsSL https://raw.githubusercontent.com/trycua/cua/main/libs/cua-driver/scripts/install.sh`.
-Use `hermes computer-use status` to verify the install.
+Use `aetheros computer-use status` to verify the install.
 
 **Option 2: enable the toolset interactively.**
 
-1. Run `hermes tools`, pick `🖱️ Computer Use (macOS)` → `cua-driver (background)`.
+1. Run `aetheros tools`, pick `🖱️ Computer Use (macOS)` → `cua-driver (background)`.
 2. The setup runs the upstream installer (same as Option 1).
 
 After installing, regardless of which path you took:
@@ -58,7 +58,7 @@ After installing, regardless of which path you took:
      the same.
 4. Start a session with the toolset enabled:
    ```
-   hermes -t computer_use chat
+   aetheros -t computer_use chat
    ```
    or add `computer_use` to your enabled toolsets in `~/.aetheros/config.yaml`.
 
@@ -68,15 +68,15 @@ The cua-driver project ships fixes regularly (e.g. v0.1.6 fixed a Safari
 window-focus bug for UTM workflows). Aetheros refreshes the binary in two
 places so you don't get stuck on a stale release:
 
-- **`hermes update`** — when you update Aetheros itself, if `cua-driver` is
+- **`aetheros update`** — when you update Aetheros itself, if `cua-driver` is
   on PATH the upstream installer re-runs at the end of the update.
   No-op for non-macOS users and for users without cua-driver installed.
-- **`hermes computer-use install --upgrade`** — manual force-refresh.
+- **`aetheros computer-use install --upgrade`** — manual force-refresh.
   Re-runs the upstream installer regardless of whether cua-driver is
   already installed. Use this when you want the latest fix without
   waiting for the next agent update.
 
-`hermes computer-use status` shows the installed version next to the
+`aetheros computer-use status` shows the installed version next to the
 binary path.
 
 ## Quick example
@@ -180,8 +180,8 @@ HERMES_COMPUTER_USE_BACKEND=noop   # records calls, no side effects
 ## Troubleshooting
 
 **`computer_use backend unavailable: cua-driver is not installed`** — Run
-`hermes computer-use install` to fetch the cua-driver binary, or run
-`hermes tools` and enable the Computer Use toolset.
+`aetheros computer-use install` to fetch the cua-driver binary, or run
+`aetheros tools` and enable the Computer Use toolset.
 
 **Clicks seem to have no effect** — Capture and verify. A modal you
 didn't see may be blocking input. Dismiss it with `escape` or the close

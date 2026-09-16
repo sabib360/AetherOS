@@ -1,6 +1,5 @@
-import type { ObserverEvent, ObserverEventType } from './observer'
 import { getContext } from './context'
-import { recall, remember } from './memory'
+import type { ObserverEvent } from './observer'
 
 export interface ReasoningResult {
   trigger: string
@@ -77,6 +76,7 @@ const rules: ReasoningRule[] = [
     match: e => e.type === 'user:idle' && e.data != null && (e.data.duration as number) > 300_000,
     generate: (e, ctx) => {
       const suggestions: ReasoningSuggestion[] = []
+
       if (ctx.currentProject) {
         suggestions.push({
           type: 'action',
@@ -86,6 +86,7 @@ const rules: ReasoningRule[] = [
           action: 'optimize_project'
         })
       }
+
       return suggestions
     }
   },
@@ -113,6 +114,7 @@ const rules: ReasoningRule[] = [
     match: e => e.type === 'browser:url-change',
     generate: (e, ctx) => {
       const url = e.data?.url as string ?? ''
+
       if (url.includes('github.com')) {
         return [{
           type: 'automation',
@@ -122,6 +124,7 @@ const rules: ReasoningRule[] = [
           action: 'github_assist'
         }]
       }
+
       return []
     }
   },
@@ -137,6 +140,7 @@ const rules: ReasoningRule[] = [
           action: 'code_assist'
         }]
       }
+
       return []
     }
   }
@@ -154,10 +158,11 @@ export function reason(event: ObserverEvent): ReasoningResult | null {
     } catch { /* rule error */ }
   }
 
-  if (matchedSuggestions.length === 0) return null
+  if (matchedSuggestions.length === 0) {return null}
 
   const best = matchedSuggestions.sort((a, b) => {
     const p = { high: 3, medium: 2, low: 1 }
+
     return p[b.priority] - p[a.priority]
   })
 

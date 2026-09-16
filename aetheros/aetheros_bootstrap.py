@@ -14,7 +14,7 @@ Python on Windows has two long-standing text-encoding footguns:
 
 This module fixes both on Windows *only* — POSIX is untouched.  It
 should be imported at the very top of every Aetheros entry point
-(``hermes``, ``aetheros``, ``hermes-acp``, ``python -m gateway.run``,
+(``aetheros``, ``aetheros``, ``hermes-acp``, ``python -m gateway.run``,
 ``batch_runner.py``, ``cron/scheduler.py``) before any other imports
 that might do file I/O or print to stdout.
 

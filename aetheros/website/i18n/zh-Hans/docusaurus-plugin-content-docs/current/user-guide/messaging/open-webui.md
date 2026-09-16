@@ -71,20 +71,20 @@ OPEN_WEBUI_ENABLE_SERVICE=false bash scripts/setup_open_webui.sh
 ### 1. 启用 API 服务器
 
 ```bash
-hermes config set API_SERVER_ENABLED true
-hermes config set API_SERVER_KEY your-secret-key
+aetheros config set API_SERVER_ENABLED true
+aetheros config set API_SERVER_KEY your-secret-key
 ```
 
-`hermes config set` 会自动将标志路由到 `config.yaml`，将密钥路由到 `~/.aetheros/.env`。如果 gateway 已在运行，请重启以使更改生效：
+`aetheros config set` 会自动将标志路由到 `config.yaml`，将密钥路由到 `~/.aetheros/.env`。如果 gateway 已在运行，请重启以使更改生效：
 
 ```bash
-hermes gateway stop && hermes gateway
+aetheros gateway stop && aetheros gateway
 ```
 
 ### 2. 启动 Aetheros gateway
 
 ```bash
-hermes gateway
+aetheros gateway
 ```
 
 你应该看到：
@@ -278,14 +278,14 @@ Open WebUI 在首次启动后会将 OpenAI 兼容连接设置持久化到其自�
 `API_SERVER_*` 是环境变量，而非 YAML 配置键，因此请将它们写入每个 profile 的 `.env`。选择默认平台范围之外的端口（`8644` 是 webhook 适配器，`8645` 是 wecom-callback，`8646` 是 msgraph-webhook），例如 `8650+`：
 
 ```bash
-hermes profile create alice
+aetheros profile create alice
 cat >> ~/.aetheros/profiles/alice/.env <<EOF
 API_SERVER_ENABLED=true
 API_SERVER_PORT=8650
 API_SERVER_KEY=alice-secret
 EOF
 
-hermes profile create bob
+aetheros profile create bob
 cat >> ~/.aetheros/profiles/bob/.env <<EOF
 API_SERVER_ENABLED=true
 API_SERVER_PORT=8651
@@ -296,8 +296,8 @@ EOF
 ### 2. 启动各 gateway
 
 ```bash
-hermes -p alice gateway &
-hermes -p bob gateway &
+aetheros -p alice gateway &
+aetheros -p bob gateway &
 ```
 
 ### 3. 在 Open WebUI 中添加连接
@@ -314,7 +314,7 @@ hermes -p bob gateway &
 :::tip 自定义模型名称
 模型名称默认为 profile 名称。如需覆盖，请在 profile 的 `.env` 中设置 `API_SERVER_MODEL_NAME`：
 ```bash
-hermes -p alice config set API_SERVER_MODEL_NAME "Alice's Agent"
+aetheros -p alice config set API_SERVER_MODEL_NAME "Alice's Agent"
 ```
 :::
 

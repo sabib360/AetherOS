@@ -1,4 +1,4 @@
-"""Tests for normalized Nous Portal account entitlement helpers."""
+"""Tests for normalized AetherOS account entitlement helpers."""
 
 from __future__ import annotations
 
@@ -167,8 +167,8 @@ def test_expired_jwt_falls_back_to_fresh_account(monkeypatch):
         purchased_credits=7.75,
     )
     monkeypatch.setattr("aetheros_cli.auth.get_provider_auth_state", lambda provider: _state(token))
-    monkeypatch.setattr("aetheros_cli.auth.resolve_nous_access_token", lambda: "fresh-token")
-    monkeypatch.setattr("aetheros_cli.nous_account._fetch_nous_account_info", lambda *a, **kw: payload)
+    monkeypatch.setattr("aetheros_cli.auth.resolve_aetheros_access_token", lambda: "fresh-token")
+    monkeypatch.setattr("aetheros_cli.aetheros_account._fetch_nous_account_info", lambda *a, **kw: payload)
 
     info = get_nous_portal_account_info()
 
@@ -239,8 +239,8 @@ def test_expired_jwt_falls_back_to_fresh_account(monkeypatch):
 def test_fresh_account_payload_normalization(monkeypatch, payload, expected_paid):
     token = _jwt({"sub": "user_123", "org_id": "org_123", "exp": int(time.time()) + 900})
     monkeypatch.setattr("aetheros_cli.auth.get_provider_auth_state", lambda provider: _state(token))
-    monkeypatch.setattr("aetheros_cli.auth.resolve_nous_access_token", lambda: "fresh-token")
-    monkeypatch.setattr("aetheros_cli.nous_account._fetch_nous_account_info", lambda *a, **kw: payload)
+    monkeypatch.setattr("aetheros_cli.auth.resolve_aetheros_access_token", lambda: "fresh-token")
+    monkeypatch.setattr("aetheros_cli.aetheros_account._fetch_nous_account_info", lambda *a, **kw: payload)
 
     info = get_nous_portal_account_info(force_fresh=True)
 
@@ -271,8 +271,8 @@ def test_force_fresh_uses_account_api_even_when_jwt_is_valid(monkeypatch):
         purchased_credits=5,
     )
     monkeypatch.setattr("aetheros_cli.auth.get_provider_auth_state", lambda provider: _state(token))
-    monkeypatch.setattr("aetheros_cli.auth.resolve_nous_access_token", lambda: "fresh-token")
-    monkeypatch.setattr("aetheros_cli.nous_account._fetch_nous_account_info", lambda *a, **kw: payload)
+    monkeypatch.setattr("aetheros_cli.auth.resolve_aetheros_access_token", lambda: "fresh-token")
+    monkeypatch.setattr("aetheros_cli.aetheros_account._fetch_nous_account_info", lambda *a, **kw: payload)
 
     info = get_nous_portal_account_info(force_fresh=True)
 
@@ -385,7 +385,7 @@ def test_pool_oauth_entry_force_fresh_uses_account_api(monkeypatch):
         purchased_credits=3,
     )
     monkeypatch.setattr("aetheros_cli.auth.get_provider_auth_state", lambda provider: {})
-    monkeypatch.setattr("aetheros_cli.nous_account._fetch_nous_account_info", lambda *a, **kw: payload)
+    monkeypatch.setattr("aetheros_cli.aetheros_account._fetch_nous_account_info", lambda *a, **kw: payload)
 
     class _Entry:
         label = "dashboard device_code"
@@ -453,8 +453,8 @@ def test_entitlement_message_for_inference_key_without_portal_login():
     )
 
     assert message is not None
-    assert "Nous inference credentials are configured" in message
-    assert "cannot verify your Nous Portal paid access" in message
+    assert "AetherOS inference credentials are configured" in message
+    assert "cannot verify your AetherOS paid access" in message
     assert "Log in with `aetheros model`" in message
 
 
@@ -544,4 +544,4 @@ def test_entitlement_message_for_account_missing():
     message = format_nous_portal_entitlement_message(info, capability="Tool Gateway")
 
     assert message is not None
-    assert "could not find a Nous Portal account or organisation" in message
+    assert "could not find an AetherOS account or organisation" in message

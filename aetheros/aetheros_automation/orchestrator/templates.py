@@ -42,7 +42,7 @@ _BUILTIN_TEMPLATES: list[TaskTemplate] = [
         description="Plan, code, test, and document a software project",
         category=TemplateCategory.SOFTWARE_DEV,
         steps=[
-            PlanStep(description="Plan the architecture", agent_role=AgentRole.PLANNING,
+            PlanStep(description="Plan the architecture", agent_role=AgentRole.PLANNER,
                      estimated_duration=120.0),
             PlanStep(description="Implement the code", agent_role=AgentRole.CODING,
                      tools=["read_file", "write_file", "run_terminal"],
@@ -126,7 +126,7 @@ _BUILTIN_TEMPLATES: list[TaskTemplate] = [
         description="Plan, draft, review, and send an email campaign",
         category=TemplateCategory.EMAIL_CAMPAIGN,
         steps=[
-            PlanStep(description="Plan the campaign", agent_role=AgentRole.PLANNING,
+            PlanStep(description="Plan the campaign", agent_role=AgentRole.PLANNER,
                      estimated_duration=60.0),
             PlanStep(description="Draft the email", agent_role=AgentRole.CREATIVE,
                      tools=["write_file"],
@@ -155,7 +155,7 @@ _BUILTIN_TEMPLATES: list[TaskTemplate] = [
         description="Automate a recurring business workflow",
         category=TemplateCategory.BUSINESS_AUTO,
         steps=[
-            PlanStep(description="Analyze the workflow", agent_role=AgentRole.PLANNING,
+            PlanStep(description="Analyze the workflow", agent_role=AgentRole.PLANNER,
                      estimated_duration=120.0),
             PlanStep(description="Build the automation", agent_role=AgentRole.CODING,
                      tools=["read_file", "write_file", "run_terminal"],
@@ -189,7 +189,7 @@ _BUILTIN_TEMPLATES: list[TaskTemplate] = [
                      tools=["web_search"],
                      estimated_duration=60.0,
                      dependencies=["Understand the request"]),
-            PlanStep(description="Execute the tasks", agent_role=AgentRole.GENERAL,
+            PlanStep(description="Execute the tasks", agent_role=AgentRole.COORDINATOR,
                      tools=["read_file", "write_file", "web_search"],
                      estimated_duration=180.0,
                      dependencies=["Gather needed information"]),

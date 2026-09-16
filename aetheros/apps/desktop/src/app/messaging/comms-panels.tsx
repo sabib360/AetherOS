@@ -1,17 +1,19 @@
 import { useStore } from '@nanostores/react'
 import { useState } from 'react'
 
+import { CREDENTIAL_CONTROL_CLASS } from '@/app/settings/credential-key-ui'
+import { ListRow } from '@/app/settings/primitives'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { ListRow } from '@/app/settings/primitives'
-import { CREDENTIAL_CONTROL_CLASS } from '@/app/settings/credential-key-ui'
+import { cn } from '@/lib/utils'
 import {
   $communications,
-  type AutomationRule,
-  type MessageTemplate,
   addAutomationRule,
   addTemplate,
+  type AutomationRule,
+  type MessageTemplate,
   removeAutomationRule,
   removeTemplate,
   updateAIConfig,
@@ -21,8 +23,6 @@ import {
   updateSecurity,
   updateVoiceConfig
 } from '@/store/communications'
-import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
 
 export function AIFeaturesPanel() {
   const aiConfig = useStore($communications).aiConfig
@@ -50,7 +50,6 @@ export function AIFeaturesPanel() {
       <div className="space-y-1">
         {features.map(f => (
           <ListRow
-            key={f.key}
             action={
               <Switch
                 checked={aiConfig[f.key] as boolean}
@@ -59,6 +58,7 @@ export function AIFeaturesPanel() {
               />
             }
             description={f.description}
+            key={f.key}
             title={f.label}
           />
         ))}
@@ -97,15 +97,15 @@ export function VoicePanel() {
             <div className="flex flex-wrap gap-2">
               {VOICE_PROVIDERS.map(p => (
                 <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => updateVoiceConfig({ provider: p.id as any })}
                   className={cn(
                     'rounded-lg border px-3 py-2 text-sm transition-colors',
                     voiceConfig.provider === p.id
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-(--ui-stroke-tertiary) text-(--ui-text-secondary) hover:text-foreground'
                   )}
+                  key={p.id}
+                  onClick={() => updateVoiceConfig({ provider: p.id as any })}
+                  type="button"
                 >
                   {p.label}
                 </button>
@@ -180,7 +180,7 @@ export function MediaPanel() {
           <h4 className="mb-3 text-sm font-semibold">Recent Media ({mediaItems.length})</h4>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {mediaItems.slice(0, 12).map(item => (
-              <div key={item.id} className="rounded-lg border border-(--ui-stroke-tertiary) p-2">
+              <div className="rounded-lg border border-(--ui-stroke-tertiary) p-2" key={item.id}>
                 <div className="flex items-center justify-center rounded bg-(--ui-row-active-background) py-6 text-xs text-(--ui-text-tertiary)">
                   {item.type.toUpperCase()}
                 </div>
@@ -226,16 +226,16 @@ export function NotificationsPanel() {
             <span className="text-xs text-(--ui-text-secondary)">From</span>
             <Input
               className={cn('h-7 w-20 text-xs', CREDENTIAL_CONTROL_CLASS)}
+              onChange={e => updateNotificationConfig({ silentModeStart: e.target.value })}
               type="time"
               value={notifConfig.silentModeStart}
-              onChange={e => updateNotificationConfig({ silentModeStart: e.target.value })}
             />
             <span className="text-xs text-(--ui-text-secondary)">To</span>
             <Input
               className={cn('h-7 w-20 text-xs', CREDENTIAL_CONTROL_CLASS)}
+              onChange={e => updateNotificationConfig({ silentModeEnd: e.target.value })}
               type="time"
               value={notifConfig.silentModeEnd}
-              onChange={e => updateNotificationConfig({ silentModeEnd: e.target.value })}
             />
           </div>
         )}
@@ -339,6 +339,7 @@ export function SettingsSecurityPanel() {
 export function AutomationCommsPanel() {
   const rules = useStore($communications).automationRules
   const [showNewForm, setShowNewForm] = useState(false)
+
   const [newRule, setNewRule] = useState<Omit<AutomationRule, 'id'>>({
     name: '',
     platform: 'all',
@@ -350,7 +351,7 @@ export function AutomationCommsPanel() {
   })
 
   const handleAdd = () => {
-    if (!newRule.name.trim()) return
+    if (!newRule.name.trim()) {return}
     addAutomationRule({ ...newRule, name: newRule.name.trim() })
     setNewRule({
       name: '',
@@ -380,15 +381,15 @@ export function AutomationCommsPanel() {
         <div className="space-y-3 rounded-lg border border-(--ui-stroke-tertiary) p-4">
           <Input
             className="h-7 text-xs"
+            onChange={e => setNewRule(r => ({ ...r, name: e.target.value }))}
             placeholder="Rule name..."
             value={newRule.name}
-            onChange={e => setNewRule(r => ({ ...r, name: e.target.value }))}
           />
           <div className="flex flex-wrap gap-2">
             <select
               className={CREDENTIAL_CONTROL_CLASS}
-              value={newRule.platform}
               onChange={e => setNewRule(r => ({ ...r, platform: e.target.value as any }))}
+              value={newRule.platform}
             >
               <option value="all">All Platforms</option>
               <option value="telegram">Telegram</option>
@@ -399,8 +400,8 @@ export function AutomationCommsPanel() {
             </select>
             <select
               className={CREDENTIAL_CONTROL_CLASS}
-              value={newRule.trigger}
               onChange={e => setNewRule(r => ({ ...r, trigger: e.target.value as any }))}
+              value={newRule.trigger}
             >
               <option value="message_received">Message Received</option>
               <option value="keyword_detected">Keyword Detected</option>
@@ -409,8 +410,8 @@ export function AutomationCommsPanel() {
             </select>
             <select
               className={CREDENTIAL_CONTROL_CLASS}
-              value={newRule.action}
               onChange={e => setNewRule(r => ({ ...r, action: e.target.value as any }))}
+              value={newRule.action}
             >
               <option value="run_agent">Run Agent</option>
               <option value="search_memory">Search Memory</option>
@@ -421,9 +422,9 @@ export function AutomationCommsPanel() {
           </div>
           <Input
             className="h-7 text-xs"
+            onChange={e => setNewRule(r => ({ ...r, condition: e.target.value }))}
             placeholder="Condition (e.g. contains 'urgent', from: user123)..."
             value={newRule.condition}
-            onChange={e => setNewRule(r => ({ ...r, condition: e.target.value }))}
           />
           <div className="flex items-center justify-between">
             <label className="flex items-center gap-2 text-xs">
@@ -451,7 +452,7 @@ export function AutomationCommsPanel() {
 
       <div className="space-y-1">
         {rules.map(rule => (
-          <div key={rule.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5">
+          <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5" key={rule.id}>
             <Switch
               checked={rule.enabled}
               onCheckedChange={c => updateAutomationRule(rule.id, { enabled: c })}
@@ -460,8 +461,8 @@ export function AutomationCommsPanel() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">{rule.name}</span>
-                <Badge variant="muted" className="px-1 py-0 text-[0.55rem]">{rule.trigger.replace(/_/g, ' ')}</Badge>
-                <Badge variant="muted" className="px-1 py-0 text-[0.55rem]">{rule.action.replace(/_/g, ' ')}</Badge>
+                <Badge className="px-1 py-0 text-[0.55rem]" variant="muted">{rule.trigger.replace(/_/g, ' ')}</Badge>
+                <Badge className="px-1 py-0 text-[0.55rem]" variant="muted">{rule.action.replace(/_/g, ' ')}</Badge>
               </div>
               <p className="text-xs text-(--ui-text-tertiary)">{rule.platform === 'all' ? 'All platforms' : rule.platform} · {rule.condition || 'No condition'}</p>
             </div>
@@ -481,7 +482,7 @@ export function TemplatesPanel() {
   const [platform, setPlatform] = useState<MessageTemplate['platform']>('all')
 
   const handleAdd = () => {
-    if (!name.trim() || !content.trim()) return
+    if (!name.trim() || !content.trim()) {return}
     addTemplate({ name: name.trim(), content: content.trim(), platform, variables: [], category: 'custom' })
     setName('')
     setContent('')
@@ -504,18 +505,18 @@ export function TemplatesPanel() {
         <div className="space-y-3 rounded-lg border border-(--ui-stroke-tertiary) p-4">
           <Input
             className="h-7 text-xs"
+            onChange={e => setName(e.target.value)}
             placeholder="Template name..."
             value={name}
-            onChange={e => setName(e.target.value)}
           />
           <textarea
             className={cn('min-h-[80px] w-full resize-none rounded-md border border-(--ui-stroke-tertiary) bg-transparent px-2 py-1.5 text-xs', CREDENTIAL_CONTROL_CLASS)}
+            onChange={e => setContent(e.target.value)}
             placeholder="Template content..."
             value={content}
-            onChange={e => setContent(e.target.value)}
           />
           <div className="flex items-center justify-between">
-            <select className={CREDENTIAL_CONTROL_CLASS} value={platform} onChange={e => setPlatform(e.target.value as any)}>
+            <select className={CREDENTIAL_CONTROL_CLASS} onChange={e => setPlatform(e.target.value as any)} value={platform}>
               <option value="all">All Platforms</option>
               <option value="telegram">Telegram</option>
               <option value="whatsapp">WhatsApp</option>
@@ -539,11 +540,11 @@ export function TemplatesPanel() {
 
       <div className="space-y-1">
         {templates.map(tpl => (
-          <div key={tpl.id} className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5">
+          <div className="flex items-center gap-3 rounded-lg border border-(--ui-stroke-tertiary) px-3 py-2.5" key={tpl.id}>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">{tpl.name}</span>
-                <Badge variant="muted" className="px-1 py-0 text-[0.55rem]">{tpl.platform}</Badge>
+                <Badge className="px-1 py-0 text-[0.55rem]" variant="muted">{tpl.platform}</Badge>
               </div>
               <p className="mt-0.5 truncate text-xs text-(--ui-text-tertiary)">{tpl.content}</p>
             </div>
@@ -556,7 +557,9 @@ export function TemplatesPanel() {
 }
 
 function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024) {return `${bytes} B`}
+
+  if (bytes < 1048576) {return `${(bytes / 1024).toFixed(1)} KB`}
+
   return `${(bytes / 1048576).toFixed(1)} MB`
 }

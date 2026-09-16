@@ -43,6 +43,7 @@ const MAX_ACTIONS = 50
 
 export function getContext(): JarvisContext {
   const ws = getWorkspaceContext()
+
   return {
     ...context,
     currentBranch: ws.branch ?? null,
@@ -58,7 +59,8 @@ export function updateContext(partial: Partial<JarvisContext>): void {
 
 export function logAction(action: string): void {
   actionLog.unshift(`${Date.now()}: ${action}`)
-  if (actionLog.length > MAX_ACTIONS) actionLog.pop()
+
+  if (actionLog.length > MAX_ACTIONS) {actionLog.pop()}
   context.recentActions = actionLog.slice(0, 10)
   context.lastActivity = Date.now()
   context.isIdle = false

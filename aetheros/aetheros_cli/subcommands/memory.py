@@ -34,6 +34,41 @@ def build_memory_parser(subparsers, *, cmd_memory: Callable) -> None:
     )
     memory_sub.add_parser("status", help="Show current memory provider config")
     memory_sub.add_parser("off", help="Disable external provider (built-in only)")
+    _maintain_parser = memory_sub.add_parser(
+        "maintain",
+        help="Run lifecycle maintenance on built-in memory",
+        description=(
+            "Run lifecycle maintenance on built-in memory (MEMORY.md/USER.md):\n"
+            "repair drifted files, redact secrets, resolve contradictory entries,\n"
+            "merge near-duplicates, and decay stale facts."
+        ),
+    )
+    _maintain_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report what would change without modifying any files",
+    )
+    _maintain_parser.add_argument(
+        "--no-decay",
+        action="store_true",
+        help="Skip confidence/time decay",
+    )
+    _maintain_parser.add_argument(
+        "--no-purge",
+        action="store_true",
+        help="Skip secret redaction",
+    )
+    _maintain_parser.add_argument(
+        "--no-repair",
+        action="store_true",
+        help="Skip file drift repair",
+    )
+    _maintain_parser.add_argument(
+        "--halflife-days",
+        type=float,
+        default=90.0,
+        help="Decay half-life in days (default: 90)",
+    )
     _reset_parser = memory_sub.add_parser(
         "reset",
         help="Erase all built-in memory (MEMORY.md and USER.md)",

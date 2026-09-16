@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { Checkpoint } from '@/store/task-orchestrator'
 
 interface Props {
@@ -17,8 +17,8 @@ export function CheckpointView({ checkpoints, planId }: Props) {
           Checkpoints {planId ? `for plan ${planId.slice(0, 8)}` : ''}
         </h3>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={!planId}>Save Checkpoint</Button>
-          <Button variant="outline" size="sm" disabled={planCheckpoints.length === 0}>Restore Latest</Button>
+          <Button disabled={!planId} size="sm" variant="outline">Save Checkpoint</Button>
+          <Button disabled={planCheckpoints.length === 0} size="sm" variant="outline">Restore Latest</Button>
         </div>
       </div>
 
@@ -32,7 +32,7 @@ export function CheckpointView({ checkpoints, planId }: Props) {
       ) : (
         <div className="space-y-2">
           {planCheckpoints.slice().reverse().map(cp => (
-            <div key={cp.id} className="flex items-center justify-between rounded-lg border p-3">
+            <div className="flex items-center justify-between rounded-lg border p-3" key={cp.id}>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-green-500" />
@@ -47,8 +47,8 @@ export function CheckpointView({ checkpoints, planId }: Props) {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm">Restore</Button>
-                <Button variant="ghost" size="sm" className="text-destructive">Delete</Button>
+                <Button size="sm" variant="ghost">Restore</Button>
+                <Button className="text-destructive" size="sm" variant="ghost">Delete</Button>
               </div>
             </div>
           ))}
@@ -65,13 +65,13 @@ export function CheckpointView({ checkpoints, planId }: Props) {
             { label: 'Restart from Beginning', desc: 'Clear all progress and start over', disabled: false },
           ].map(action => (
             <button
-              key={action.label}
-              type="button"
-              disabled={action.disabled}
               className={cn(
                 'rounded-lg border p-3 text-left transition-colors hover:bg-muted/50',
                 action.disabled && 'opacity-40 cursor-not-allowed'
               )}
+              disabled={action.disabled}
+              key={action.label}
+              type="button"
             >
               <div className="text-sm font-medium">{action.label}</div>
               <div className="text-xs text-muted-foreground mt-0.5">{action.desc}</div>

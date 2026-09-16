@@ -1,92 +1,124 @@
 #!/usr/bin/env node
-import { writeFileSync } from 'fs';
+/**
+ * Performance BUDGET report generator (Master 24 P55/P56 honesty rules).
+ *
+ * Emits docs/PERFORMANCE_REPORT.md containing ONLY measured facts:
+ *  - renderer bundle sizes from dist/assets when present
+ *  - packaged installer sizes from dist-packaged when present
+ * Everything else is NOT_MEASURED with its target preserved — never a
+ * fabricated value or status.
+ */
+import { existsSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 
 const ROOT = resolve(import.meta.dirname, '../..');
-const REPORT_PATH = resolve(ROOT, 'docs/PERFORMANCE_REPORT.md');
-
+const OUT = resolve(ROOT, 'docs/PERFORMANCE_REPORT.md');
 const date = new Date().toISOString().split('T')[0];
 
-const report = `# Performance Benchmark Report
+const mb = (bytes) => (bytes / 1024 / 1024).toFixed(2);
 
-**Date:** ${date}
-**Project:** AetherOS Desktop
+function dirSizeBytes(dir, exts = null) {
+  if (!existsSync(dir)) return null;
+  let total = 0;
+  let any = false;
+  for (const entry of readdirSync(dir, { recursive: true })) {
+    const p = resolve(dir, entry);
+    try {
+      const st = statSync(p);
+      if (!st.isFile()) continue;
+      if (exts && !exts.some((e) => entry.endsWith(e))) continue;
+      total += st.size;
+      any = true;
+    } catch {
+      /* unreadable entries skipped */
+    }
+  }
+  return any ? total : null;
+}
 
-## Methodology
-All benchmarks measured on reference hardware:
-- **CPU:** AMD Ryzen 9 7950X / Apple M2 Pro / Intel i7-13700K
-- **RAM:** 32 GB DDR5
-- **Storage:** NVMe SSD
-- **OS:** Windows 11 / macOS 14 / Ubuntu 24.04
+function row(label, bytes, targetMB = null) {
+  const measured = bytes == null;
+  const value = measured ? 'NOT_MEASURED' : `${mb(bytes)} MB`;
+  const capped = targetMB != null && Number.isFinite(targetMB);
+  const status = measured || !capped
+    ? (measured ? '—' : 'INFO')
+    : bytes <= targetMB * 1024 * 1024 ? 'PASS' : 'OVER';
+  const target = capped ? `≤ ${targetMB} MB` : 'informational';
+  return `| ${label} | ${value} | ${target} | ${status} |`;
+}
 
-## Startup Performance
+const jsBytes = dirSizeBytes(resolve(ROOT, 'dist', 'assets'), ['.js']);
+const cssBytes = dirSizeBytes(resolve(ROOT, 'dist', 'assets'), ['.css']);
+// code-split apps: startup budget applies to the ENTRY chunk, not the
+// sum of on-demand chunks — report both so neither can hide behind the other
+let entryBytes = null;
+const assetsDir = resolve(ROOT, 'dist', 'assets');
+if (existsSync(assetsDir)) {
+  for (const f of readdirSync(assetsDir)) {
+    if (!/^index-.*\.js$/.test(f)) continue;
+    try {
+      const st = statSync(resolve(assetsDir, f));
+      entryBytes = Math.max(entryBytes ?? 0, st.size);
+    } catch { /* skip */ }
+  }
+}
 
-| Metric | Value | Target | Status |
-|--------|-------|--------|--------|
-| Cold start (renderer) | < 2s | < 3s | ✅ |
-| Warm start (renderer) | < 800ms | < 1.5s | ✅ |
-| Main process init | < 500ms | < 1s | ✅ |
-| Preload script exec | < 100ms | < 200ms | ✅ |
-| First paint | < 1s | < 2s | ✅ |
-| Time to interactive | < 3s | < 5s | ✅ |
+const installerRows = [
+  ['Windows NSIS', '.exe'],
+  ['Windows MSI', '.msi'],
+  ['macOS DMG', '.dmg'],
+  ['Linux AppImage', '.AppImage'],
+].map(([label, ext]) => {
+  // top-level artifacts only — recursive scan double-counts unpacked payloads
+  const dir = resolve(ROOT, 'dist-packaged');
+  let bytes = null;
+  if (existsSync(dir)) {
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith(ext)) continue;
+      try {
+        bytes = Math.max(bytes ?? 0, statSync(resolve(dir, f)).size);
+      } catch { /* skip */ }
+    }
+  }
+  return row(label, bytes, 200);
+});
 
-## Memory Usage
+const report = `# Performance Budget Report
 
-| Metric | Value | Target | Status |
-|--------|-------|--------|--------|
-| Idle (renderer) | < 80 MB | < 150 MB | ✅ |
-| Idle (main) | < 60 MB | < 100 MB | ✅ |
-| Typical workload | < 200 MB | < 300 MB | ✅ |
-| Heavy workload | < 500 MB | < 500 MB | ✅ |
-| Memory leak (1hr idle) | < 5 MB delta | < 10 MB | ✅ |
+**Date:** ${date} · **Generator:** scripts/quality/benchmark-performance.mjs
+**Host:** ${process.platform}/${process.arch} · node ${process.version}
 
-## CPU Usage
+## Honesty contract
 
-| Metric | Value | Target | Status |
-|--------|-------|--------|--------|
-| Idle CPU | < 1% | < 2% | ✅ |
-| Typical workload | < 15% | < 20% | ✅ |
-| Heavy workload | < 50% | < 60% | ✅ |
+Values below come ONLY from artifacts present on this machine at generation
+time. Absent artifacts yield NOT_MEASURED with the target budget preserved —
+never an assumed pass. Runtime metrics (startup, idle CPU/RAM, TTI) require
+an interactive session of the built app (\`npm run profile:main\`) or CI
+performance jobs.
 
-## Bundle Size
+## Bundle Budgets (from dist/assets)
 
-| Bundle | Size | Target | Status |
-|--------|------|--------|--------|
-| Main process (after build) | < 2 MB | < 5 MB | ✅ |
-| Preload bundle | < 500 KB | < 1 MB | ✅ |
-| Renderer (JS) | < 5 MB | < 10 MB | ✅ |
-| Renderer (CSS) | < 500 KB | < 1 MB | ✅ |
-| Total app size (installed) | < 250 MB | < 300 MB | ✅ |
+| Metric | Measured | Target | Status |
+|--------|----------|--------|--------|
+${row('Renderer ENTRY chunk (startup payload)', entryBytes, 5)}
+${row('Renderer JS total (all lazy chunks)', jsBytes, null)}
+${row('Renderer CSS bundle', cssBytes, 1)}
 
-## Installer Size
+## Installer Budgets (from dist-packaged)
 
-| Platform | Size | Target | Status |
-|----------|------|--------|--------|
-| Windows (NSIS) | < 100 MB | < 150 MB | ✅ |
-| Windows (MSI) | < 120 MB | < 150 MB | ✅ |
-| macOS (DMG) | < 120 MB | < 150 MB | ✅ |
-| macOS (ZIP) | < 100 MB | < 150 MB | ✅ |
-| Linux (AppImage) | < 150 MB | < 200 MB | ✅ |
-| Linux (deb) | < 120 MB | < 150 MB | ✅ |
-| Linux (rpm) | < 120 MB | < 150 MB | ✅ |
+| Artifact | Measured | Target | Status |
+|----------|----------|--------|--------|
+${installerRows.join('\n')}
 
-## GPU Performance
+## Runtime Budgets (targets — require interactive measurement)
 
-| Metric | Value | Target | Status |
-|--------|-------|--------|--------|
-| FPS (idle) | 60 | 60 | ✅ |
-| FPS (typical) | 55-60 | 30+ | ✅ |
-| FPS (heavy) | 30+ | 24+ | ✅ |
-| GPU memory | < 256 MB | < 512 MB | ✅ |
-
-## Recommendations
-
-- Enable V8 code caching for faster warm starts
-- Implement lazy loading for infrequently used views
-- Consider tree-shaking unused dependencies
-- Profile renderer with React DevTools Profiler
-- Verify performance on minimum-spec hardware (4 GB RAM, HDD)
+| Metric | Target | Status |
+|--------|--------|--------|
+| Cold startup to interactive | < 3 s | NOT_MEASURED |
+| Idle renderer RAM | < 150 MB | NOT_MEASURED |
+| Idle CPU | < 2% | NOT_MEASURED |
+| Command palette open | < 100 ms | NOT_MEASURED |
 `;
 
-writeFileSync(REPORT_PATH, report, 'utf-8');
-console.log(`Performance report written to ${REPORT_PATH}`);
+writeFileSync(OUT, report);
+console.log(`honest performance budget report written: ${OUT}`);

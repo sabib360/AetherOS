@@ -21,6 +21,7 @@ import re
 import sqlite3
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from agent.memory_manager import sanitize_context
@@ -471,6 +472,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     handoff_error TEXT,
     rewind_count INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
+    folder TEXT,
+    pinned INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (parent_session_id) REFERENCES sessions(id)
 );
 
@@ -522,6 +525,10 @@ CREATE INDEX IF NOT EXISTS idx_compression_locks_expires ON compression_locks(ex
 DEFERRED_INDEX_SQL = """
 CREATE INDEX IF NOT EXISTS idx_messages_session_active
     ON messages(session_id, active, timestamp);
+CREATE INDEX IF NOT EXISTS idx_sessions_folder
+    ON sessions(folder);
+CREATE INDEX IF NOT EXISTS idx_sessions_pinned
+    ON sessions(pinned) WHERE pinned = 1;
 """
 
 FTS_SQL = """
@@ -1243,6 +1250,18 @@ class SessionDB:
             conn.execute("UPDATE sessions SET cwd = ? WHERE id = ?", (cwd, session_id))
 
         self._execute_write(_do)
+
+    def set_session_started_at(self, session_id: str, started_at: float) -> None:
+        """Override a session's ``started_at`` (used by import round-trips so
+        chronological ordering and compression-chain lineage survive a re-import).
+        """
+        def _do(conn):
+            conn.execute(
+                "UPDATE sessions SET started_at = ? WHERE id = ?",
+                (float(started_at), session_id),
+            )
+
+        self._execute_write(_do)
     # ──────────────────────────────────────────────────────────────────────
     # Compression locks
     # ──────────────────────────────────────────────────────────────────────
@@ -1763,6 +1782,128 @@ class SessionDB:
         rowcount = self._execute_write(_do)
         return rowcount > 0
 
+    # ──────────────────────────────────────────────────────────────────────
+    # Session folders + pinning
+    # ──────────────────────────────────────────────────────────────────────
+
+    def set_session_folder(self, session_id: str, folder: Optional[str]) -> bool:
+        """Assign a session to a folder, or clear its folder when None.
+
+        A folder is a lightweight string label (not a nested tree). Sessions
+        without a folder have ``folder`` NULL. ``None`` or an empty/whitespace
+        label clears the assignment. Returns True when the session was found
+        and updated.
+        """
+        folder = self.sanitize_folder(folder)
+        def _do(conn):
+            cursor = conn.execute(
+                "UPDATE sessions SET folder = ? WHERE id = ?",
+                (folder, session_id),
+            )
+            return cursor.rowcount
+        rowcount = self._execute_write(_do)
+        return rowcount > 0
+
+    def set_session_pinned(self, session_id: str, pinned: bool) -> bool:
+        """Pin or unpin a session.
+
+        Pinned sessions float to the top of session listings (see
+        ``list_sessions_rich``) and are exempt from default pruning / archive
+        visibility. Pinning is a per-row flag; for compression chains only the
+        targeted row is updated. Returns True when the session was found and
+        updated.
+        """
+        def _do(conn):
+            cursor = conn.execute(
+                "UPDATE sessions SET pinned = ? WHERE id = ?",
+                (1 if pinned else 0, session_id),
+            )
+            return cursor.rowcount
+        rowcount = self._execute_write(_do)
+        return rowcount > 0
+
+    def is_session_pinned(self, session_id: str) -> bool:
+        """Return whether a session is pinned. Missing sessions are unpinned."""
+        with self._lock:
+            cursor = self._conn.execute(
+                "SELECT pinned FROM sessions WHERE id = ?", (session_id,)
+            )
+            row = cursor.fetchone()
+        if not row:
+            return False
+        return bool(row["pinned"] if isinstance(row, sqlite3.Row) else row[0])
+
+    def get_session_folder(self, session_id: str) -> Optional[str]:
+        """Return the folder a session is assigned to, or None."""
+        with self._lock:
+            cursor = self._conn.execute(
+                "SELECT folder FROM sessions WHERE id = ?", (session_id,)
+            )
+            row = cursor.fetchone()
+        if not row:
+            return None
+        return row["folder"] if isinstance(row, sqlite3.Row) else row[0]
+
+    def list_folders(self, source: str = None) -> List[Dict[str, str]]:
+        """List all non-empty session folders with per-folder session counts.
+
+        Returns a list of dicts sorted by folder name:
+        ``{"folder": ..., "session_count": N}``. ``source`` narrows the
+        counting to a specific source (e.g. ``cli``).
+        """
+        where = ""
+        params: List[Any] = []
+        if source:
+            where = "WHERE s.source = ?"
+            params.append(source)
+        with self._lock:
+            cursor = self._conn.execute(
+                f"""
+                SELECT s.folder AS folder, COUNT(*) AS session_count
+                FROM sessions s
+                {where}
+                GROUP BY s.folder
+                HAVING s.folder IS NOT NULL AND TRIM(s.folder) != ''
+                ORDER BY s.folder COLLATE NOCASE
+                """,
+                params,
+            )
+            rows = cursor.fetchall()
+        return [
+            {
+                "folder": row["folder"] if isinstance(row, sqlite3.Row) else row[0],
+                "session_count": (
+                    row["session_count"] if isinstance(row, sqlite3.Row) else row[1]
+                ),
+            }
+            for row in rows
+        ]
+
+    @staticmethod
+    def sanitize_folder(folder: Optional[str]) -> Optional[str]:
+        """Validate and sanitize a session folder label.
+
+        Mirrors ``sanitize_title``: strips control characters, collapses
+        whitespace, and normalizes empty strings to None so folder lookups
+        and GROUP BYs behave deterministically. Raises ValueError when the
+        label is too long.
+        """
+        if not folder:
+            return None
+        cleaned = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', folder)
+        cleaned = re.sub(
+            r'[\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufffc\ufff9-\ufffb]',
+            '', cleaned,
+        )
+        cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+        if not cleaned:
+            return None
+        if len(cleaned) > SessionDB.MAX_TITLE_LENGTH:
+            raise ValueError(
+                f"Folder name too long ({len(cleaned)} chars, max {SessionDB.MAX_TITLE_LENGTH})"
+            )
+        return cleaned
+
     def get_session_by_title(self, title: str) -> Optional[Dict[str, Any]]:
         """Look up a session by exact title. Returns session dict or None."""
         with self._lock:
@@ -1885,6 +2026,8 @@ class SessionDB:
         include_archived: bool = False,
         archived_only: bool = False,
         id_query: str = None,
+        folder: str = None,
+        pinned_first: bool = False,
     ) -> List[Dict[str, Any]]:
         """List sessions with preview (first user message) and last active timestamp.
 
@@ -1912,6 +2055,12 @@ class SessionDB:
         surfaces in the correct slot. Ordering is computed at SQL level via
         a recursive CTE that walks compression-continuation edges, so LIMIT
         and OFFSET still apply efficiently.
+
+        Pass ``folder=<name>`` to narrow to a single folder, or ``folder=""``
+        to list only sessions with no folder. Pass ``pinned_first=True`` to
+        surface pinned sessions before the rest (within-group ordering is
+        unchanged). Each returned dict includes the new ``folder`` and
+        ``pinned`` fields.
         """
         where_clauses = []
         params = []
@@ -1954,6 +2103,18 @@ class SessionDB:
             where_clauses.append("s.archived = 1")
         elif not include_archived:
             where_clauses.append("s.archived = 0")
+
+        if folder is not None:
+            folder = self.sanitize_folder(folder)
+            if folder:
+                where_clauses.append("s.folder = ?")
+                params.append(folder)
+            else:
+                # Empty/whitespace folder filter → "sessions with no folder".
+                where_clauses.append("(s.folder IS NULL OR TRIM(s.folder) = '')")
+
+        # Pinned rows surface first; within each group existing ordering holds.
+        pinned_prefix = "s.pinned DESC, " if pinned_first else ""
 
         where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
@@ -2037,7 +2198,7 @@ class SessionDB:
                 FROM sessions s
                 LEFT JOIN chain_max cm ON cm.root_id = s.id
                 {outer_where}
-                ORDER BY _effective_last_active DESC, s.started_at DESC, s.id DESC
+                ORDER BY {pinned_prefix}_effective_last_active DESC, s.started_at DESC, s.id DESC
                 LIMIT ? OFFSET ?
             """
             # WHERE params apply twice (CTE seed + outer select); the id filter
@@ -2059,7 +2220,7 @@ class SessionDB:
                     ) AS last_active
                 FROM sessions s
                 {where_sql}
-                ORDER BY s.started_at DESC
+                ORDER BY {pinned_prefix}s.started_at DESC
                 LIMIT ? OFFSET ?
             """
             params.extend([limit, offset])
@@ -3621,6 +3782,105 @@ class SessionDB:
             results.append({**session, "messages": messages})
         return results
 
+    def import_session(
+        self,
+        data: Dict[str, Any],
+        new_id: bool = True,
+        source: str = None,
+        folder: str = None,
+        pinned: bool = False,
+    ) -> Optional[str]:
+        """Import a session (and its messages) previously produced by
+        :meth:`export_session` / :meth:`export_all`.
+
+        ``data`` is the exported dict: a session row merged with a
+        ``messages`` list. Only the fields the sessions/messages tables
+        actually store are imported; anything else is ignored. The original
+        timestamps and message ordering are preserved so re-export produces
+        the same transcript.
+
+        By default a fresh session id is generated (``new_id=True``) so
+        importing into a store that already holds the exported session never
+        collides. Pass ``new_id=False`` to keep the original id (raises
+        ``ValueError`` if a session with that id already exists). ``source``,
+        ``folder`` and ``pinned`` override the exported values. Returns the
+        new session id, or None when ``data`` carries no usable messages.
+        """
+        if not isinstance(data, dict):
+            raise ValueError("import data must be a dict (use export_session / export_all output)")
+        messages = data.get("messages") or []
+        if not isinstance(messages, list) or not messages:
+            return None
+        session_fields = {k: v for k, v in data.items() if k != "messages"}
+
+        import_id = session_fields.get("id")
+        if new_id or not import_id:
+            import_id = f"import_{int(time.time() * 1000)}_{uuid.uuid4().hex[:8]}"
+        elif self.get_session(import_id) is not None:
+            raise ValueError(f"session id {import_id} already exists (pass new_id=True to import as a copy)")
+
+        # Only copy the columns the sessions table declares; never trust the
+        # exported row wholesale (it may carry toolset/flags from other
+        # systems or a stale ended_at/end_reason that would hide the session).
+        import_source = source or session_fields.get("source") or "cli"
+        import_folder = folder if folder is not None else session_fields.get("folder")
+        import_pinned = bool(pinned) or bool(session_fields.get("pinned"))
+        import_title = self.sanitize_title(session_fields.get("title"))
+        self.create_session(
+            session_id=import_id,
+            source=import_source,
+            model=session_fields.get("model"),
+            model_config=session_fields.get("model_config"),
+            system_prompt=session_fields.get("system_prompt"),
+            user_id=session_fields.get("user_id"),
+            parent_session_id=session_fields.get("parent_session_id"),
+            cwd=session_fields.get("cwd"),
+        )
+        # Folders/pinning are applied after create_session (which uses the
+        # minimal INSERT OR IGNORE row) so they land on the fresh row.
+        if import_folder:
+            self.set_session_folder(import_id, import_folder)
+        if import_pinned:
+            self.set_session_pinned(import_id, True)
+        if import_title:
+            try:
+                self.set_session_title(import_id, import_title)
+            except ValueError:
+                # Title already in use (e.g. the original session still exists
+                # after an import-as-copy). Derive a numbered variant — same
+                # behavior as /branch — rather than dropping the title.
+                self.set_session_title(
+                    import_id, self.get_next_title_in_lineage(import_title)
+                )
+
+        for msg in messages:
+            content = msg.get("content")
+            if content is None:
+                content = ""
+            self.append_message(
+                session_id=import_id,
+                role=msg.get("role", "user"),
+                content=content,
+                tool_name=msg.get("tool_name"),
+                tool_calls=msg.get("tool_calls"),
+                tool_call_id=msg.get("tool_call_id"),
+                token_count=msg.get("token_count"),
+                finish_reason=msg.get("finish_reason"),
+                reasoning=msg.get("reasoning"),
+                reasoning_content=msg.get("reasoning_content"),
+                reasoning_details=msg.get("reasoning_details"),
+                codex_reasoning_items=msg.get("codex_reasoning_items"),
+                codex_message_items=msg.get("codex_message_items"),
+                platform_message_id=msg.get("platform_message_id"),
+                observed=bool(msg.get("observed")),
+            )
+        # Re-apply the original started_at so chronological ordering and
+        # compression-chain lineage survive the round-trip.
+        orig_started = session_fields.get("started_at")
+        if isinstance(orig_started, (int, float)) and orig_started > 0:
+            self.set_session_started_at(import_id, float(orig_started))
+        return import_id
+
     def clear_messages(self, session_id: str) -> None:
         """Delete all messages for a session and reset its counters."""
         def _do(conn):
@@ -3704,7 +3964,7 @@ class SessionDB:
         A session is considered empty when it has no messages and no
         user-assigned title. Used by CLI exit / session-rotation paths so
         immediately-started-and-quit sessions don't pile up in ``/resume``
-        and ``hermes sessions list`` output. (Pattern ported from
+        and ``aetheros sessions list`` output. (Pattern ported from
         google-gemini/gemini-cli#27770.)
 
         The emptiness check and delete run in one transaction, so a message

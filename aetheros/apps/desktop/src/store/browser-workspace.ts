@@ -103,11 +103,14 @@ export const $unpinnedTabs = computed($browser, (state) =>
 
 export const $tabGroups = computed($browser, (state) => {
   const groups: Record<string, BrowserTab[]> = {}
+
   for (const tab of state.tabs) {
     const g = tab.group || '_ungrouped'
-    if (!groups[g]) groups[g] = []
+
+    if (!groups[g]) {groups[g] = []}
     groups[g].push(tab)
   }
+
   return groups
 })
 
@@ -123,6 +126,7 @@ export function setBrowserMode(mode: BrowserMode) {
 export function addTab(url = 'about:blank', pinned = false): string {
   const state = $browser.get()
   const id = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+
   const tab: BrowserTab = {
     id,
     url,
@@ -134,7 +138,9 @@ export function addTab(url = 'about:blank', pinned = false): string {
     canGoBack: false,
     canGoForward: false,
   }
+
   $browser.set({ ...state, tabs: [...state.tabs, tab], activeTabId: id, pageLoading: tab.loading })
+
   return id
 }
 
@@ -142,18 +148,22 @@ export function closeTab(tabId: string) {
   const state = $browser.get()
   const tabs = state.tabs.filter(t => t.id !== tabId)
   let activeTabId = state.activeTabId
+
   if (activeTabId === tabId) {
     const idx = state.tabs.findIndex(t => t.id === tabId)
+
     if (tabs.length > 0) {
       activeTabId = tabs[Math.min(idx, tabs.length - 1)].id
     }
   }
+
   $browser.set({ ...state, tabs, activeTabId })
 }
 
 export function activateTab(tabId: string) {
   const state = $browser.get()
   const tab = state.tabs.find(t => t.id === tabId)
+
   if (tab) {
     $browser.set({ ...state, activeTabId: tabId, pageUrl: tab.url, pageTitle: tab.title, pageLoading: tab.loading })
   }
@@ -162,7 +172,8 @@ export function activateTab(tabId: string) {
 export function duplicateTab(tabId: string) {
   const state = $browser.get()
   const original = state.tabs.find(t => t.id === tabId)
-  if (!original) return
+
+  if (!original) {return}
   const newId = addTab(original.url, false)
   const tabs = $browser.get().tabs
   const updated = tabs.map(t => t.id === newId ? { ...t, title: original.title } : t)
@@ -232,10 +243,12 @@ export function setSearchProvider(provider: string) {
 export function addHistoryItem(url: string, title: string) {
   const state = $browser.get()
   const existing = state.history.find(h => h.url === url)
+
   if (existing) {
     const history = state.history.map(h =>
       h.id === existing.id ? { ...h, visitCount: h.visitCount + 1, visitTime: new Date().toISOString() } : h
     )
+
     $browser.set({ ...state, history })
   } else {
     const item: HistoryItem = {
@@ -245,6 +258,7 @@ export function addHistoryItem(url: string, title: string) {
       visitTime: new Date().toISOString(),
       visitCount: 1,
     }
+
     $browser.set({ ...state, history: [item, ...state.history].slice(0, 10000) })
   }
 }
@@ -256,6 +270,7 @@ export function clearHistory() {
 
 export function addBookmark(title: string, url: string, folder = '', tags: string[] = []) {
   const state = $browser.get()
+
   const bm: BookmarkItem = {
     id: `bm_${Date.now()}`,
     title,
@@ -264,6 +279,7 @@ export function addBookmark(title: string, url: string, folder = '', tags: strin
     tags,
     createdAt: new Date().toISOString(),
   }
+
   $browser.set({ ...state, bookmarks: [...state.bookmarks, bm] })
 }
 
@@ -295,6 +311,7 @@ export function clearCompletedDownloads() {
 
 export function navigateBack() {
   const tab = $activeTab.get()
+
   if (tab?.canGoBack) {
     updateTabNavState(tab.id, false, true)
   }
@@ -302,6 +319,7 @@ export function navigateBack() {
 
 export function navigateForward() {
   const tab = $activeTab.get()
+
   if (tab?.canGoForward) {
     updateTabNavState(tab.id, true, false)
   }
@@ -309,6 +327,7 @@ export function navigateForward() {
 
 export function refreshPage() {
   const tab = $activeTab.get()
+
   if (tab) {
     setTabLoading(tab.id, true)
     setTimeout(() => setTabLoading(tab.id, false), 500)

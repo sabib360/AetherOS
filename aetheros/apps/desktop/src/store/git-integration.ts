@@ -104,7 +104,8 @@ export function setMergeConflict(files: string[]) {
 
 export function commitChanges() {
   const state = $gitIntegration.get()
-  if (!state.commitMessage.trim()) return
+
+  if (!state.commitMessage.trim()) {return}
   $gitIntegration.set({ ...state, commitMessage: '', changes: [], stagedChanges: [] })
 }
 

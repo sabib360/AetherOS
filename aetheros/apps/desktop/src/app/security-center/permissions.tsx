@@ -1,25 +1,17 @@
 import { useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { SearchField } from '@/components/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
-import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import {
+  PERMISSION_DEFINITIONS,
   type PermissionCategory,
-  type PermissionDefinition,
+  type PermissionDuration,
   type PermissionGrant,
   type PermissionPolicy,
-  type PermissionDuration,
-  PERMISSION_DEFINITIONS,
-  addGrant,
   removeGrant,
 } from '@/store/security'
 
@@ -117,22 +109,30 @@ export function PermissionManager() {
 
   const filteredGrants = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
+
     return grants.filter(g => {
       const def = PERMISSION_DEFINITIONS.find(p => p.id === g.permissionId)
-      if (q && !g.granteeName.toLowerCase().includes(q) && !(def?.label.toLowerCase().includes(q))) return false
-      if (categoryFilter !== 'all' && def?.category !== categoryFilter) return false
-      if (granteeFilter !== 'all' && g.granteeType !== granteeFilter) return false
+
+      if (q && !g.granteeName.toLowerCase().includes(q) && !(def?.label.toLowerCase().includes(q))) {return false}
+
+      if (categoryFilter !== 'all' && def?.category !== categoryFilter) {return false}
+
+      if (granteeFilter !== 'all' && g.granteeType !== granteeFilter) {return false}
+
       return true
     })
   }, [grants, searchQuery, categoryFilter, granteeFilter])
 
   const grantsByGrantee = useMemo(() => {
     const map = new Map<string, { name: string; type: string; grants: PermissionGrant[] }>()
+
     for (const g of filteredGrants) {
       const key = `${g.granteeType}:${g.granteeId}`
-      if (!map.has(key)) map.set(key, { name: g.granteeName, type: g.granteeType, grants: [] })
+
+      if (!map.has(key)) {map.set(key, { name: g.granteeName, type: g.granteeType, grants: [] })}
       map.get(key)!.grants.push(g)
     }
+
     return Array.from(map.entries()).sort((a, b) => a[1].name.localeCompare(b[1].name))
   }, [filteredGrants])
 
@@ -198,9 +198,9 @@ export function PermissionManager() {
       <div className="min-w-0 flex-1 overflow-y-auto p-4">
         {selectedGrantee ? (
           <PermissionGranteeDetail
-            grants={grants.filter(g => g.granteeId === selectedGrantee.id && g.granteeType === selectedGrantee.type)}
             granteeName={selectedGrantee.name}
             granteeType={selectedGrantee.type}
+            grants={grants.filter(g => g.granteeId === selectedGrantee.id && g.granteeType === selectedGrantee.type)}
             onRemoveGrant={grantId => {
               setGrants(prev => prev.filter(g => g.id !== grantId))
               removeGrant(grantId)
@@ -236,13 +236,17 @@ function PermissionGranteeDetail({
 
   const grantsByCategory = useMemo(() => {
     const map = new Map<PermissionCategory, PermissionGrant[]>()
+
     for (const g of grants) {
       const def = PERMISSION_DEFINITIONS.find(p => p.id === g.permissionId)
-      if (!def) continue
+
+      if (!def) {continue}
       const cat = def.category
-      if (!map.has(cat)) map.set(cat, [])
+
+      if (!map.has(cat)) {map.set(cat, [])}
       map.get(cat)!.push(g)
     }
+
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]))
   }, [grants])
 
@@ -270,7 +274,9 @@ function PermissionGranteeDetail({
             <div className="divide-y divide-(--ui-stroke-tertiary)">
               {categoryGrants.map(grant => {
                 const def = PERMISSION_DEFINITIONS.find(p => p.id === grant.permissionId)
-                if (!def) return null
+
+                if (!def) {return null}
+
                 return (
                   <div className="flex items-center justify-between px-4 py-2.5" key={grant.id}>
                     <div className="min-w-0 flex-1">

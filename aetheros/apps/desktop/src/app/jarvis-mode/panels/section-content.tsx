@@ -1,19 +1,22 @@
 import { useStore } from '@nanostores/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { memo } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+
 import { $jarvisLeftPanelSection } from '@/store/jarvis-mode'
-import { ProjectsView } from './projects-view'
-import { MemoryView } from './memory-view'
-import { KnowledgeView } from './knowledge-view'
-import { FilesView } from './files-view'
-import { SkillsView } from './skills-view'
-import { McpView } from './mcp-view'
-import { TerminalView } from './terminal-view'
+
+import { AgentManagerPanel } from '../agents/agent-manager'
+import { AutomationDashboard } from '../automation/automation-dashboard'
+
 import { BrowserView } from './browser-view'
 import { CommunicationsView } from './communications-view'
+import { FilesView } from './files-view'
+import { KnowledgeView } from './knowledge-view'
+import { McpView } from './mcp-view'
+import { MemoryView } from './memory-view'
+import { ProjectsView } from './projects-view'
 import { SettingsView } from './settings-view'
-import { AutomationDashboard } from '../automation/automation-dashboard'
-import { AgentManagerPanel } from '../agents/agent-manager'
+import { SkillsView } from './skills-view'
+import { TerminalView } from './terminal-view'
 
 const VIEW_REGISTRY: Record<string, React.ComponentType> = {
   projects: ProjectsView,
@@ -34,17 +37,17 @@ function SectionContentComponent() {
   const section = useStore($jarvisLeftPanelSection)
   const Component = VIEW_REGISTRY[section]
 
-  if (!Component) return null
+  if (!Component) {return null}
 
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        key={section}
-        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.2 }}
         className="h-full"
+        exit={{ opacity: 0, y: -8 }}
+        initial={{ opacity: 0, y: 8 }}
+        key={section}
+        transition={{ duration: 0.2 }}
       >
         <Component />
       </motion.div>

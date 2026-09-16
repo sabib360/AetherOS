@@ -43,14 +43,14 @@ xAI 的后端对 OAuth API 接口维护自己的白名单，已有记录显示�
 
 ```bash
 # 启动 provider 和模型选择器
-hermes model
+aetheros model
 # → 从 provider 列表中选择 "xAI Grok OAuth (SuperGrok / X Premium+)"
 # → Aetheros 在浏览器中打开 accounts.x.ai
 # → 在浏览器中批准访问
 # → 选择模型（grok-4.3 在列表顶部）
 # → 开始对话
 
-hermes
+aetheros
 ```
 
 首次登录后，凭据存储在 `~/.aetheros/auth.json` 中，并在过期前自动刷新。
@@ -60,7 +60,7 @@ hermes
 你可以不经过模型选择器直接触发登录：
 
 ```bash
-hermes auth add xai-oauth
+aetheros auth add xai-oauth
 ```
 
 ### 远程 / 无头会话
@@ -74,7 +74,7 @@ hermes auth add xai-oauth
 ssh -N -L 56121:127.0.0.1:56121 user@remote-host
 
 # 然后在远程机器的 SSH 会话中：
-hermes auth add xai-oauth --no-browser
+aetheros auth add xai-oauth --no-browser
 # 在本地浏览器中打开打印出的授权 URL。
 ```
 
@@ -87,9 +87,9 @@ hermes auth add xai-oauth --no-browser
 如果你没有常规 SSH 客户端（例如在 GCP Cloud Shell、GitHub Codespaces、AWS EC2 Instance Connect、Gitpod 或其他基于浏览器的控制台中运行 Aetheros），上述 `ssh -L` 方案不可用。请改用 `--manual-paste`——Aetheros 跳过回环监听器，让你直接从浏览器粘贴失败的回调 URL：
 
 ```bash
-hermes auth add xai-oauth --manual-paste
+aetheros auth add xai-oauth --manual-paste
 # 或通过模型选择器：
-hermes model --manual-paste
+aetheros model --manual-paste
 ```
 
 完整操作说明请参阅 [OAuth over SSH / Remote Hosts](./oauth-over-ssh.md#browser-only-remote-cloud-shell--codespaces--ec2-instance-connect)。此为 [#26923](https://github.com/aetheros/aetheros/issues/26923) 的回归修复。
@@ -99,12 +99,12 @@ hermes model --manual-paste
 1. Aetheros 在浏览器中打开 `accounts.x.ai`。
 2. 你登录（或确认现有会话）并批准访问。
 3. xAI 重定向回 Aetheros，token 保存到 `~/.aetheros/auth.json`。
-4. 此后，Aetheros 在后台刷新 access token——你将保持登录状态，直到执行 `hermes auth remove xai-oauth` 或在 xAI 账号设置中撤销访问。
+4. 此后，Aetheros 在后台刷新 access token——你将保持登录状态，直到执行 `aetheros auth remove xai-oauth` 或在 xAI 账号设置中撤销访问。
 
 ## 检查登录状态
 
 ```bash
-hermes doctor
+aetheros doctor
 ```
 
 `◆ Auth Providers` 部分将显示每个 provider 的当前状态，包括 `xai-oauth`。
@@ -112,7 +112,7 @@ hermes doctor
 ## 切换模型
 
 ```bash
-hermes model
+aetheros model
 # → 选择 "xAI Grok OAuth (SuperGrok / X Premium+)"
 # → 从模型列表中选择（grok-4.3 固定在顶部）
 ```
@@ -120,8 +120,8 @@ hermes model
 或直接设置模型：
 
 ```bash
-hermes config set model.default grok-4.3
-hermes config set model.provider xai-oauth
+aetheros config set model.default grok-4.3
+aetheros config set model.provider xai-oauth
 ```
 
 ## 配置参考
@@ -140,10 +140,10 @@ model:
 以下所有别名均解析为 `xai-oauth`：
 
 ```bash
-hermes --provider xai-oauth        # 规范名称
-hermes --provider grok-oauth       # 别名
-hermes --provider x-ai-oauth       # 别名
-hermes --provider xai-grok-oauth   # 别名
+aetheros --provider xai-oauth        # 规范名称
+aetheros --provider grok-oauth       # 别名
+aetheros --provider x-ai-oauth       # 别名
+aetheros --provider xai-grok-oauth   # 别名
 ```
 
 ## 直连 xAI 工具（TTS / 图像 / 视频 / 转录 / X 搜索）
@@ -153,7 +153,7 @@ hermes --provider xai-grok-oauth   # 别名
 为每个工具选择后端：
 
 ```bash
-hermes tools
+aetheros tools
 # → Text-to-Speech       → "xAI TTS"
 # → Image Generation     → "xAI Grok Imagine (image)"
 # → Video Generation     → "xAI Grok Imagine"
@@ -163,11 +163,11 @@ hermes tools
 如果 OAuth token 已存储，选择器会确认并跳过凭据提示。如果既没有 OAuth 也没有设置 `XAI_API_KEY`，选择器会提供三选一菜单：OAuth 登录、粘贴 API 密钥或跳过。
 
 :::note 视频生成默认关闭
-`video_gen` 工具集默认禁用。在 `hermes tools` → `🎬 Video Generation`（按空格键）中启用后，agent 才能调用 `video_generate`。否则 agent 可能回退到内置的 ComfyUI 技能，该技能同样标记为视频生成。
+`video_gen` 工具集默认禁用。在 `aetheros tools` → `🎬 Video Generation`（按空格键）中启用后，agent 才能调用 `video_generate`。否则 agent 可能回退到内置的 ComfyUI 技能，该技能同样标记为视频生成。
 :::
 
 :::note 配置 xAI 凭据后 X 搜索自动启用
-只要配置了 xAI 凭据（SuperGrok / X Premium+ OAuth token 或 `XAI_API_KEY`），`x_search` 工具集就会自动启用。如不需要，请通过 `hermes tools` → `🐦 X (Twitter) Search`（按空格键）显式禁用。该工具通过 xAI 内置的 `x_search` Responses API 路由——支持 **SuperGrok / X Premium+ OAuth 登录**或付费 `XAI_API_KEY`，两者同时配置时优先使用 OAuth（消耗订阅配额而非 API 费用）。未配置任何 xAI 凭据时，无论工具集是否启用，工具 schema 都对模型隐藏。
+只要配置了 xAI 凭据（SuperGrok / X Premium+ OAuth token 或 `XAI_API_KEY`），`x_search` 工具集就会自动启用。如不需要，请通过 `aetheros tools` → `🐦 X (Twitter) Search`（按空格键）显式禁用。该工具通过 xAI 内置的 `x_search` Responses API 路由——支持 **SuperGrok / X Premium+ OAuth 登录**或付费 `XAI_API_KEY`，两者同时配置时优先使用 OAuth（消耗订阅配额而非 API 费用）。未配置任何 xAI 凭据时，无论工具集是否启用，工具 schema 都对模型隐藏。
 :::
 
 ### 模型
@@ -192,7 +192,7 @@ hermes tools
 |----------|--------|
 | `XAI_BASE_URL` | 覆盖默认的 `https://api.x.ai/v1` 端点（极少需要）。 |
 
-要将 xAI 设为活跃 provider，请在 `config.yaml` 中设置 `model.provider: xai-oauth`（使用 `hermes setup` 进行引导配置），或在单次调用时传入 `--provider xai-oauth`。
+要将 xAI 设为活跃 provider，请在 `config.yaml` 中设置 `model.provider: xai-oauth`（使用 `aetheros setup` 进行引导配置），或在单次调用时传入 `--provider xai-oauth`。
 
 ## 故障排查
 
@@ -202,13 +202,13 @@ Aetheros 在每次会话前刷新 token，并在收到 401 时响应式地再次
 
 当刷新失败是终态时（HTTP 4xx、`invalid_grant`、授权被撤销等），Aetheros 将刷新 token 标记为失效并在本地隔离——后续调用跳过注定失败的刷新尝试，而不是反复重放同一个 401。agent 显示一条"需要重新认证"消息，并在你再次登录前保持等待。
 
-**修复方法：** 再次运行 `hermes auth add xai-oauth` 开始全新登录。下次成功交换后隔离状态自动清除。
+**修复方法：** 再次运行 `aetheros auth add xai-oauth` 开始全新登录。下次成功交换后隔离状态自动清除。
 
 ### 授权超时
 
 回环监听器有有限的过期窗口（默认 180 秒）。如果你未在时限内批准登录，Aetheros 会抛出超时错误。
 
-**修复方法：** 重新运行 `hermes auth add xai-oauth`（或 `hermes model`）。流程重新开始。
+**修复方法：** 重新运行 `aetheros auth add xai-oauth`（或 `aetheros model`）。流程重新开始。
 
 ### State 不匹配（可能的 CSRF）
 
@@ -225,7 +225,7 @@ Aetheros 检测到授权服务器返回的 `state` 值与发送的不匹配。
 ssh -N -L 56121:127.0.0.1:56121 user@remote-host
 
 # 远程机器：
-hermes auth add xai-oauth --no-browser
+aetheros auth add xai-oauth --no-browser
 ```
 
 完整操作说明（跳板机、mosh/tmux、端口冲突）：[OAuth over SSH / Remote Hosts](./oauth-over-ssh.md)。
@@ -234,13 +234,13 @@ hermes auth add xai-oauth --no-browser
 
 浏览器中 OAuth 完成，token 已保存，但推理或 token 刷新返回 `HTTP 403`，消息类似于 *"The caller does not have permission to execute the specified operation"*。
 
-这**不是** token 过期问题——重新运行 `hermes model` 不会改变结果。xAI 的后端已被观察到将 OAuth API 访问限制在特定 SuperGrok 套餐，即使应用内订阅处于激活状态（issue [#26847](https://github.com/aetheros/aetheros/issues/26847)）。
+这**不是** token 过期问题——重新运行 `aetheros model` 不会改变结果。xAI 的后端已被观察到将 OAuth API 访问限制在特定 SuperGrok 套餐，即使应用内订阅处于激活状态（issue [#26847](https://github.com/aetheros/aetheros/issues/26847)）。
 
 **修复方法：** 设置 `XAI_API_KEY` 并切换到 API 密钥路径：
 
 ```bash
 export XAI_API_KEY=xai-...
-hermes config set model.provider xai
+aetheros config set model.provider xai
 ```
 
 或在 [x.ai/grok](https://x.ai/grok) 升级订阅（如果必须使用 OAuth 路径）。
@@ -249,17 +249,17 @@ hermes config set model.provider xai
 
 auth 存储中没有 `xai-oauth` 条目，也未设置 `XAI_API_KEY`。你尚未登录，或凭据文件已被删除。
 
-**修复方法：** 运行 `hermes model` 并选择 xAI Grok OAuth provider，或运行 `hermes auth add xai-oauth`。
+**修复方法：** 运行 `aetheros model` 并选择 xAI Grok OAuth provider，或运行 `aetheros auth add xai-oauth`。
 
 ## 退出登录
 
 删除所有已存储的 xAI Grok OAuth 凭据：
 
 ```bash
-hermes auth logout xai-oauth
+aetheros auth logout xai-oauth
 ```
 
-这会清除 `auth.json` 中的单例 OAuth 条目以及 `xai-oauth` 的所有凭据池行。如果只想删除单个池条目，请使用 `hermes auth remove xai-oauth <index|id|label>`（运行 `hermes auth list xai-oauth` 查看列表）。
+这会清除 `auth.json` 中的单例 OAuth 条目以及 `xai-oauth` 的所有凭据池行。如果只想删除单个池条目，请使用 `aetheros auth remove xai-oauth <index|id|label>`（运行 `aetheros auth list xai-oauth` 查看列表）。
 
 ## 另请参阅
 

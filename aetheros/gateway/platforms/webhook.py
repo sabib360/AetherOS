@@ -36,6 +36,7 @@ import logging
 import re
 import subprocess
 import time
+import uuid
 from typing import Any, Dict, List, Optional
 
 try:
@@ -410,6 +411,14 @@ class WebhookAdapter(BasePlatformAdapter):
                 return web.json_response(
                     {"error": "Invalid signature"}, status=401
                 )
+            if not self._check_replay_window(request):
+                logger.warning(
+                    "[webhook] Timestamp outside replay window for route %s",
+                    route_name,
+                )
+                return web.json_response(
+                    {"error": "Stale webhook timestamp"}, status=401
+                )
 
         # ── Rate limiting (after auth) ───────────────────────────
         now = time.time()
@@ -457,6 +466,24 @@ class WebhookAdapter(BasePlatformAdapter):
                 {"status": "ignored", "event": event_type}
             )
 
+        # Master-13 Phase 9/12: surface the validated webhook on the
+        # automation trigger bus. Only routing metadata is published — never
+        # the payload — so untrusted content cannot enter the event history.
+        try:
+            from automation.events import publish_external
+
+            publish_external(
+                "webhook.received",
+                {
+                    "route": route_name,
+                    "event_type": str(event_type),
+                    "size": len(raw_body),
+                },
+                source=f"webhook:{route_name}",
+            )
+        except Exception:
+            logger.debug("Webhook trigger-bus publish failed", exc_info=True)
+
         # Format prompt from template
         prompt_template = route_config.get("prompt", "")
         prompt = self._render_prompt(
@@ -492,12 +519,19 @@ class WebhookAdapter(BasePlatformAdapter):
             except Exception as e:
                 logger.warning("[webhook] Skill loading failed: %s", e)
 
-        # Build a unique delivery ID
+        # Build a unique delivery ID.  Sender-provided identifiers
+        # (GitHub delivery UUID, Svix event ID, X-Request-ID) are the
+        # idempotency key across genuine webhook retries.  When none is
+        # present we must NOT fall back to a time-derived key: two
+        # distinct events arriving within the same millisecond would
+        # collide and the second would be wrongly dropped as a duplicate.
+        # A UUID keeps header-less events always distinct — they were
+        # never dedupable anyway, since retries don't carry this value.
         delivery_id = request.headers.get(
             "X-GitHub-Delivery",
             request.headers.get(
                 "svix-id",
-                request.headers.get("X-Request-ID", str(int(time.time() * 1000))),
+                request.headers.get("X-Request-ID", str(uuid.uuid4())),
             ),
         )
 
@@ -639,6 +673,32 @@ class WebhookAdapter(BasePlatformAdapter):
     # ------------------------------------------------------------------
     # Signature validation
     # ------------------------------------------------------------------
+
+    def _check_replay_window(
+        self, request: "web.Request", tolerance_seconds: int = 300
+    ) -> bool:
+        """Optional timestamp replay protection (Master 13 Phase 13).
+
+        Svix-style senders are already bounded inside ``_validate_signature``.
+        For GitHub/GitLab/generic HMAC paths the signature alone carries no
+        time bound, so a captured payload replays forever. Senders that add an
+        ``X-Webhook-Timestamp`` header (unix seconds) get a ±tolerance window;
+        senders that omit it keep working exactly as before.
+        """
+        for name in ("X-Webhook-Timestamp", "X-Webhook-Timestamp-MS"):
+            raw = request.headers.get(name, "")
+            if not raw:
+                continue
+            try:
+                value = float(raw)
+            except (TypeError, ValueError):
+                return False
+            if name.endswith("-MS"):
+                value = value / 1000.0
+            if abs(time.time() - value) > tolerance_seconds:
+                return False
+            return True
+        return True
 
     def _validate_signature(
         self, request: "web.Request", body: bytes, secret: str

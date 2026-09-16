@@ -1,5 +1,6 @@
-import type { PermissionScope, SecurityPolicy } from '../types'
 import { addJarvisNotification } from '@/store/jarvis-mode'
+
+import type { PermissionScope, SecurityPolicy } from '../types'
 
 // ─── Security Policy ──────────────────────────────────────────────────────────
 
@@ -51,6 +52,7 @@ export function requestPermission(
       message: `${action} on ${resource} is denied by policy`,
       type: 'error'
     })
+
     return Promise.resolve(false)
   }
 
@@ -83,7 +85,8 @@ export function requestPermission(
 
 export function approvePermission(requestId: string) {
   const request = pendingRequests.get(requestId)
-  if (!request) return
+
+  if (!request) {return}
 
   request.status = 'approved'
   request.resolver?.(true)
@@ -92,7 +95,8 @@ export function approvePermission(requestId: string) {
 
 export function denyPermission(requestId: string) {
   const request = pendingRequests.get(requestId)
-  if (!request) return
+
+  if (!request) {return}
 
   request.status = 'denied'
   request.resolver?.(false)

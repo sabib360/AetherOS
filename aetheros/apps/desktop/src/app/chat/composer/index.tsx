@@ -52,7 +52,7 @@ import { $gatewayState, $messages, setSessionPickerOpen } from '@/store/session'
 import { $threadScrolledUp } from '@/store/thread-scroll'
 import { useTheme } from '@/themes'
 
-import { extractDroppedFiles, AETHEROS_PATHS_MIME, partitionDroppedFiles } from '../hooks/use-composer-actions'
+import { AETHEROS_PATHS_MIME, extractDroppedFiles, partitionDroppedFiles } from '../hooks/use-composer-actions'
 
 import { AttachmentList } from './attachments'
 import { ContextMenu } from './context-menu'

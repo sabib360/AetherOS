@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
-import { memo, useRef, useEffect } from 'react'
 import { motion } from 'motion/react'
-import { $jarvisSystemStatus, $jarvisActiveAgentCount, $jarvisRunningJobCount, $jarvisEngineActive, $jarvisOrbState } from '@/store/jarvis-mode'
+import { memo, useEffect, useRef } from 'react'
+
+import { $jarvisActiveAgentCount, $jarvisEngineActive, $jarvisOrbState, $jarvisRunningJobCount, $jarvisSystemStatus } from '@/store/jarvis-mode'
 
 const RING_SIZE = 340
 const RING_RADIUS = 155
@@ -34,13 +35,16 @@ function StatusRingComponent() {
     { label: 'M', value: engineActive ? 100 : 0, max: 100, color: engineActive ? '#22c55e' : '#64748b', glowColor: engineActive ? '#22c55e' : '#64748b' },
     { label: 'UPT', value: Math.min(status.uptime / 3600 * 10, 100), max: 100, color: '#00d4ff', glowColor: '#00d4ff' },
   ]
+
   segmentsRef.current = segments
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+
+    if (!canvas) {return}
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+
+    if (!ctx) {return}
     const dpr = window.devicePixelRatio || 1
     canvas.width = RING_SIZE * dpr
     canvas.height = RING_SIZE * dpr
@@ -104,14 +108,16 @@ function StatusRingComponent() {
 
       animId = requestAnimationFrame(draw)
     }
+
     draw()
+
     return () => cancelAnimationFrame(animId)
   }, [segments])
 
   return (
     <motion.div
-      className="absolute inset-0 flex items-center justify-center pointer-events-none"
       animate={{ opacity: orbState === 'idle' ? 0.6 : orbState === 'error' ? 0.4 : 0.8 }}
+      className="absolute inset-0 flex items-center justify-center pointer-events-none"
       transition={{ duration: 0.5 }}
     >
       <canvas ref={canvasRef} style={{ width: RING_SIZE, height: RING_SIZE }} />

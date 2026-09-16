@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { PageHeader, PageShell, PageTitle, PageDescription } from '@/app/page-shell'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { notify, notifyError } from '@/store/notifications'
+import { notify } from '@/store/notifications'
 
 interface PluginAuthor {
   name: string
@@ -102,7 +102,7 @@ export function PluginDetailView({
   const hasUpdate = plugin.latestVersion && plugin.latestVersion !== plugin.version
 
   const handleSubmitReview = useCallback(async () => {
-    if (!newReviewComment.trim()) return
+    if (!newReviewComment.trim()) {return}
     setSubmittingReview(true)
     await new Promise(r => setTimeout(r, 500))
     notify({ kind: 'success', title: 'Review Submitted', message: 'Your review has been posted' })

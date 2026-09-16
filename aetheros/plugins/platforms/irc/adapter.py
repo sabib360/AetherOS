@@ -15,7 +15,7 @@ Configuration in config.yaml::
             server: irc.libera.chat
             port: 6697
             nickname: hermes-bot
-            channel: "#hermes"
+            channel: "#aetheros"
             use_tls: true
             server_password: ""       # optional server password
             nickserv_password: ""     # optional NickServ identification
@@ -593,7 +593,7 @@ def interactive_setup() -> None:
     save_env_value("IRC_NICKNAME", nickname.strip())
 
     channel = prompt(
-        "Channel to join (e.g. #hermes — comma-separate for multiple)",
+        "Channel to join (e.g. #aetheros — comma-separate for multiple)",
         default=get_env_value("IRC_CHANNEL") or "",
     )
     if not channel:
@@ -639,7 +639,7 @@ def interactive_setup() -> None:
 
     print()
     print_success("IRC configuration saved to ~/.aetheros/.env")
-    print_info("Restart the gateway for changes to take effect: hermes gateway restart")
+    print_info("Restart the gateway for changes to take effect: aetheros gateway restart")
 
 
 def is_connected(config) -> bool:

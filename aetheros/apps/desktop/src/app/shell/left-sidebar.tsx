@@ -1,11 +1,12 @@
 import { useStore } from '@nanostores/react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { $activeNavSection, $sidebarCollapsed, type NavSection, type NavSectionId, NAV_SECTIONS, setActiveNavSection, toggleSidebarCollapsed } from '@/store/navigation'
+import { $activeNavSection, $sidebarCollapsed, NAV_SECTIONS, type NavSection, setActiveNavSection, toggleSidebarCollapsed } from '@/store/navigation'
 
 export function LeftSidebar() {
   const navigate = useNavigate()
@@ -26,15 +27,20 @@ export function LeftSidebar() {
       )}
     >
       <div className={cn('flex h-10 items-center border-b border-(--ui-stroke-tertiary) px-2', collapsed && 'justify-center')}>
-        {!collapsed && (
-          <span className="text-xs font-semibold uppercase tracking-wider text-(--ui-text-tertiary)">Navigation</span>
+        {!collapsed ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <BrandMark className="size-6 shrink-0 rounded-[6px]" />
+            <span className="truncate text-xs font-semibold tracking-wide text-foreground">AetherOS</span>
+          </span>
+        ) : (
+          <BrandMark className="size-6 shrink-0 rounded-[6px]" />
         )}
         <Button
           className={cn('ml-auto size-6', collapsed && 'ml-0')}
           onClick={toggleSidebarCollapsed}
           size="icon-sm"
-          variant="ghost"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          variant="ghost"
         >
           <Codicon name={collapsed ? 'chevron-right' : 'chevron-left'} size="0.875rem" />
         </Button>
@@ -44,11 +50,11 @@ export function LeftSidebar() {
         <div className="space-y-0.5 p-1">
           {NAV_SECTIONS.map(section => (
             <SidebarNavItem
-              key={section.id}
-              section={section}
               active={activeSection === section.id}
               collapsed={collapsed}
+              key={section.id}
               onNavigate={handleNavigate}
+              section={section}
             />
           ))}
         </div>
@@ -82,7 +88,7 @@ function SidebarNavItem({
         title={collapsed ? section.label : undefined}
         type="button"
       >
-        <Codicon name={section.icon as any} size="1rem" className="shrink-0" />
+        <Codicon className="shrink-0" name={section.icon as any} size="1rem" />
         {!collapsed && (
           <>
             <span className="flex-1 truncate">{section.label}</span>
@@ -105,7 +111,7 @@ function SidebarNavItem({
               onClick={() => onNavigate(child)}
               type="button"
             >
-              <Codicon name={child.icon as any} size="0.75rem" className="shrink-0" />
+              <Codicon className="shrink-0" name={child.icon as any} size="0.75rem" />
               <span className="truncate">{child.label}</span>
             </button>
           ))}

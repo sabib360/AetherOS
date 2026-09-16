@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 
+import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
-import { PageDescription, PageHeader, PageShell, PageTitle } from '@/app/page-shell'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import {
@@ -47,9 +47,11 @@ export function ConflictResolutionView() {
 
   const handleResolve = useCallback((conflict: SyncConflict, resolution: SyncConflict['resolution']) => {
     resolveConflict(conflict.id, resolution)
+
     if (selectedConflict?.id === conflict.id) {
       setSelectedConflict(null)
     }
+
     notify({ kind: 'success', title: 'Conflict Resolved', message: `Resolution: ${resolution}` })
   }, [selectedConflict])
 
@@ -57,6 +59,7 @@ export function ConflictResolutionView() {
     for (const c of unresolvedConflicts) {
       resolveConflict(c.id, 'keep-local')
     }
+
     setSelectedConflict(null)
     notify({ kind: 'success', title: 'All Resolved', message: `Resolved ${unresolvedConflicts.length} conflicts — kept local versions` })
   }, [unresolvedConflicts])
@@ -65,6 +68,7 @@ export function ConflictResolutionView() {
     for (const c of unresolvedConflicts) {
       resolveConflict(c.id, 'keep-remote')
     }
+
     setSelectedConflict(null)
     notify({ kind: 'success', title: 'All Resolved', message: `Resolved ${unresolvedConflicts.length} conflicts — kept remote versions` })
   }, [unresolvedConflicts])
@@ -72,8 +76,11 @@ export function ConflictResolutionView() {
   const resolutionColor = (r?: SyncConflict['resolution']) => {
     switch (r) {
       case 'keep-local': return 'text-blue-500'
+
       case 'keep-remote': return 'text-purple-500'
+
       case 'merged': return 'text-emerald-500'
+
       default: return 'text-muted-foreground'
     }
   }

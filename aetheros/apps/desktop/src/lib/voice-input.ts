@@ -28,6 +28,7 @@ function getAudioContext(): AudioContext {
   if (!audioContext) {
     audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
   }
+
   return audioContext
 }
 
@@ -55,11 +56,13 @@ export async function startVoiceInput(options: VoiceInputOptions = {}): Promise<
       ? 'audio/webm;codecs=opus'
       : 'audio/webm'
   })
+
   mediaRecorder = recorder
 
   const chunks: BlobPart[] = []
+
   recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data)
+    if (e.data.size > 0) {chunks.push(e.data)}
   }
 
   recorder.start(100)
@@ -68,13 +71,14 @@ export async function startVoiceInput(options: VoiceInputOptions = {}): Promise<
   const dataArray = new Uint8Array(bufferLength)
 
   const levelCallback = () => {
-    if (!analyserNode) return
+    if (!analyserNode) {return}
     analyserNode.getByteFrequencyData(dataArray)
     const sum = dataArray.reduce((a, b) => a + b, 0)
     const level = sum / (bufferLength * 255)
     options.onLevel?.(level)
     animationFrameId = requestAnimationFrame(levelCallback)
   }
+
   animationFrameId = requestAnimationFrame(levelCallback)
 
   return stream
@@ -86,14 +90,15 @@ export function stopVoiceInput(): VoiceInputResult | null {
     animationFrameId = null
   }
 
-  if (!mediaRecorder || !mediaStream) return null
+  if (!mediaRecorder || !mediaStream) {return null}
 
   return new Promise((resolve) => {
     const recorder = mediaRecorder!
     const chunks: BlobPart[] = []
     const originalPush = recorder.ondataavailable
+
     recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) chunks.push(e.data)
+      if (e.data.size > 0) {chunks.push(e.data)}
       originalPush?.call(recorder, e)
     }
 
@@ -122,20 +127,24 @@ function cleanup() {
     mediaStream.getTracks().forEach(t => t.stop())
     mediaStream = null
   }
+
   if (sourceNode) {
     sourceNode.disconnect()
     sourceNode = null
   }
+
   if (analyserNode) {
     analyserNode.disconnect()
     analyserNode = null
   }
+
   mediaRecorder = null
 }
 
 export async function enumerateAudioDevices(): Promise<MediaDeviceInfo[]> {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices()
+
     return devices.filter(d => d.kind === 'audioinput')
   } catch {
     return []

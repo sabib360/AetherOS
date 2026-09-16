@@ -4435,7 +4435,7 @@ _nous_shared_lock_holder = threading.local()
 def _nous_shared_auth_dir() -> Path:
     """Resolve the directory that holds the shared Nous token store.
 
-    Honors ``HERMES_SHARED_AUTH_DIR`` so tests can redirect it to a tmp
+    Honors ``AETHEROS_SHARED_AUTH_DIR`` (with fallback to ``HERMES_SHARED_AUTH_DIR``) so tests can redirect it to a tmp
     path without touching the real user's home. Defaults to
     ``<hermes-root>/shared/``, where ``<hermes-root>`` is what
     :func:`aetheros_constants.get_default_aetheros_root` returns — so
@@ -4445,7 +4445,10 @@ def _nous_shared_auth_dir() -> Path:
     ``<AETHEROS_HOME>/shared/``. Sits outside any named profile so all
     profiles under the same root share the store.
     """
-    override = os.getenv("HERMES_SHARED_AUTH_DIR", "").strip()
+    override = os.getenv("AETHEROS_SHARED_AUTH_DIR")
+    if override is None:
+        override = os.getenv("HERMES_SHARED_AUTH_DIR", "")
+    override = override.strip()
     if override:
         return Path(override).expanduser()
     from aetheros_constants import get_default_aetheros_root
@@ -4456,7 +4459,7 @@ def _nous_shared_store_path() -> Path:
     path = _nous_shared_auth_dir() / NOUS_SHARED_STORE_FILENAME
     # Seat belt: if pytest is running and this resolves to a path under the
     # real user's Aetheros root, refuse rather than silently corrupt cross-profile
-    # state. Tests must set HERMES_SHARED_AUTH_DIR to a tmp_path (conftest
+    # state. Tests must set AETHEROS_SHARED_AUTH_DIR (or HERMES_SHARED_AUTH_DIR) to a tmp_path in your test fixture.
     # does not do this automatically — mirror the _auth_file_path() guard
     # so forgetting to set it fails loudly instead of writing to the real
     # shared store).
@@ -7862,3 +7865,5 @@ def logout_command(args) -> None:
             print("Model provider configuration was unchanged.")
     else:
         print(f"No auth state found for {provider_name}.")
+
+

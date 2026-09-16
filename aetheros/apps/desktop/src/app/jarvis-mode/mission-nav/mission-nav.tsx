@@ -1,18 +1,19 @@
 import { useStore } from '@nanostores/react'
-import { memo, useState } from 'react'
 import { motion } from 'motion/react'
-import { GlassPanel } from '../shared/glass-panel'
+import { memo, useState } from 'react'
+
 import { $jarvisOrbState } from '@/store/jarvis-mode'
 import {
-  $jarvisMissionView,
   $jarvisActiveAgentCount,
+  $jarvisMissionView,
   $jarvisRunningJobCount,
   $jarvisUnreadCount,
-  setJarvisMissionView,
-  setJarvisLeftSection,
+  type MissionView,
   setJarvisActivePanel,
-  type MissionView
+  setJarvisLeftSection,
+  setJarvisMissionView
 } from '@/store/jarvis-mode'
+
 
 interface NavSection {
   name: string
@@ -60,6 +61,7 @@ const SECTION_MAP: Partial<Record<MissionView, string>> = {
 function navigateTo(view: MissionView) {
   setJarvisMissionView(view)
   const section = SECTION_MAP[view]
+
   if (section) {
     setJarvisLeftSection(section)
     setJarvisActivePanel('left')
@@ -69,8 +71,8 @@ function navigateTo(view: MissionView) {
 function BadgePulse({ active }: { active: boolean }) {
   return active ? (
     <motion.span
-      className="absolute -top-0.5 -right-0.5 size-2"
       animate={{ scale: [1, 1.5, 1], opacity: [0.7, 0, 0.7] }}
+      className="absolute -top-0.5 -right-0.5 size-2"
       transition={{ duration: 2, repeat: Infinity }}
     >
       <span className="block size-full rounded-full bg-emerald-400" />
@@ -88,14 +90,14 @@ function MissionNavItem({ item, active, collapsed }: { item: NavSection['items']
 
   return (
     <button
-      onClick={() => navigateTo(item.id)}
       className={`relative flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-all duration-200 group
         ${active ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'}`}
+      onClick={() => navigateTo(item.id)}
     >
       {active && (
         <motion.div
-          layoutId="nav-active-indicator"
           className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full bg-gradient-to-b from-[#0066ff] to-[#00d4ff]"
+          layoutId="nav-active-indicator"
           style={{ boxShadow: '0 0 8px rgba(0, 212, 255, 0.4)' }}
         />
       )}
@@ -139,14 +141,14 @@ export function MissionNavComponent() {
       <div className="relative flex items-center justify-between px-4 py-4 border-b border-white/[0.04]">
         {!collapsed && (
           <motion.div
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             className="flex items-center gap-2"
+            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
           >
             <button
-              onClick={() => navigateTo('orb')}
               className="relative size-7 rounded-lg bg-gradient-to-br from-[#0066ff] to-[#00d4ff] flex items-center justify-center hover:shadow-[0_0_12px_rgba(0,102,255,0.4)] transition-shadow"
+              onClick={() => navigateTo('orb')}
             >
               <span className="text-white text-[10px] font-bold">A</span>
               <BadgePulse active={orbState !== 'idle' && orbState !== 'error'} />
@@ -155,8 +157,8 @@ export function MissionNavComponent() {
           </motion.div>
         )}
         <button
-          onClick={() => setCollapsed(!collapsed)}
           className="flex items-center justify-center size-7 rounded-lg hover:bg-white/[0.06] text-white/30 hover:text-white/60 transition-all"
+          onClick={() => setCollapsed(!collapsed)}
         >
           <span className={`codicon codicon-${collapsed ? 'panel-right' : 'chrome-close'} text-sm`} />
         </button>
@@ -174,10 +176,10 @@ export function MissionNavComponent() {
             <div className="space-y-0.5">
               {section.items.map(item => (
                 <MissionNavItem
-                  key={item.id}
-                  item={item}
                   active={activeView === item.id}
                   collapsed={collapsed}
+                  item={item}
+                  key={item.id}
                 />
               ))}
             </div>

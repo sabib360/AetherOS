@@ -833,6 +833,218 @@
         "notes"
       ],
       "type": "report"
+    },
+    "cf38b94f249a": {
+      "id": "cf38b94f249a",
+      "name": "Specification: Build a CLI tool",
+      "description": "Specification for 'Build a CLI tool': 2 requirements (1 functional, 1 non-functional), 0 constraints, 4 acceptance criteria, 1 open questions.",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862377.6936388,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "spec_id": "79c0f61e0397",
+        "requirements": 1
+      },
+      "tags": [],
+      "type": "specification"
+    },
+    "996df427aec5": {
+      "id": "996df427aec5",
+      "name": "Specification: Build a test tool",
+      "description": "Specification for 'Build a test tool': 3 requirements (2 functional, 1 non-functional), 0 constraints, 5 acceptance criteria, 1 open questions.",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862377.9718463,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "spec_id": "003aa1824450",
+        "requirements": 2
+      },
+      "tags": [],
+      "type": "specification"
+    },
+    "769ceaa02f2f": {
+      "id": "769ceaa02f2f",
+      "name": "Architecture: Architecture: Build a test tool",
+      "description": "Architecture overview for 'Architecture: Build a test tool': 4 modules (Core, Authentication, User Interface, Testing), using Python 3.12+. Design follows separation of concerns with clear module interfaces.",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862377.9768634,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "architecture_id": "59a3a8ae3266",
+        "modules": 4,
+        "interfaces": 1
+      },
+      "tags": [],
+      "type": "architecture"
+    },
+    "6bc44719d8cb": {
+      "id": "6bc44719d8cb",
+      "name": "Plan: Implementation Plan: Architecture: Build",
+      "description": "3 tasks across 7 phases",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862377.9823759,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "plan_id": "13e1a9e0b965",
+        "tasks": 3,
+        "hours": 4.5
+      },
+      "tags": [],
+      "type": "plan"
+    },
+    "35791191f48a": {
+      "id": "35791191f48a",
+      "name": "Code review report",
+      "description": "0 findings, 0 conflicts",
+      "file_path": "",
+      "workflow_id": "f804505adcf2",
+      "task_id": "",
+      "created_at": 1785862377.987383,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "score": 100.0
+      },
+      "tags": [],
+      "type": "review"
+    },
+    "29c0765319e9": {
+      "id": "29c0765319e9",
+      "name": "Release notes v0.1.0",
+      "description": "0 changes documented",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862378.0330064,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "version": "0.1.0",
+        "changes": 0
+      },
+      "tags": [
+        "release",
+        "notes"
+      ],
+      "type": "report"
+    },
+    "25b76b626e0b": {
+      "id": "25b76b626e0b",
+      "name": "Specification: Build a CLI tool",
+      "description": "Specification for 'Build a CLI tool': 2 requirements (1 functional, 1 non-functional), 0 constraints, 4 acceptance criteria, 1 open questions.",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862896.0178514,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "spec_id": "9c30fa6ffb93",
+        "requirements": 1
+      },
+      "tags": [],
+      "type": "specification"
+    },
+    "806aa6225ada": {
+      "id": "806aa6225ada",
+      "name": "Specification: Build a test tool",
+      "description": "Specification for 'Build a test tool': 3 requirements (2 functional, 1 non-functional), 0 constraints, 5 acceptance criteria, 1 open questions.",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862896.0943747,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "spec_id": "337957392fac",
+        "requirements": 2
+      },
+      "tags": [],
+      "type": "specification"
+    },
+    "564eb682bd76": {
+      "id": "564eb682bd76",
+      "name": "Architecture: Architecture: Build a test tool",
+      "description": "Architecture overview for 'Architecture: Build a test tool': 4 modules (Core, Authentication, User Interface, Testing), using Python 3.12+. Design follows separation of concerns with clear module interfaces.",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862896.0973744,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "architecture_id": "b07f5c36df92",
+        "modules": 4,
+        "interfaces": 1
+      },
+      "tags": [],
+      "type": "architecture"
+    },
+    "22dfcfa30f92": {
+      "id": "22dfcfa30f92",
+      "name": "Plan: Implementation Plan: Architecture: Build",
+      "description": "3 tasks across 7 phases",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862896.1003754,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "plan_id": "add4edc2692f",
+        "tasks": 3,
+        "hours": 4.5
+      },
+      "tags": [],
+      "type": "plan"
+    },
+    "e7241d38fd37": {
+      "id": "e7241d38fd37",
+      "name": "Code review report",
+      "description": "0 findings, 0 conflicts",
+      "file_path": "",
+      "workflow_id": "e6274659e1a8",
+      "task_id": "",
+      "created_at": 1785862896.1043746,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "score": 100.0
+      },
+      "tags": [],
+      "type": "review"
+    },
+    "9a4bde9add63": {
+      "id": "9a4bde9add63",
+      "name": "Release notes v0.1.0",
+      "description": "0 changes documented",
+      "file_path": "",
+      "workflow_id": "",
+      "task_id": "",
+      "created_at": 1785862896.1093748,
+      "size_bytes": 0,
+      "checksum": "",
+      "metadata": {
+        "version": "0.1.0",
+        "changes": 0
+      },
+      "tags": [
+        "release",
+        "notes"
+      ],
+      "type": "report"
     }
   },
   "collections": {
@@ -914,6 +1126,26 @@
       "metadata": {},
       "artifact_ids": [
         "ba24dd468236"
+      ]
+    },
+    "f804505adcf2": {
+      "id": "f804505adcf2",
+      "name": "Workflow f804505adcf2",
+      "description": "",
+      "created_at": 1785862377.987383,
+      "metadata": {},
+      "artifact_ids": [
+        "35791191f48a"
+      ]
+    },
+    "e6274659e1a8": {
+      "id": "e6274659e1a8",
+      "name": "Workflow e6274659e1a8",
+      "description": "",
+      "created_at": 1785862896.1043746,
+      "metadata": {},
+      "artifact_ids": [
+        "e7241d38fd37"
       ]
     }
   }

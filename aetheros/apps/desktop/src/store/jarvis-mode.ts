@@ -151,6 +151,7 @@ export function addJarvisNotification(notif: Omit<JarvisNotification, 'id' | 'ti
     timestamp: Date.now(),
     read: false
   }
+
   $jarvisNotifications.set([newNotif, ...$jarvisNotifications.get()].slice(0, 100))
 }
 
@@ -256,7 +257,9 @@ export function addJarvisToast(toast: Omit<JarvisToast, 'id' | 'timestamp' | 'di
     timestamp: Date.now(),
     dismissing: false
   }
+
   $jarvisToasts.set([...$jarvisToasts.get(), newToast])
+
   if (toast.duration > 0) {
     setTimeout(() => dismissJarvisToast(newToast.id), toast.duration)
   }
@@ -296,6 +299,7 @@ export function addFloatingWindow(window: Omit<FloatingWindow, 'id' | 'zIndex' |
     minimized: false,
     focused: true
   }
+
   $jarvisFloatingWindows.set([
     ...$jarvisFloatingWindows.get().map(w => ({ ...w, focused: false })),
     newWindow
@@ -360,8 +364,11 @@ export function updateEngineStats(stats: Partial<{
   skills: number
   memory: number
 }>) {
-  if (stats.tasks) $jarvisEngineTaskStats.set(stats.tasks)
-  if (stats.notifications !== undefined) $jarvisEngineNotificationCount.set(stats.notifications)
-  if (stats.skills !== undefined) $jarvisEngineSkillsCount.set(stats.skills)
-  if (stats.memory !== undefined) $jarvisEngineMemoryCount.set(stats.memory)
+  if (stats.tasks) {$jarvisEngineTaskStats.set(stats.tasks)}
+
+  if (stats.notifications !== undefined) {$jarvisEngineNotificationCount.set(stats.notifications)}
+
+  if (stats.skills !== undefined) {$jarvisEngineSkillsCount.set(stats.skills)}
+
+  if (stats.memory !== undefined) {$jarvisEngineMemoryCount.set(stats.memory)}
 }

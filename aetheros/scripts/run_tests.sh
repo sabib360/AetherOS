@@ -66,6 +66,21 @@ echo "  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; clean env)"
 
 cd "$REPO_ROOT"
 
+# Windows/MSYS: Python's os.path.expanduser and aetheros_constants locate the
+# user profile from USERPROFILE / HOMEDRIVE+HOMEPATH and AppData dirs. Under a
+# bare `env -i HOME=$HOME` from Git Bash, HOME is empty, so Path.home() raises
+# at import time (aetheros_cli.main -> _apply_profile_override) and the entire
+# suite fails before a single test runs. Carry those locators through on
+# Windows only — they are paths, not credentials, and hermeticity is intact.
+WINDOWS_HOME_ARGS=()
+if [ "${OSTYPE:-}" = "msys" ] || [ "${OSTYPE:-}" = "cygwin" ]; then
+  for _k in USERPROFILE HOMEDRIVE HOMEPATH APPDATA LOCALAPPDATA PROGRAMDATA TEMP TMP; do
+    if [ -n "${!_k:-}" ]; then
+      WINDOWS_HOME_ARGS+=("$_k=${!_k}")
+    fi
+  done
+fi
+
 exec env -i \
   PATH="$PATH" \
   HOME="$HOME" \
@@ -73,6 +88,7 @@ exec env -i \
   LANG=C.UTF-8 \
   LC_ALL=C.UTF-8 \
   PYTHONHASHSEED=0 \
+  "${WINDOWS_HOME_ARGS[@]}" \
   ${EXTRA_PYTHONPATH:+PYTHONPATH="$EXTRA_PYTHONPATH"} \
   ${EXTRA_PYTEST_PLUGINS:+PYTEST_PLUGINS="$EXTRA_PYTEST_PLUGINS"} \
   "$PYTHON" "$SCRIPT_DIR/run_tests_parallel.py" "$@"

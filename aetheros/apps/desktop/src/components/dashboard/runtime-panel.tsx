@@ -3,8 +3,8 @@ import { useStore } from '@nanostores/react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { $runtimeStatus } from '@/store/dashboard'
 import { cn } from '@/lib/utils'
+import { $runtimeStatus } from '@/store/dashboard'
 
 interface RuntimeRowProps {
   name: string
@@ -59,9 +59,9 @@ export function RuntimePanel() {
       </CardHeader>
       <CardContent>
         <div className="space-y-1">
-          <RuntimeRow name="Node.js" version={runtime.node.version} path={runtime.node.path} installed={runtime.node.installed} />
-          <RuntimeRow name="Python" version={runtime.python.version} path={runtime.python.path} installed={runtime.python.installed} />
-          <RuntimeRow name="Git" version={runtime.git.version} path={runtime.git.path} installed={runtime.git.installed} />
+          <RuntimeRow installed={runtime.node.installed} name="Node.js" path={runtime.node.path} version={runtime.node.version} />
+          <RuntimeRow installed={runtime.python.installed} name="Python" path={runtime.python.path} version={runtime.python.version} />
+          <RuntimeRow installed={runtime.git.installed} name="Git" path={runtime.git.path} version={runtime.git.version} />
         </div>
         <div className="mt-3 flex items-center gap-2 border-t border-(--ui-stroke-tertiary)/50 pt-3">
           <Button size="sm" variant="outline">

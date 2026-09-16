@@ -35,7 +35,8 @@ export function VideoPlayer({
   const streamUrl = src.startsWith('blob:') || src.startsWith('data:') ? src : mediaStreamUrl(src)
 
   const togglePlay = useCallback(() => {
-    if (!videoRef.current) return
+    if (!videoRef.current) {return}
+
     if (playState === 'playing') {
       videoRef.current.pause()
     } else {
@@ -44,14 +45,15 @@ export function VideoPlayer({
   }, [playState])
 
   const handleSeek = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!videoRef.current || !duration) return
+    if (!videoRef.current || !duration) {return}
     const rect = e.currentTarget.getBoundingClientRect()
     const ratio = (e.clientX - rect.left) / rect.width
     videoRef.current.currentTime = ratio * duration
   }, [duration])
 
   const toggleFullscreen = useCallback(async () => {
-    if (!containerRef.current) return
+    if (!containerRef.current) {return}
+
     try {
       if (isFullscreen) {
         await document.exitFullscreen()
@@ -67,7 +69,9 @@ export function VideoPlayer({
     const h = Math.floor(t / 3600)
     const m = Math.floor((t % 3600) / 60)
     const s = Math.floor(t % 60)
-    if (h > 0) return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+
+    if (h > 0) {return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`}
+
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
@@ -75,31 +79,31 @@ export function VideoPlayer({
 
   return (
     <div
-      ref={containerRef}
       className={cn(
         'group relative overflow-hidden rounded-lg border bg-black',
         isFullscreen && 'fixed inset-0 z-50',
         className
       )}
+      ref={containerRef}
     >
       <video
-        ref={videoRef}
         className="h-full w-full object-contain"
-        poster={poster}
-        preload="metadata"
-        src={streamUrl}
         onDurationChange={e => setDuration(e.currentTarget.duration)}
-        onPlay={() => setPlayState('playing')}
-        onPause={() => setPlayState('paused')}
         onEnded={() => {
           setPlayState('ended')
           onEnded?.()
         }}
-        onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
         onError={() => setError('Failed to load video')}
         onLoadedMetadata={() => {
-          if (autoPlay) videoRef.current?.play().catch(() => {})
+          if (autoPlay) {videoRef.current?.play().catch(() => {})}
         }}
+        onPause={() => setPlayState('paused')}
+        onPlay={() => setPlayState('playing')}
+        onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
+        poster={poster}
+        preload="metadata"
+        ref={videoRef}
+        src={streamUrl}
       />
 
       {playState === 'idle' && !poster && (
@@ -109,7 +113,7 @@ export function VideoPlayer({
             onClick={togglePlay}
             type="button"
           >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <svg fill="currentColor" height="20" viewBox="0 0 20 20" width="20">
               <polygon points="5,2 17,10 5,18" />
             </svg>
           </button>
@@ -142,12 +146,12 @@ export function VideoPlayer({
                 type="button"
               >
                 {playState === 'playing' ? (
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <rect x="3" y="2" width="4" height="12" rx="1" />
-                    <rect x="9" y="2" width="4" height="12" rx="1" />
+                  <svg fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
+                    <rect height="12" rx="1" width="4" x="3" y="2" />
+                    <rect height="12" rx="1" width="4" x="9" y="2" />
                   </svg>
                 ) : (
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <svg fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
                     <polygon points="4,2 14,8 4,14" />
                   </svg>
                 )}
@@ -160,21 +164,22 @@ export function VideoPlayer({
 
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1">
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" strokeWidth="1.5">
+                <svg fill="none" height="12" stroke="white" strokeWidth="1.5" viewBox="0 0 12 12" width="12">
                   <path d="M1 4.5v3M3.5 3v6M6 1.5v9M8.5 3v6M11 4.5v3" opacity={volume > 0.5 ? 1 : 0.3} />
                 </svg>
                 <input
                   className="h-1 w-16 cursor-pointer accent-(--ui-accent, #6366f1)"
                   max={1}
                   min={0}
-                  step={0.01}
-                  type="range"
-                  value={volume}
                   onChange={e => {
                     const v = parseFloat(e.target.value)
                     setVolume(v)
-                    if (videoRef.current) videoRef.current.volume = v
+
+                    if (videoRef.current) {videoRef.current.volume = v}
                   }}
+                  step={0.01}
+                  type="range"
+                  value={volume}
                 />
               </div>
 
@@ -183,7 +188,7 @@ export function VideoPlayer({
                 onClick={toggleFullscreen}
                 type="button"
               >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <svg fill="none" height="14" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 14 14" width="14">
                   <path d="M2 5V2h3M9 2h3v3M12 9v3H9M5 12H2V9" />
                 </svg>
               </button>

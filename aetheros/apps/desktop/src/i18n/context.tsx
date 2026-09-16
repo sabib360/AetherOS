@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { getAetherosConfigRecord, type AetherosConfigRecord, saveAetherosConfig } from '@/aetheros'
+import { type AetherosConfigRecord, getAetherosConfigRecord, saveAetherosConfig } from '@/aetheros'
 
 import { TRANSLATIONS } from './catalog'
 import { DEFAULT_LOCALE, localeConfigValue, normalizeLocale } from './languages'

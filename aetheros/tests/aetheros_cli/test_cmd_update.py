@@ -1,12 +1,26 @@
 """Tests for cmd_update — branch fallback when remote branch doesn't exist."""
 
+import os
 import subprocess
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
-from aetheros_cli.main import cmd_update, PROJECT_ROOT
+from aetheros_cli import main as hm
+from aetheros_cli.main import cmd_update
+
+
+@pytest.fixture(autouse=True)
+def _isolated_project_root(tmp_path, monkeypatch):
+    """Decouple git-path tests from the real checkout layout.
+
+    These tests mock every git subprocess call; only PROJECT_ROOT/.git
+    existence is real. Pointing PROJECT_ROOT at a tmp dir keeps them green
+    in nested checkouts/sandboxes without changing what is tested.
+    """
+    (tmp_path / ".git").mkdir(exist_ok=True)
+    monkeypatch.setattr(hm, "PROJECT_ROOT", tmp_path)
 
 
 def _make_run_side_effect(branch="main", verify_ok=True, commit_count="0"):
@@ -199,16 +213,24 @@ class TestCmdUpdateBranchFallback:
         ), patch.object(hm, "_sync_with_upstream_if_needed") as sync_mock:
             cmd_update(mock_args)
 
-        sync_mock.assert_called_once_with(["git"], PROJECT_ROOT)
+        sync_mock.assert_called_once_with(hm._git_cmd(), hm.PROJECT_ROOT)
         captured = capsys.readouterr()
         assert "Already up to date!" in captured.out
 
     @patch("shutil.which")
     @patch("subprocess.run")
     def test_update_refreshes_repo_and_tui_node_dependencies(
-        self, mock_run, mock_which, mock_args
+        self, mock_run, mock_which, mock_args, tmp_path
     ):
         from aetheros_cli import main as hm
+
+        # The autouse fixture points PROJECT_ROOT at an empty tmp dir; this
+        # test exercises node-dependency refresh, which requires a
+        # package.json (+ lockfile for the web/ branch). Seed minimal ones.
+        (tmp_path / "package.json").write_text('{"name": "x", "version": "0.0.0"}')
+        (tmp_path / "package-lock.json").write_text('{"name": "x", "lockfileVersion": 3}')
+        (tmp_path / "web").mkdir(exist_ok=True)
+        (tmp_path / "web" / "package.json").write_text('{"name": "web", "version": "0.0.0"}')
 
         mock_which.side_effect = {"uv": "/usr/bin/uv", "npm": "/usr/bin/npm"}.get
         mock_run.side_effect = _make_run_side_effect(
@@ -264,22 +286,30 @@ class TestCmdUpdateBranchFallback:
             "--workspace",
             "web",
         ]
-        assert npm_calls[:2] == [
-            (root_flags, PROJECT_ROOT),
-            (ws_flags, PROJECT_ROOT),
+        # NOTE: compare working directories via os.path.normcase — on Windows
+        # the same directory can arrive with different drive-letter case
+        # depending on how the process was launched (junctions, subst, etc.).
+        import os as _os
+
+        def _norm(p):
+            return _os.path.normcase(_os.path.normpath(str(p)))
+
+        assert [(flags, _norm(cwd)) for flags, cwd in npm_calls[:2]] == [
+            (root_flags, _norm(hm.PROJECT_ROOT)),
+            (ws_flags, _norm(hm.PROJECT_ROOT)),
         ]
         if len(npm_calls) > 2:
             # The web/ install runs from the workspace root when the root
             # lockfile exists (npm workspaces hoist node_modules upward).
-            assert npm_calls[2:] == [
-                (["/usr/bin/npm", "ci", "--workspace", "web", "--silent"], PROJECT_ROOT),
+            assert [(flags, _norm(cwd)) for flags, cwd in npm_calls[2:]] == [
+                (["/usr/bin/npm", "ci", "--workspace", "web", "--silent"], _norm(hm.PROJECT_ROOT)),
             ]
 
         # The web UI build itself went through the streaming helper.
         mock_idle.assert_called_once()
         idle_args, idle_kwargs = mock_idle.call_args
         assert idle_args[0] == ["/usr/bin/npm", "run", "build"]
-        assert idle_kwargs["cwd"] == PROJECT_ROOT / "web"
+        assert _norm(idle_kwargs["cwd"]) == _norm(hm.PROJECT_ROOT / "web")
 
         # Regression for #18840: root npm installs must stream output
         # (capture_output=False) so postinstall progress is visible
@@ -291,7 +321,9 @@ class TestCmdUpdateBranchFallback:
             if call.args
             and call.args[0][0] == "/usr/bin/npm"
             and call.args[0][1] == "ci"
-            and call.kwargs.get("cwd") == PROJECT_ROOT
+            and call.kwargs.get("cwd") is not None
+            and os.path.normcase(os.path.normpath(str(call.kwargs.get("cwd"))))
+            == os.path.normcase(os.path.normpath(str(hm.PROJECT_ROOT)))
             and "--silent" not in call.args[0]
         ]
         assert len(root_install_calls) == 2  # root-only + workspace install
@@ -484,7 +516,7 @@ class TestCmdUpdateProfileSkillSync:
 
 
 class TestCmdUpdateBranchFlag:
-    """``hermes update --branch <name>`` targets the requested branch.
+    """``aetheros update --branch <name>`` targets the requested branch.
 
     The CLI default stays 'main'; --branch lets callers pick a different
     target without monkey-patching the implementation.
@@ -627,7 +659,7 @@ class TestCmdUpdateBranchFlag:
 
 
 class TestCmdUpdateCheckBranchFlag:
-    """``hermes update --check --branch <name>`` honors the branch override.
+    """``aetheros update --check --branch <name>`` honors the branch override.
 
     The check path used to call ``git rev-list HEAD..origin/<branch> --count``
     with ``check=True``. When the branch didn't exist on origin, the fetch
@@ -769,7 +801,7 @@ class TestCmdUpdateCheckBranchFlag:
 
 
 class TestCmdUpdateZipBranchRefusal:
-    """``hermes update --branch=<non-main>`` must refuse on the ZIP fallback path.
+    """``aetheros update --branch=<non-main>`` must refuse on the ZIP fallback path.
 
     The ZIP fallback hard-codes a GitHub archive URL for main.zip; honoring
     --branch arbitrarily would require remote-branch existence checks the

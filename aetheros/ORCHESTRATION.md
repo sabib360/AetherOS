@@ -40,6 +40,41 @@ Runs individual tasks with tool execution:
 - `execute_task()` — Execute a single orchestration task
 - `_call_tool()` — Delegate to tool registry or automation tools
 
+### AgentExecutionEngine (`aetheros_automation/orchestrator/agent_engine.py`)
+
+Production execution engine that spawns a real ``AIAgent`` per task (the
+legacy ``ExecutionEngine`` simulated tool calls).  Drop-in compatible with
+``TaskOrchestrator(execution_engine=...)``:
+
+```python
+from aetheros_automation.orchestrator import AgentExecutionEngine, TaskOrchestrator
+
+orchestrator = TaskOrchestrator(execution_engine=AgentExecutionEngine())
+```
+
+Behavior:
+- Constructs a headless, cron-style ``AIAgent`` per task via the configured
+  runtime provider (``aetheros_cli.runtime_provider``) with an isolated
+  system prompt built from the task/agent/context.
+- Runs ``run_conversation()`` under a hard timeout (default 600s) in a
+  worker thread; on timeout the child agent is interrupted.
+- Returns the ``result_data`` shape the orchestrator validator accepts
+  (``task_id``, ``summary``, ``status``, ``duration``, ``api_calls``).
+- Emits ``tool.called`` / ``tool.completed`` events and records execution
+  contexts for observability.
+- Headless-safe: installs a non-interactive approval callback so subagent
+  runs never fall back to ``input()``.
+
+### Security integration (`aetheros_automation/orchestrator/security.py`)
+
+Thin facade over :mod:`aetheros_security`.  Mission/orchestrator steps are
+authorized through the central authorization engine, agent identities are
+registered with the identity registry, and the mission lifecycle (create /
+approve / execute / finish) is audited.  Enforcement is feature-preserving:
+an explicit deny rule, emergency stop, or lockdown blocks a step, while the
+default posture stays permissive because the mission's own approval flow is
+the primary human gate.
+
 ### CheckpointManager (`aetheros_automation/orchestrator/checkpoint.py`)
 
 Persists execution state for pause/resume/recovery:

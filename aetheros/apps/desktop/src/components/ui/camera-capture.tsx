@@ -1,9 +1,9 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { cn } from '@/lib/utils'
 import { captureCameraFrame, openCamera, resetCamera, setSelectedCameraId } from '@/store/multimodal'
 import { $multimodal, enumerateCameras } from '@/store/multimodal'
-import { cn } from '@/lib/utils'
 
 import { Button } from './button'
 import { Codicon } from './codicon'
@@ -38,6 +38,7 @@ export function CameraCapture({ open, onOpenChange, onCapture }: CameraCapturePr
 
   const handleCapture = useCallback(() => {
     const dataUrl = captureCameraFrame()
+
     if (dataUrl && state.cameraStream) {
       onCapture(dataUrl)
       onOpenChange(false)
@@ -47,10 +48,11 @@ export function CameraCapture({ open, onOpenChange, onCapture }: CameraCapturePr
   }, [onCapture, onOpenChange, state.cameraStream])
 
   const handleSwitchCamera = useCallback(async () => {
-    if (state.cameras.length < 2) return
+    if (state.cameras.length < 2) {return}
     const currentIndex = state.cameras.findIndex(c => c.deviceId === state.selectedCameraId)
     const nextIndex = (currentIndex + 1) % state.cameras.length
     const nextCamera = state.cameras[nextIndex]
+
     if (nextCamera) {
       resetCamera()
       setSelectedCameraId(nextCamera.deviceId)
@@ -83,11 +85,11 @@ export function CameraCapture({ open, onOpenChange, onCapture }: CameraCapturePr
 
             {state.cameraStatus === 'active' && (
               <video
-                ref={videoRef}
                 autoPlay
                 className="h-full w-full object-cover"
                 muted
                 playsInline
+                ref={videoRef}
               />
             )}
 
@@ -98,7 +100,7 @@ export function CameraCapture({ open, onOpenChange, onCapture }: CameraCapturePr
                   onClick={handleSwitchCamera}
                   type="button"
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <svg fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
                     <path d="M10 3L7 1v2H4a1 1 0 00-1 1v5l2-2V4.5h2v2L10 3zM6 13l3 2v-2h3a1 1 0 001-1V7l-2 2v2.5H8v-2L6 13z" />
                   </svg>
                 </button>
@@ -116,13 +118,13 @@ export function CameraCapture({ open, onOpenChange, onCapture }: CameraCapturePr
             <div className="mt-2 flex flex-wrap gap-1">
               {state.cameras.map(camera => (
                 <button
-                  key={camera.deviceId}
                   className={cn(
                     'rounded-full px-2 py-0.5 text-xs transition-colors',
                     camera.deviceId === state.selectedCameraId
                       ? 'bg-(--ui-accent, #6366f1) text-white'
                       : 'bg-(--ui-stroke-tertiary) text-(--ui-text-tertiary) hover:bg-(--ui-stroke-secondary)'
                   )}
+                  key={camera.deviceId}
                   onClick={() => {
                     resetCamera()
                     setSelectedCameraId(camera.deviceId)

@@ -1,12 +1,18 @@
+/**
+ * AetherOS Design System — Main Stylesheet
+ * Tailwind v4 + Design Tokens + Component Styles
+ */
+
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 @import 'tw-shimmer';
 @import 'katex/dist/katex.min.css';
 @import '@vscode/codicons/dist/codicon.css';
-@custom-variant dark (&:is(.dark *));
 
-/* Sidebar sections: tall viewports give each its own scroller; compact ones
-   (this variant) flatten everything into one shared scroll. See ChatSidebar. */
+/* Import design system CSS variables */
+@import './design-system/tokens/css-variables.css';
+
+@custom-variant dark (&:is(.dark *));
 @custom-variant compact (@media (max-height: 768px));
 
 @font-face {
@@ -17,431 +23,333 @@
   src: url('../../../node_modules/@aetheros/ui/dist/fonts/Collapse-Bold.woff2') format('woff2');
 }
 
+/* ============================================================
+   TAILWIND v4 THEME MAPPING
+   Maps design token CSS variables to Tailwind utilities
+   ============================================================ */
+
 @theme inline {
-  --color-background: var(--dt-background);
-  --color-foreground: var(--dt-foreground);
-  --color-card: var(--dt-card);
-  --color-card-foreground: var(--dt-card-foreground);
-  --color-muted: var(--dt-muted);
-  --color-muted-foreground: var(--dt-muted-foreground);
-  --color-popover: var(--dt-popover);
-  --color-popover-foreground: var(--dt-popover-foreground);
-  --color-primary: var(--dt-primary);
-  --color-primary-foreground: var(--dt-primary-foreground);
-  --color-secondary: var(--dt-secondary);
-  --color-secondary-foreground: var(--dt-secondary-foreground);
-  --color-accent: var(--dt-accent);
-  --color-accent-foreground: var(--dt-accent-foreground);
-  --color-border: var(--dt-border);
-  --color-input: var(--dt-input);
-  --color-ring: var(--dt-ring);
-  --color-destructive: var(--dt-destructive);
-  --color-destructive-foreground: var(--dt-destructive-foreground);
+  /* Colors — mapped from design token CSS variables */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-fg);
+  --color-card: var(--color-bg-surface);
+  --color-card-foreground: var(--color-fg);
+  --color-muted: var(--color-bg-surface-hover);
+  --color-muted-foreground: var(--color-fg-muted);
+  --color-popover: var(--color-bg-surface-elevated);
+  --color-popover-foreground: var(--color-fg);
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-fg);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-foreground: var(--color-secondary-fg);
+  --color-accent: var(--color-accent);
+  --color-accent-foreground: var(--color-accent-fg);
+  --color-border: var(--color-border);
+  --color-input: var(--color-border);
+  --color-ring: var(--color-border-focus);
+  --color-destructive: var(--color-destructive);
+  --color-destructive-foreground: var(--color-destructive-fg);
 
-  --color-midground: var(--dt-midground);
-  --color-midground-foreground: var(--dt-midground-foreground);
+  /* Brand colors */
+  --color-brand-blue: var(--color-brand-blue);
+  --color-brand-cyan: var(--color-brand-cyan);
+  --color-brand-purple: var(--color-brand-purple);
 
-  --font-sans: var(--dt-font-sans);
-  --font-mono: var(--dt-font-mono);
+  /* Status colors */
+  --color-status-running: var(--color-status-running);
+  --color-status-pending: var(--color-status-pending);
+  --color-status-success: var(--color-status-success);
+  --color-status-error: var(--color-status-error);
+  --color-status-warning: var(--color-status-warning);
+  --color-status-idle: var(--color-status-idle);
+  --color-status-paused: var(--color-status-paused);
+  --color-status-blocked: var(--color-status-blocked);
+  --color-status-offline: var(--color-status-offline);
 
-  --spacing-mul: var(--dt-spacing-mul, 1);
+  /* Risk colors */
+  --color-risk-low: var(--color-risk-low);
+  --color-risk-medium: var(--color-risk-medium);
+  --color-risk-high: var(--color-risk-high);
+  --color-risk-critical: var(--color-risk-critical);
 
-  --radius-xs: calc(var(--radius-scalar) * 0.125rem);
-  --radius-sm: calc(var(--radius-scalar) * 0.5rem);
-  --radius-md: calc(var(--radius-scalar) * 0.625rem);
-  --radius-lg: calc(var(--radius-scalar) * 0.75rem);
-  --radius-xl: calc(var(--radius-scalar) * 1rem);
-  --radius-2xl: calc(var(--radius-scalar) * 1.5rem);
-  --radius-3xl: calc(var(--radius-scalar) * 2rem);
-  --radius-4xl: calc(var(--radius-scalar) * 2.5rem);
+  /* Trust colors */
+  --color-trust-verified: var(--color-trust-verified);
+  --color-trust-trusted: var(--color-trust-trusted);
+  --color-trust-pending: var(--color-trust-pending);
+  --color-trust-untrusted: var(--color-trust-untrusted);
+  --color-trust-blocked: var(--color-trust-blocked);
 
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
+  /* Classification colors */
+  --color-class-public: var(--color-class-public);
+  --color-class-internal: var(--color-class-internal);
+  --color-class-private: var(--color-class-private);
+  --color-class-sensitive: var(--color-class-sensitive);
+  --color-class-restricted: var(--color-class-restricted);
 
-  --shadow-xs: 0 0.0625rem 0.125rem color-mix(in srgb, #000 5%, transparent);
-  --shadow-sm:
-    0 0 0 0.0625rem color-mix(in srgb, var(--dt-foreground) 6%, transparent),
-    0 0.125rem 0.5rem color-mix(in srgb, #000 4%, transparent);
-  --shadow-md:
-    0 0 0 0.0625rem color-mix(in srgb, var(--dt-foreground) 8%, transparent),
-    0 0.25rem 1rem color-mix(in srgb, #000 8%, transparent),
-    0 1rem 2rem -1.5rem color-mix(in srgb, #000 18%, transparent);
-  /* Soft floating shadow for borderless modals/overlays. Single top light
-     source: every layer is centered (x=0) and cast downward, with negative
-     spread that grows with the blur so each layer is pulled horizontally inward
-     — the shadow pools below the panel instead of bleeding out every side.
-     Layered (contact → ambient) for a smooth, natural falloff. */
-  --shadow-aetheros:
-    0 0.125rem 0.25rem -0.125rem color-mix(in srgb, #000 7%, transparent),
-    0 0.5rem 0.75rem -0.375rem color-mix(in srgb, #000 6%, transparent),
-    0 1.25rem 1.75rem -0.875rem color-mix(in srgb, #000 6%, transparent),
-    0 2.25rem 3rem -1.75rem color-mix(in srgb, #000 0%, transparent);
-  /* Hairline border paired with --shadow-aetheros on borderless overlays.
-     currentColor resolves per-element, so it adapts to text color/theme. */
-  --stroke-aetheros: color-mix(in srgb, currentColor 3%, transparent);
-  --shadow-lg:
-    inset 0 0.0625rem 0 color-mix(in srgb, #fff 28%, transparent),
-    0 0 0 0.0625rem color-mix(in srgb, var(--dt-foreground) 8%, transparent),
-    0 0.75rem 2rem color-mix(in srgb, #000 12%, transparent);
-  --shadow-composer: 0 0.0625rem 0.125rem color-mix(in srgb, #000 5%, transparent);
+  /* Sidebar */
+  --color-sidebar: var(--color-sidebar-bg);
+  --color-sidebar-foreground: var(--color-sidebar-fg);
+  --color-sidebar-border: var(--color-sidebar-border);
+  --color-sidebar-primary: var(--color-primary);
+  --color-sidebar-primary-foreground: var(--color-primary-fg);
+  --color-sidebar-accent: var(--color-secondary);
+  --color-sidebar-accent-foreground: var(--color-secondary-fg);
+  --color-sidebar-ring: var(--color-ring);
+
+  /* Chat */
+  --color-chat-bg: var(--color-chat-bg);
+  --color-user-bubble: var(--color-user-bubble);
+  --color-assistant-bubble: var(--color-assistant-bubble);
+
+  /* Code */
+  --color-code-bg: var(--color-code-bg);
+  --color-code-border: var(--color-code-border);
+  --color-code-fg: var(--color-code-fg);
+
+  /* Selection */
+  --color-selection-bg: var(--color-selection-bg);
+  --color-selection-fg: var(--color-selection-fg);
+
+  /* Focus */
+  --color-focus-ring: var(--color-focus-ring);
+  --color-focus-ring-shadow: var(--color-focus-ring-shadow);
+
+  /* Fonts */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+
+  /* Font sizes with line heights */
+  --text-display: var(--text-display);
+  --text-display--line-height: var(--text-display-line-height);
+  --text-display--font-weight: var(--text-display-weight);
+  --text-display--letter-spacing: var(--text-display-letter-spacing);
+
+  --text-h1: var(--text-h1);
+  --text-h1--line-height: var(--text-h1-line-height);
+  --text-h1--font-weight: var(--text-h1-weight);
+
+  --text-h2: var(--text-h2);
+  --text-h2--line-height: var(--text-h2-line-height);
+  --text-h2--font-weight: var(--text-h2-weight);
+
+  --text-h3: var(--text-h3);
+  --text-h3--line-height: var(--text-h3-line-height);
+  --text-h3--font-weight: var(--text-h3-weight);
+
+  --text-h4: var(--text-h4);
+  --text-h4--line-height: var(--text-h4-line-height);
+  --text-h4--font-weight: var(--text-h4-weight);
+
+  --text-h5: var(--text-h5);
+  --text-h5--line-height: var(--text-h5-line-height);
+  --text-h5--font-weight: var(--text-h5-weight);
+
+  --text-h6: var(--text-h6);
+  --text-h6--line-height: var(--text-h6-line-height);
+  --text-h6--font-weight: var(--text-h6-weight);
+
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--text-body-line-height);
+  --text-body--font-weight: var(--text-body-weight);
+
+  --text-body-sm: var(--text-body-sm);
+  --text-body-sm--line-height: var(--text-body-sm-line-height);
+  --text-body-sm--font-weight: var(--text-body-sm-weight);
+
+  --text-label: var(--text-label);
+  --text-label--line-height: var(--text-label-line-height);
+  --text-label--font-weight: var(--text-label-weight);
+
+  --text-button: var(--text-button);
+  --text-button--line-height: var(--text-button-line-height);
+  --text-button--font-weight: var(--text-button-weight);
+
+  --text-caption: var(--text-caption);
+  --text-caption--line-height: var(--text-caption-line-height);
+  --text-caption--font-weight: var(--text-caption-weight);
+
+  --text-code: var(--text-code);
+  --text-code--line-height: var(--text-code-line-height);
+  --text-code--font-weight: var(--text-code-weight);
+
+  /* Spacing */
+  --spacing-0: var(--space-0);
+  --spacing-px: var(--space-px);
+  --spacing-0_5: var(--space-0_5);
+  --spacing-1: var(--space-1);
+  --spacing-1_5: var(--space-1_5);
+  --spacing-2: var(--space-2);
+  --spacing-2_5: var(--space-2_5);
+  --spacing-3: var(--space-3);
+  --spacing-3_5: var(--space-3_5);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+  --spacing-9: var(--space-9);
+  --spacing-10: var(--space-10);
+  --spacing-11: var(--space-11);
+  --spacing-12: var(--space-12);
+  --spacing-14: var(--space-14);
+  --spacing-16: var(--space-16);
+  --spacing-20: var(--space-20);
+  --spacing-24: var(--space-24);
+  --spacing-28: var(--space-28);
+  --spacing-32: var(--space-32);
+  --spacing-36: var(--space-36);
+  --spacing-40: var(--space-40);
+  --spacing-44: var(--space-44);
+  --spacing-48: var(--space-48);
+  --spacing-52: var(--space-52);
+  --spacing-56: var(--space-56);
+  --spacing-60: var(--space-60);
+  --spacing-64: var(--space-64);
+  --spacing-72: var(--space-72);
+  --spacing-80: var(--space-80);
+  --spacing-96: var(--space-96);
+
+  /* Radius */
+  --radius-none: var(--radius-none);
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-4xl: var(--radius-4xl);
+  --radius-full: var(--radius-full);
+
+  /* Semantic radius */
+  --radius-button: var(--radius-button);
+  --radius-button-sm: var(--radius-button-sm);
+  --radius-input: var(--radius-input);
+  --radius-card: var(--radius-card);
+  --radius-card-sm: var(--radius-card-sm);
+  --radius-dialog: var(--radius-dialog);
+  --radius-popover: var(--radius-popover);
+  --radius-tooltip: var(--radius-tooltip);
+  --radius-badge: var(--radius-badge);
+  --radius-avatar: var(--radius-avatar);
+
+  /* Shadows */
+  --shadow-level0: var(--shadow-level0);
+  --shadow-level1: var(--shadow-level1);
+  --shadow-level2: var(--shadow-level2);
+  --shadow-level3: var(--shadow-level3);
+  --shadow-level4: var(--shadow-level4);
+  --shadow-level5: var(--shadow-level5);
+  --shadow-focus-ring: var(--shadow-focus-ring);
+  --shadow-glass: var(--shadow-glass);
+
+  /* Semantic shadows */
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-dropdown: var(--shadow-dropdown);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-tooltip: var(--shadow-tooltip);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-drawer: var(--shadow-drawer);
+  --shadow-sidebar: var(--shadow-sidebar);
+  --shadow-header: var(--shadow-header);
+  --shadow-composer: var(--shadow-composer);
+  --shadow-notification: var(--shadow-notification);
+  --shadow-command-palette: var(--shadow-command-palette);
+  --shadow-approval: var(--shadow-approval);
+  --shadow-agent-working: var(--shadow-agent-working);
+
+  /* Glow shadows */
+  --shadow-glow-blue: var(--shadow-glow-blue);
+  --shadow-glow-cyan: var(--shadow-glow-cyan);
+  --shadow-glow-purple: var(--shadow-glow-purple);
+  --shadow-glow-success: var(--shadow-glow-success);
+  --shadow-glow-warning: var(--shadow-glow-warning);
+  --shadow-glow-error: var(--shadow-glow-error);
+
+  /* Animation durations */
+  --animate-duration-instant: var(--duration-instant);
+  --animate-duration-fast: var(--duration-fast);
+  --animate-duration-normal: var(--duration-normal);
+  --animate-duration-slow: var(--duration-slow);
+  --animate-duration-slower: var(--duration-slower);
+  --animate-duration-modal: var(--duration-modal);
+  --animate-duration-page: var(--duration-page);
+
+  /* Easings */
+  --animate-ease-standard: var(--ease-standard);
+  --animate-ease-exit: var(--ease-exit);
+  --animate-ease-enter: var(--ease-enter);
+  --animate-ease-modal: var(--ease-modal);
+  --animate-ease-spring: var(--ease-spring);
+  --animate-ease-spring-gentle: var(--ease-spring-gentle);
+  --animate-ease-sharp: var(--ease-sharp);
+
+  /* Breakpoints — literals (not var()): Tailwind emits these into
+     @media range queries which lightningcss cannot parse with var().
+     Values mirror design-system/tokens/css-variables.css. */
+  --breakpoint-desktop-sm: 1024px;
+  --breakpoint-desktop-md: 1440px;
+  --breakpoint-desktop-lg: 1920px;
+  --breakpoint-desktop-xl: 2560px;
+
+  /* Z-index */
+  --z-base: var(--z-base);
+  --z-background: var(--z-background);
+  --z-content: var(--z-content);
+  --z-raised: var(--z-raised);
+  --z-sticky: var(--z-sticky);
+  --z-dropdown: var(--z-dropdown);
+  --z-popover: var(--z-popover);
+  --z-tooltip: var(--z-tooltip);
+  --z-drawer: var(--z-drawer);
+  --z-modal-overlay: var(--z-modal-overlay);
+  --z-modal: var(--z-modal);
+  --z-command-palette: var(--z-command-palette);
+  --z-agent-working: var(--z-agent-working);
+  --z-approval: var(--z-approval);
+  --z-emergency: var(--z-emergency);
+  --z-toast: var(--z-toast);
+  --z-tour: var(--z-tour);
+  --z-debug: var(--z-debug);
+
+  /* Opacity */
+  --opacity-0: var(--opacity-0);
+  --opacity-5: var(--opacity-5);
+  --opacity-10: var(--opacity-10);
+  --opacity-15: var(--opacity-15);
+  --opacity-20: var(--opacity-20);
+  --opacity-25: var(--opacity-25);
+  --opacity-30: var(--opacity-30);
+  --opacity-35: var(--opacity-35);
+  --opacity-40: var(--opacity-40);
+  --opacity-45: var(--opacity-45);
+  --opacity-50: var(--opacity-50);
+  --opacity-55: var(--opacity-55);
+  --opacity-60: var(--opacity-60);
+  --opacity-65: var(--opacity-65);
+  --opacity-70: var(--opacity-70);
+  --opacity-75: var(--opacity-75);
+  --opacity-80: var(--opacity-80);
+  --opacity-85: var(--opacity-85);
+  --opacity-90: var(--opacity-90);
+  --opacity-95: var(--opacity-95);
+  --opacity-100: var(--opacity-100);
 }
+
+/* ============================================================
+   BASE LAYER
+   ============================================================ */
 
 @layer base {
   :root {
     color-scheme: light;
-
-    --theme-foreground: #17171a;
-    --theme-primary: #0053fd;
-    --theme-secondary: color-mix(in srgb, #0053fd 7%, #ffffff);
-    --theme-accent-soft: color-mix(in srgb, #0053fd 10%, #ffffff);
-    --theme-midground: #0053fd;
-    --theme-warm: #cf806d;
-    --theme-background-seed: #f8faff;
-    --theme-sidebar-seed: #f3f7ff;
-    --theme-card-seed: #ffffff;
-    --theme-elevated-seed: #ffffff;
-    --theme-bubble-seed: color-mix(in srgb, #0053fd 6%, #ffffff);
-    --theme-neutral-chrome: #f3f3f3;
-    --theme-neutral-sidebar: #f3f3f3;
-    --theme-neutral-card: #fcfcfc;
-    --theme-mix-chrome: 92%;
-    --theme-mix-sidebar: 100%;
-    --theme-mix-card: 22%;
-    --theme-mix-elevated: 28%;
-    --theme-mix-bubble: 0%;
-    --theme-fill-primary-accent-mix: 16%;
-    --theme-fill-secondary-accent-mix: 11%;
-    --theme-fill-tertiary-accent-mix: 8%;
-    --theme-fill-quaternary-accent-mix: 5%;
-    --theme-fill-quinary-accent-mix: 3%;
-    --theme-stroke-primary-accent-mix: 24%;
-    --theme-stroke-secondary-accent-mix: 16%;
-    --theme-stroke-tertiary-accent-mix: 10%;
-    --theme-stroke-quaternary-accent-mix: 6%;
-    --theme-row-hover-accent-mix: 4%;
-    --theme-row-active-accent-mix: 8%;
-    --theme-control-hover-accent-mix: 6%;
-    --theme-control-active-accent-mix: 8%;
-
-    --ui-base: var(--theme-foreground);
-    --ui-accent: var(--theme-midground);
-    --ui-accent-secondary: var(--theme-primary);
-    --ui-warm: var(--theme-warm);
-    --ui-red: #cf2d56;
-    --ui-orange: #db704b;
-    --ui-yellow: #c08532;
-    --ui-green: #1f8a65;
-    --ui-cyan: #4c7f8c;
-    --ui-blue: #0053fd;
-    --ui-purple: #9e94d5;
-    --ui-bg-chrome: color-mix(
-      in srgb,
-      var(--theme-background-seed) var(--theme-mix-chrome),
-      var(--theme-neutral-chrome)
-    );
-    --ui-bg-sidebar: color-mix(
-      in srgb,
-      var(--theme-sidebar-seed) var(--theme-mix-sidebar),
-      var(--theme-neutral-sidebar)
-    );
-    --ui-bg-editor: color-mix(in srgb, var(--theme-card-seed) var(--theme-mix-card), var(--theme-neutral-card));
-    --ui-bg-elevated: color-mix(
-      in srgb,
-      var(--theme-elevated-seed) var(--theme-mix-elevated),
-      var(--theme-neutral-card)
-    );
-    --ui-bg-card: color-mix(in srgb, var(--ui-accent) 4%, color-mix(in srgb, var(--ui-base) 4%, transparent));
-    --ui-bg-input: #fcfcfc;
-    --ui-bg-primary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-fill-primary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 10%, transparent)
-    );
-    --ui-bg-secondary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-fill-secondary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 7%, transparent)
-    );
-    --ui-bg-tertiary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-fill-tertiary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
-    );
-    --ui-bg-quaternary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-fill-quaternary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 4%, transparent)
-    );
-    --ui-bg-quinary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-fill-quinary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 3%, transparent)
-    );
-    --ui-row-hover-background: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-row-hover-accent-mix),
-      color-mix(in srgb, var(--ui-base) 3%, transparent)
-    );
-    --ui-row-active-background: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-row-active-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
-    );
-    --ui-control-hover-background: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-control-hover-accent-mix),
-      color-mix(in srgb, var(--ui-base) 4%, transparent)
-    );
-    --ui-control-active-background: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-control-active-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
-    );
-    --ui-text-primary: color-mix(in srgb, var(--ui-base) 94%, transparent);
-    --ui-text-secondary: color-mix(in srgb, var(--ui-base) 74%, transparent);
-    --ui-text-tertiary: color-mix(in srgb, var(--ui-base) 54%, transparent);
-    --ui-text-quaternary: color-mix(in srgb, var(--ui-base) 36%, transparent);
-    --ui-stroke-primary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-stroke-primary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 10%, transparent)
-    );
-    --ui-stroke-secondary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-stroke-secondary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 7%, transparent)
-    );
-    --ui-stroke-tertiary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-stroke-tertiary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
-    );
-    --ui-stroke-quaternary: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-stroke-quaternary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 3%, transparent)
-    );
-    --ui-sash-hover-border: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-stroke-tertiary));
-    --ui-sash-hover-background: color-mix(in srgb, var(--ui-accent) 6%, transparent);
-    --ui-surface-background: var(--ui-bg-editor);
-    --ui-sidebar-surface-background: var(--ui-bg-sidebar);
-    --ui-chat-surface-background: var(--ui-bg-chrome);
-    --ui-editor-surface-background: var(--ui-bg-chrome);
-    --ui-chat-bubble-background: color-mix(
-      in srgb,
-      var(--theme-bubble-seed) var(--theme-mix-bubble),
-      var(--theme-neutral-card)
-    );
-    --ui-chat-bubble-opaque-background: var(--ui-bg-editor);
-    --ui-inline-code-background: color-mix(in srgb, #141414 5%, transparent);
-    --ui-inline-code-border: color-mix(in srgb, #141414 8%, transparent);
-    --ui-inline-code-foreground: color-mix(in srgb, #141414 88%, transparent);
-    --ui-selection-background: color-mix(in srgb, #ffd24a 55%, transparent);
-
-    --dt-background: var(--ui-bg-chrome);
-    --dt-foreground: var(--ui-text-primary);
-    --dt-card: var(--ui-bg-editor);
-    --dt-card-foreground: var(--ui-text-primary);
-    --dt-muted: var(--ui-bg-tertiary);
-    --dt-muted-foreground: var(--ui-text-tertiary);
-    --dt-popover: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
-    --dt-popover-foreground: var(--ui-text-primary);
-    --dt-primary: var(--theme-primary);
-    --dt-primary-foreground: #fcfcfc;
-    --dt-secondary: var(--theme-secondary);
-    --dt-secondary-foreground: var(--ui-text-secondary);
-    --dt-accent: var(--theme-accent-soft);
-    --dt-accent-foreground: var(--ui-text-primary);
-    --dt-border: var(--ui-stroke-secondary);
-    --dt-input: var(--ui-stroke-primary);
-    --dt-ring: var(--ui-stroke-primary);
-    --dt-midground: var(--theme-midground);
-    --dt-composer-ring: var(--ui-base);
-    --dt-destructive: #cf2d56;
-    --dt-destructive-foreground: #ffffff;
-    --dt-sidebar-bg: var(--ui-bg-sidebar);
-    --dt-sidebar-border: var(--ui-stroke-secondary);
-    --dt-user-bubble: var(--ui-chat-bubble-background);
-    --dt-user-bubble-border: var(--ui-stroke-tertiary);
-
-    --dt-font-sans:
-      'Segoe WPC', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', emoji;
-    --dt-font-mono:
-      'Cascadia Code', 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace, 'Apple Color Emoji',
-      'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', emoji;
-    --dt-base-size: 1rem;
-    --dt-line-height: 1.5;
-    --dt-letter-spacing: 0;
-    --dt-spacing-mul: 1;
-
-    --radius: 0.75rem;
-    --radius-scalar: 0.6;
-
-    /* Space under last message vs overlay composer — driven by the measured composer height (see composer/index.tsx). */
-    --thread-last-message-clearance: calc(var(--composer-measured-height) + 2rem);
-
-    --composer-shell-pad-block-end: 0.625rem;
-    --message-text-indent: 0.75rem;
-    --conversation-text-font-size: 0.8125rem;
-    --conversation-tool-font-size: 0.6875rem;
-    --conversation-caption-font-size: 0.75rem;
-    --conversation-line-height: 1.125rem;
-    --conversation-caption-line-height: 1rem;
-    --conversation-turn-gap: 0.375rem;
-    /* Gap between top-level turn blocks (prose ↔ tools ↔ thinking) — enough air
-       that scaffolding reads as separate from the reply, not crammed into it. */
-    --turn-block-gap: 0.75rem;
-    /* Tight gap between tool rows inside a single action group, so a back-to-back
-       run still reads as one cohesive sequence. */
-    --tool-row-gap: 0.375rem;
-    /* Paragraph spacing — vertical gap between prose paragraphs, both inside a
-       markdown block and between consecutive prose parts. Single knob; tweak
-       freely. */
-    --paragraph-gap: 0.45rem;
-    --sticky-human-top: 0.23rem;
-    --file-tree-row-height: 1.375rem;
-
-    --composer-width: 48.75rem;
-    --composer-control-size: 1.75rem;
-    --composer-control-primary-size: 1.875rem;
-    --composer-control-gap: 0.25rem;
-    --composer-row-gap: 0.25rem;
-    --composer-ring-strength: 1;
-    --composer-surface-pad-x: 0.5rem;
-    --composer-surface-pad-y: 0.3125rem;
-    --composer-input-min-height: 1.625rem;
-    --composer-input-max-height: 9.375rem;
-    --composer-input-inline-min-width: 8rem;
-    --composer-fallback-height: 2.75rem;
-    --composer-measured-height: calc(0.5rem + var(--composer-shell-pad-block-end) + var(--composer-fallback-height));
-    --composer-surface-measured-height: var(--composer-fallback-height);
-    --thread-viewport-height: max(
-      0rem,
-      calc(100% - var(--composer-measured-height) + var(--composer-surface-measured-height))
-    );
-    --vsq: min(0.5vh, 0.5vw);
-    --image-preview-max-width: 34rem;
-    --image-preview-height: clamp(16.25rem, calc(var(--vsq) * 100), 26.25rem);
-
-    --sidebar-width: 14.8125rem;
-    --chat-min-width: 28rem;
-    --titlebar-control-size: 1.25rem;
-    --titlebar-control-height: 1.375rem;
-    --sidebar-content-inline-padding: 1rem;
-
-    --sidebar: var(--dt-sidebar-bg);
-    --sidebar-foreground: var(--dt-foreground);
-    --sidebar-primary: var(--dt-primary);
-    --sidebar-primary-foreground: var(--dt-primary-foreground);
-    --sidebar-accent: var(--ui-control-active-background);
-    --sidebar-accent-foreground: var(--dt-accent-foreground);
-    --sidebar-border: var(--dt-sidebar-border);
-    --sidebar-ring: var(--dt-ring);
-    --sidebar-edge-border: color-mix(in srgb, var(--ui-base) 7.5%, transparent);
-    --chrome-action-hover: var(--ui-control-hover-background);
-
-    --midground: var(--dt-midground);
-    --background: var(--dt-background);
-    --foreground: var(--dt-foreground);
-
-    --warm-glow: color-mix(in srgb, var(--ui-warm) 32%, color-mix(in srgb, var(--ui-accent) 6%, transparent));
-    /* `--noise-opacity-mul` is set per-mode by `applyTheme()`. */
-    --noise-opacity-mul: 1;
-    --backdrop-invert-mul: 1;
-
-    /* ═══════════════════════════════════════════════════════════════════
-       AetherOS Premium Design System
-       ═══════════════════════════════════════════════════════════════════ */
-    
-    /* Brand Colors */
-    --brand-blue: #0066FF;
-    --brand-cyan: #00D4FF;
-    --brand-purple: #9933FF;
-    --brand-gradient: linear-gradient(135deg, #0066FF 0%, #00D4FF 50%, #9933FF 100%);
-    --brand-gradient-subtle: linear-gradient(135deg, rgba(0,102,255,0.1) 0%, rgba(0,212,255,0.05) 50%, rgba(153,51,255,0.1) 100%);
-    
-    /* Glassmorphism */
-    --glass-blur: 16px;
-    --glass-blur-heavy: 24px;
-    --glass-blur-light: 8px;
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    --glass-gradient: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
-    
-    /* Premium Border Radius */
-    --radius-premium-sm: 12px;
-    --radius-premium-md: 16px;
-    --radius-premium-lg: 20px;
-    --radius-premium-xl: 24px;
-    
-    /* Shadows */
-    --shadow-premium: 0 4px 24px rgba(0, 0, 0, 0.25);
-    --shadow-premium-lg: 0 8px 48px rgba(0, 0, 0, 0.35);
-    --shadow-glow-blue: 0 0 20px rgba(0, 102, 255, 0.3);
-    --shadow-glow-cyan: 0 0 20px rgba(0, 212, 255, 0.3);
-    --shadow-glow-purple: 0 0 20px rgba(153, 51, 255, 0.3);
-    
-    /* Animations */
-    --anim-scale-hover: scale(1.02);
-    --anim-scale-active: scale(0.98);
-    --anim-fade-in: fadeIn 200ms ease-out;
-    --anim-slide-up: slideUp 250ms ease-out;
-    --anim-slide-down: slideDown 250ms ease-out;
-    --anim-blur-in: blurIn 300ms ease-out;
-    
-    /* Focus States */
-    --focus-ring-color: rgba(0, 212, 255, 0.5);
-    --focus-ring-shadow: 0 0 0 2px rgba(0, 212, 255, 0.3);
-    
-    /* Spacing (8pt grid) */
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-5: 20px;
-    --space-6: 24px;
-    --space-8: 32px;
-    --space-10: 40px;
-    --space-12: 48px;
-    --space-16: 64px;
-  }
-
-  :root.dark {
-    /* Per-mode mix knobs — overridden inline by `applyTheme()` per skin. */
-    --theme-mix-chrome: 74%;
-    --theme-mix-card: 38%;
-    --theme-mix-elevated: 46%;
-    --theme-mix-bubble: 46%;
-    --theme-neutral-chrome: #0d0d0e;
-    --theme-neutral-sidebar: #0a0a0b;
-    --theme-neutral-card: #161618;
-
-    /* Dark-only accent palette overrides. */
-    --ui-red: #e75e78;
-    --ui-green: #55a583;
-    --ui-cyan: #6f9ba6;
-
-    --sidebar-edge-border: color-mix(in srgb, var(--ui-base) 12%, transparent);
-    --composer-ring-strength: 1.3;
-    --backdrop-invert-mul: 0;
-
-    --ui-inline-code-background: color-mix(in srgb, #ffffff 7%, transparent);
-    --ui-inline-code-border: color-mix(in srgb, #ffffff 10%, transparent);
-    --ui-inline-code-foreground: color-mix(in srgb, #ffffff 88%, transparent);
-    --ui-selection-background: color-mix(in srgb, #ffd24a 38%, transparent);
   }
 
   * {
     box-sizing: border-box;
-    border-color: var(--dt-border);
+    border-color: var(--color-border);
   }
 
   html,
@@ -451,17 +359,17 @@
   }
 
   html {
-    font-size: var(--dt-base-size, 0.875rem);
+    font-size: var(--text-body);
   }
 
   body {
     margin: 0;
-    background: var(--ui-chat-surface-background);
-    color: var(--dt-foreground);
-    font-family: var(--dt-font-sans);
-    font-size: 0.8125rem;
-    line-height: var(--dt-line-height, 1.55);
-    letter-spacing: var(--dt-letter-spacing, 0);
+    background: var(--color-chat-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-line-height);
+    letter-spacing: var(--tracking-normal);
     overflow: hidden;
     -webkit-user-select: none;
     user-select: none;
@@ -487,29 +395,13 @@
   }
 
   *::selection {
-    background: var(--ui-selection-background);
-    color: inherit;
+    background: var(--color-selection-bg);
+    color: var(--color-selection-fg);
   }
 }
 
-.dither {
-  background: repeating-conic-gradient(currentColor 0% 25%, transparent 0% 50%) 0 0 / 0.125rem 0.125rem;
-}
-
-:root:not([style*='--theme-asset-bg:']) .theme-default-filler {
-  display: block;
-}
-
-:root[style*='--theme-asset-bg:'] .theme-default-filler {
-  display: none;
-}
-
-/* Primitive-level pointer cursor for every interactive control (buttons,
-   selects, menu items, switches, tabs, summaries). Keeps individual
-   components from having to hardcode `cursor-pointer`; explicit cursor
-   utilities (cursor-grab, cursor-default, disabled:cursor-*) still win since
-   they live in the utilities layer. */
 @layer base {
+  /* Primitive pointer cursor for interactive controls */
   button:not(:disabled):not([aria-disabled='true']),
   summary,
   [role='button']:not([aria-disabled='true']),
@@ -526,28 +418,336 @@
 @layer utilities {
   [class*='rounded-full'],
   [class*=':rounded-full'] {
-    border-radius: calc(var(--radius-scalar) * 9999rem);
+    border-radius: 9999px;
   }
+}
+
+/* ============================================================
+   COMPONENT LAYER — Shared component styles
+   ============================================================ */
+
+@layer components {
+  /* Scrollbars */
+  .scrollbar-dt,
+  .scrollbar-dt * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-primary) 18%, transparent) transparent;
+  }
+
+  .scrollbar-dt::-webkit-scrollbar,
+  .scrollbar-dt *::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .scrollbar-dt::-webkit-scrollbar-track,
+  .scrollbar-dt::-webkit-scrollbar-corner,
+  .scrollbar-dt *::-webkit-scrollbar-track,
+  .scrollbar-dt *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .scrollbar-dt::-webkit-scrollbar-thumb,
+  .scrollbar-dt *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    border-radius: 9999px;
+    border: 0.125rem solid transparent;
+    background-clip: padding-box;
+  }
+
+  .scrollbar-dt::-webkit-scrollbar-thumb:hover,
+  .scrollbar-dt *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    background-clip: padding-box;
+  }
+
+  .scrollbar-dt::-webkit-scrollbar-button,
+  .scrollbar-dt *::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  /* Portal scrollbars (Radix overlays) */
+  .dt-portal-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-primary) 28%, transparent) transparent;
+  }
+
+  .dt-portal-scrollbar::-webkit-scrollbar {
+    width: 0.375rem;
+    height: 0.375rem;
+  }
+
+  .dt-portal-scrollbar::-webkit-scrollbar-track,
+  .dt-portal-scrollbar::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .dt-portal-scrollbar::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
+    border-radius: 9999px;
+    border: 0.0625rem solid transparent;
+    background-clip: padding-box;
+  }
+
+  .dt-portal-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--color-primary) 50%, transparent);
+    background-clip: padding-box;
+  }
+
+  .dt-portal-scrollbar::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  /* Radix content styling */
+  [data-slot='dropdown-menu-content'],
+  [data-slot='select-content'],
+  [data-slot='dialog-content'],
+  [data-slot='popover-content'],
+  [data-slot='tooltip-content'] {
+    border-color: var(--color-border);
+    background: var(--color-popover);
+    box-shadow: var(--shadow-popover);
+    backdrop-filter: blur(0.75rem) saturate(1.08);
+    -webkit-backdrop-filter: blur(0.75rem) saturate(1.08);
+  }
+
+  [data-slot='dropdown-menu-item']:focus,
+  [data-slot='dropdown-menu-checkbox-item']:focus,
+  [data-slot='dropdown-menu-radio-item']:focus {
+    background: var(--color-muted);
+    color: var(--color-fg);
+  }
+
+  /* Text selection */
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable='false']),
+  [data-slot='aui_user-message-root'],
+  [data-slot='aui_assistant-message-content'],
+  [data-selectable-text='true'],
+  [data-selectable-text='true'] * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button,
+  [role='button'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  img,
+  video,
+  canvas {
+    -webkit-user-drag: none;
+  }
+
+  /* Input chrome — shared hover/focus states */
+  .desktop-input-chrome {
+    --ring-pct: 18%;
+    --ring-fall: var(--color-input);
+    background: color-mix(in srgb, var(--color-card) 68%, transparent);
+    border-color: color-mix(
+      in srgb,
+      var(--color-ring) calc(var(--ring-pct) * 1),
+      var(--ring-fall)
+    );
+    box-shadow: none;
+    transition:
+      background-color 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  .desktop-input-chrome:hover {
+    --ring-pct: 30%;
+    background: color-mix(in srgb, var(--color-card) 86%, transparent);
+  }
+
+  .desktop-input-chrome:focus {
+    --ring-pct: 45%;
+    --ring-fall: transparent;
+    background: var(--color-card);
+    box-shadow: none;
+    outline: none;
+  }
+
+  .desktop-input-chrome[aria-invalid='true'] {
+    border-color: var(--color-destructive);
+  }
+}
+
+/* ============================================================
+   ANIMATION KEYFRAMES
+   ============================================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideLeft {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideRight {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes scaleOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes blurIn {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 20px rgba(0, 212, 255, 0.2); }
+  50% { box-shadow: 0 0 30px rgba(0, 212, 255, 0.4); }
 }
 
 @keyframes arc-border {
-  0% {
-    background-position: 15% 15%;
+  0% { background-position: 15% 15%; }
+  100% { background-position: 75% 75%; }
+}
+
+@keyframes quest-glow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0.1875rem color-mix(in srgb, var(--color-brand-cyan) 70%, transparent),
+      0 0 0.5rem color-mix(in srgb, var(--color-brand-cyan) 45%, transparent);
   }
-  100% {
-    background-position: 75% 75%;
+  50% {
+    transform: scale(1.18);
+    box-shadow:
+      0 0 0.3125rem color-mix(in srgb, var(--color-brand-cyan) 90%, transparent),
+      0 0 0.875rem color-mix(in srgb, var(--color-brand-cyan) 65%, transparent);
   }
 }
 
+@keyframes setting-field-flash {
+  0% { background-color: color-mix(in srgb, var(--color-brand-cyan) 22%, transparent); }
+  100% { background-color: transparent; }
+}
+
+/* ============================================================
+   ANIMATION UTILITIES
+   ============================================================ */
+
+.animate-fade-in { animation: fadeIn var(--animate-duration-fast) var(--animate-ease-enter); }
+.animate-fade-out { animation: fadeOut var(--animate-duration-fast) var(--animate-ease-exit); }
+.animate-slide-up { animation: slideUp var(--animate-duration-normal) var(--animate-ease-enter); }
+.animate-slide-down { animation: slideDown var(--animate-duration-normal) var(--animate-ease-enter); }
+.animate-slide-left { animation: slideLeft var(--animate-duration-normal) var(--animate-ease-enter); }
+.animate-slide-right { animation: slideRight var(--animate-duration-normal) var(--animate-ease-enter); }
+.animate-scale-in { animation: scaleIn var(--animate-duration-normal) var(--animate-ease-spring); }
+.animate-scale-out { animation: scaleOut var(--animate-duration-normal) var(--animate-ease-exit); }
+.animate-blur-in { animation: blurIn var(--animate-duration-slow) var(--animate-ease-enter); }
+.animate-spin { animation: spin 1s linear infinite; }
+.animate-pulse { animation: pulse 2s ease-in-out infinite; }
+.animate-pulse-glow { animation: pulseGlow 2s ease-in-out infinite; }
+.animate-shimmer { animation: shimmer 1.5s linear infinite; }
+
+/* Arc border (premium accent) */
 .arc-border {
-  --arc-c0: color-mix(in srgb, var(--dt-foreground) 0%, transparent);
-  --arc-c1: var(--dt-midground);
-  --arc-c2: var(--dt-background);
+  --arc-c0: color-mix(in srgb, var(--color-fg) 0%, transparent);
+  --arc-c1: var(--color-primary);
+  --arc-c2: var(--color-bg);
   --arc-angle: 160deg;
   --arc-width: 0.078125rem;
   --arc-inset: -0.125rem;
   --arc-duration: 2.23s;
-
   pointer-events: none;
   position: absolute;
   overflow: hidden;
@@ -559,61 +759,6 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-}
-
-:root.dark .arc-border {
-  --arc-c1: var(--dt-foreground);
-}
-
-/* Quest-style "needs you" pulse for a clarify-blocked session's dot —
-   a soft cyan glow that breathes so the row draws the eye without a toast. */
-@keyframes quest-glow {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow:
-      0 0 0.1875rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 70%, transparent),
-      0 0 0.5rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 45%, transparent);
-  }
-  50% {
-    transform: scale(1.18);
-    box-shadow:
-      0 0 0.3125rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 90%, transparent),
-      0 0 0.875rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 65%, transparent);
-  }
-}
-
-.quest-glow {
-  animation: quest-glow 1.8s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quest-glow {
-    animation: none;
-    box-shadow:
-      0 0 0.25rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 80%, transparent),
-      0 0 0.625rem color-mix(in srgb, var(--brand-cyan, #00D4FF) 55%, transparent);
-  }
-}
-
-/* Command-palette deep-link: briefly flash the targeted settings row. */
-@keyframes setting-field-flash {
-  0% {
-    background-color: color-mix(in srgb, var(--brand-cyan, #00D4FF) 22%, transparent);
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-
-.setting-field-highlight {
-  animation: setting-field-flash 1.6s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .setting-field-highlight {
-    animation: none;
-  }
 }
 
 .arc-border::before {
@@ -641,12 +786,10 @@
   animation: arc-border var(--arc-duration) linear infinite;
 }
 
-/* Flip the arc's travel direction (e.g. the hero row). */
 .arc-border.arc-reverse::before {
   animation-direction: reverse;
 }
 
-/* Hero arc: slower, blue → orange arc. */
 .arc-border.arc-aetheros,
 :root.dark .arc-border.arc-aetheros {
   --arc-c1: #4f8cff;
@@ -654,17 +797,134 @@
   --arc-duration: 3.27s;
 }
 
+.quest-glow {
+  animation: quest-glow 1.8s ease-in-out infinite;
+}
+
+.setting-field-highlight {
+  animation: setting-field-flash 1.6s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .arc-border::before {
+  .animate-fade-in,
+  .animate-fade-out,
+  .animate-slide-up,
+  .animate-slide-down,
+  .animate-slide-left,
+  .animate-slide-right,
+  .animate-scale-in,
+  .animate-scale-out,
+  .animate-blur-in,
+  .animate-spin,
+  .animate-pulse,
+  .animate-pulse-glow,
+  .animate-shimmer,
+  .arc-border::before,
+  .quest-glow,
+  .setting-field-highlight {
     animation: none;
   }
 }
 
-/* No focus rings, anywhere. Kills the native outline plus Tailwind's
-   `focus-visible:ring-*` (a box-shadow driven by --tw-ring-*). Unlayered so it
-   beats the utilities layer without !important on the outline. The composer /
-   .desktop-input-chrome focus glow is untouched — those set `box-shadow`
-   directly rather than through the ring vars. */
+/* ============================================================
+   GLASSMORPHISM UTILITIES
+   ============================================================ */
+
+.glass {
+  background: var(--color-glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-glass-border);
+}
+
+.glass-heavy {
+  background: var(--color-glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--color-glass-border);
+}
+
+.glass-light {
+  background: var(--color-glass-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--color-glass-border);
+}
+
+/* ============================================================
+   FOCUS RING UTILITIES
+   ============================================================ */
+
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  box-shadow: var(--color-focus-ring-shadow);
+  border-color: var(--color-focus-ring);
+}
+
+/* ============================================================
+   HOVER LIFT UTILITY
+   ============================================================ */
+
+.hover-lift {
+  transition: transform var(--animate-duration-fast) var(--animate-ease-standard), box-shadow var(--animate-duration-fast) var(--animate-ease-standard);
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.hover-lift:active {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-lift:hover {
+    transform: none;
+  }
+}
+
+/* ============================================================
+   GLOW UTILITIES
+   ============================================================ */
+
+.glow-blue { box-shadow: var(--shadow-glow-blue); }
+.glow-cyan { box-shadow: var(--shadow-glow-cyan); }
+.glow-purple { box-shadow: var(--shadow-glow-purple); }
+.glow-success { box-shadow: var(--shadow-glow-success); }
+.glow-warning { box-shadow: var(--shadow-glow-warning); }
+.glow-error { box-shadow: var(--shadow-glow-error); }
+
+/* ============================================================
+   SKELETON UTILITY
+   ============================================================ */
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-muted) 25%,
+    color-mix(in srgb, var(--color-muted) 50%, transparent) 50%,
+    var(--color-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s linear infinite;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--color-muted);
+  }
+}
+
+/* ============================================================
+   BUTTON DISABLES FOCUS RINGS (handled by focus-ring utility)
+   ============================================================ */
+
 *:focus,
 *:focus-visible {
   outline: none;
@@ -679,174 +939,13 @@ button {
   -webkit-app-region: no-drag;
 }
 
-/* Button variant styling lives entirely in the cva in components/ui/button.tsx
-   (the single source of truth). Don't re-add [data-slot='button'] rules here —
-   attribute selectors out-specify the Tailwind utilities and silently override
-   the variants. */
-
-[data-slot='dropdown-menu-content'],
-[data-slot='select-content'],
-[data-slot='dialog-content'] {
-  border-color: var(--ui-stroke-secondary);
-  background: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(0.75rem) saturate(1.08);
-  -webkit-backdrop-filter: blur(0.75rem) saturate(1.08);
-}
-
-[data-slot='dropdown-menu-item']:focus,
-[data-slot='dropdown-menu-checkbox-item']:focus,
-[data-slot='dropdown-menu-radio-item']:focus {
-  background: var(--ui-bg-tertiary);
-  color: var(--ui-text-primary);
-}
-
-input,
-textarea,
-[contenteditable]:not([contenteditable='false']),
-[data-slot='aui_user-message-root'],
-[data-slot='aui_assistant-message-content'],
-[data-selectable-text='true'],
-[data-selectable-text='true'] * {
-  -webkit-user-select: text;
-  user-select: text;
-}
-
-button,
-[role='button'] {
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-img,
-picture,
-video,
-canvas,
-svg {
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-img,
-video,
-canvas {
-  -webkit-user-drag: none;
-}
-
-/* Shared input chrome — mirrors composer hover/focus FX. Unlayered to beat Tailwind utilities. */
-.desktop-input-chrome {
-  --ring-pct: 18%;
-  --ring-fall: var(--dt-input);
-  background: color-mix(in srgb, var(--dt-card) 68%, transparent);
-  border-color: color-mix(
-    in srgb,
-    var(--dt-composer-ring) calc(var(--ring-pct) * var(--composer-ring-strength)),
-    var(--ring-fall)
-  );
-  box-shadow: none;
-  transition:
-    background-color 200ms ease-out,
-    border-color 200ms ease-out;
-}
-
-.desktop-input-chrome:hover {
-  --ring-pct: 30%;
-  background: color-mix(in srgb, var(--dt-card) 86%, transparent);
-}
-
-.desktop-input-chrome:focus {
-  --ring-pct: 45%;
-  --ring-fall: transparent;
-  background: var(--dt-card);
-  box-shadow: none;
-  outline: none;
-}
-
-.desktop-input-chrome[aria-invalid='true'] {
-  border-color: var(--dt-destructive);
-}
-
-@layer components {
-  .scrollbar-dt,
-  .scrollbar-dt * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--dt-midground) 18%, transparent) transparent;
-  }
-
-  .scrollbar-dt::-webkit-scrollbar,
-  .scrollbar-dt *::-webkit-scrollbar {
-    width: 0.5rem;
-    height: 0.5rem;
-  }
-
-  .scrollbar-dt::-webkit-scrollbar-track,
-  .scrollbar-dt::-webkit-scrollbar-corner,
-  .scrollbar-dt *::-webkit-scrollbar-track,
-  .scrollbar-dt *::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  .scrollbar-dt::-webkit-scrollbar-thumb,
-  .scrollbar-dt *::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--dt-midground) 18%, transparent);
-    border-radius: 9999rem;
-    border: 0.125rem solid transparent;
-    background-clip: padding-box;
-  }
-
-  .scrollbar-dt::-webkit-scrollbar-thumb:hover,
-  .scrollbar-dt *::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--dt-midground) 40%, transparent);
-    background-clip: padding-box;
-  }
-
-  .scrollbar-dt::-webkit-scrollbar-button,
-  .scrollbar-dt *::-webkit-scrollbar-button {
-    display: none;
-  }
-
-  /* Variant for portaled overlays (Radix DropdownMenu, Popover, etc.) that
-     render under document.body, outside the `.scrollbar-dt` scope on
-     #root. Same visual treatment, applied directly to the overlay
-     container so its (and only its) internal scrollbar is themed. */
-  .dt-portal-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--dt-midground) 28%, transparent) transparent;
-  }
-
-  .dt-portal-scrollbar::-webkit-scrollbar {
-    width: 0.375rem;
-    height: 0.375rem;
-  }
-
-  .dt-portal-scrollbar::-webkit-scrollbar-track,
-  .dt-portal-scrollbar::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  .dt-portal-scrollbar::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--dt-midground) 28%, transparent);
-    border-radius: 9999rem;
-    border: 0.0625rem solid transparent;
-    background-clip: padding-box;
-  }
-
-  .dt-portal-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--dt-midground) 50%, transparent);
-    background-clip: padding-box;
-  }
-
-  .dt-portal-scrollbar::-webkit-scrollbar-button {
-    display: none;
-  }
-}
-
-/* Bottom clearance lives on [data-slot='aui_composer-clearance'] —
-   virtualized items unmount, so :nth-last-child can't fire reliably. */
+/* ============================================================
+   CHAT-SPECIFIC STYLES (kept from original for compatibility)
+   ============================================================ */
 
 [data-slot='aui_assistant-message-content'] {
-  padding-left: var(--message-text-indent);
-  font-size: var(--conversation-text-font-size);
+  padding-left: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -859,33 +958,15 @@ canvas {
   font-size: inherit;
 }
 
-/* Tailwind Typography sets `.prose :where(p) { margin: 1.25em }` (~16px). That
-   selector ties our `my-*` utility on specificity and wins on source order, so
-   paragraph spacing must be reclaimed here at higher specificity. One tight
-   top-margin (bottom zeroed to avoid doubling), first child reset to flush. */
 [data-slot='aui_assistant-message-content'] .aui-md :where(p) {
-  margin-block: var(--paragraph-gap) 0;
+  margin-block: 0.45rem 0;
 }
 
-/* First rendered element of a prose block is flush — the block-level gap above
-   (tool / paragraph) already provides the separation. Reach one level deep too:
-   Streamdown wraps blocks in a `div.space-y-*`, so the real first line is the
-   first child's first child. */
 [data-slot='aui_assistant-message-content'] .aui-md > :first-child,
 [data-slot='aui_assistant-message-content'] .aui-md > :first-child > :first-child {
   margin-top: 0;
 }
 
-/* Prose, tools, todos, and thinking all share one left edge (the message
-   content's --message-text-indent). No extra prose indent — a single gutter
-   reads cleaner than a ragged tool-vs-reply column. */
-
-/* RTL/bidi chat text (#44150): each block resolves its own base direction from
-   its first strong char (UAX#9 plaintext). text-align:start makes that resolved
-   direction drive alignment too — load-bearing, since the user bubble pins
-   text-left. direction is never set, so chrome/layout/list-indent stay LTR (the
-   issue asks not to flip the whole UI). Covers assistant prose, user lines, and
-   both composers (main + edit share composer-rich-input). */
 [data-slot='aui_assistant-message-content'] .aui-md :where(p, h1, h2, h3, h4, h5, h6, li, blockquote),
 [data-slot='aui_user-inline-text'],
 [data-slot='composer-rich-input'] {
@@ -893,10 +974,6 @@ canvas {
   text-align: start;
 }
 
-/* Inline code/KaTeX don't vote on direction and keep their own order: isolate
-   makes bidi treat each as one neutral, so a block that *starts* with `./run.sh`
-   then Arabic still resolves RTL, and the command's neutrals (dots/slashes)
-   aren't reordered by the surrounding RTL run. */
 [data-slot='aui_assistant-message-content'] .aui-md :where(:not(pre) > code),
 [data-slot='aui_user-inline-code'],
 [data-slot='aui_assistant-message-content'] .aui-md .katex {
@@ -904,7 +981,6 @@ canvas {
   unicode-bidi: isolate;
 }
 
-/* Fenced code stays LTR even inside an RTL list item/blockquote — never mirrors. */
 [data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card'],
 [data-slot='aui_user-fence'] {
   direction: ltr;
@@ -912,23 +988,17 @@ canvas {
 }
 
 [data-slot='aui_user-message-root'] {
-  top: var(--sticky-human-top);
+  top: 0.23rem;
 }
 
 [data-slot='aui_user-message-root'],
 [data-slot='aui_edit-composer-root'] {
-  font-size: var(--conversation-text-font-size);
+  font-size: 0.8125rem;
 }
 
-/* Sticky human bubbles clamp to ~2 lines with a soft bottom fade so a long
-   prompt doesn't dominate the viewport. The clamp lifts on focus only (clicking
-   opens the edit composer, which shows the full text) — not on hover, so the
-   bubble doesn't jump as the pointer passes over it. --human-msg-full is the
-   measured content height (set in UserMessage) so it animates to the real
-   height instead of overshooting the cap. */
 .sticky-human-clamp {
   cursor: pointer;
-  max-height: calc(2 * var(--dt-line-height) * var(--conversation-text-font-size) + 0.15rem);
+  max-height: calc(2 * 1.5 * 0.8125rem + 0.15rem);
   overflow: hidden;
   transition: max-height 0.08s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -945,103 +1015,49 @@ canvas {
   mask-image: none;
 }
 
-/* The thread renders items in natural document flow (padding spacers, not
-   transforms) and @tanstack/react-virtual already adjusts scrollTop itself
-   when an off-screen turn is measured and its real height differs from the
-   220px estimate. The browser's native scroll anchoring (overflow-anchor:
-   auto) would adjust scrollTop for that SAME size delta, so the two
-   double-correct and the view lurches — most visibly on Windows mouse wheels,
-   whose coarse notches mount/measure several under-estimated turns per tick.
-   Opt out of native anchoring so only the virtualizer compensates. */
 [data-slot='aui_thread-viewport'] {
   overflow-anchor: none;
 }
 
 [data-slot='aui_thread-content'] {
-  max-width: var(--composer-width);
+  max-width: var(--space-composer-width);
   padding-inline: 1.5rem;
 }
 
 [data-slot='aui_intro'] {
   align-items: center;
   justify-content: center;
-  padding-bottom: var(--composer-measured-height);
+  padding-bottom: 2.75rem;
   text-align: center;
 }
 
 [data-slot='aui_intro'] > div {
-  max-width: min(var(--composer-width), 82vw);
+  max-width: min(var(--space-composer-width), 82vw);
 }
 
 [data-slot='aui_intro'] p:last-child {
   max-width: 34rem;
   margin-inline: auto;
-  color: var(--ui-text-tertiary);
+  color: var(--color-fg-subtle);
   font-size: 0.875rem;
   line-height: 1.45;
 }
 
-.fit-text {
-  --fit-captured-length: initial;
-  --fit-support-sentinel: var(--fit-captured-length, 9999px);
-
-  display: flex;
-  container-type: inline-size;
-}
-
-.fit-text > [aria-hidden] {
-  visibility: hidden;
-}
-
-.fit-text > :not([aria-hidden]) {
-  flex-grow: 1;
-  container-type: inline-size;
-
-  --fit-captured-length: 100cqi;
-  --fit-available-space: var(--fit-captured-length);
-}
-
-.fit-text > :not([aria-hidden]) > * {
-  --fit-support-sentinel: inherit;
-  --fit-captured-length: 100cqi;
-  --fit-ratio: tan(atan2(var(--fit-available-space), var(--fit-available-space) - var(--fit-captured-length)));
-
-  display: block;
-  inline-size: var(--fit-available-space);
-  font-size: clamp(
-    var(--fit-min, 1em),
-    1em * var(--fit-ratio),
-    var(--fit-max, infinity * 1px) - var(--fit-support-sentinel)
-  );
-}
-
-@container (inline-size > 0) {
-  .fit-text > :not([aria-hidden]) > * {
-    white-space: nowrap;
-  }
-}
-
-@property --fit-captured-length {
-  syntax: '<length>';
-  initial-value: 0px;
-  inherits: true;
-}
-
 [data-slot='composer-root'] {
-  width: min(var(--composer-width), calc(100% - 2rem));
-  padding-bottom: var(--composer-shell-pad-block-end);
+  width: min(var(--space-composer-width), calc(100% - 2rem));
+  padding-bottom: 0.625rem;
 }
 
 [data-slot='composer-root'] > .pointer-events-none {
   background: linear-gradient(
     to bottom,
     transparent,
-    color-mix(in srgb, var(--ui-chat-surface-background) 88%, transparent)
+    color-mix(in srgb, var(--color-chat-bg) 88%, transparent)
   ) !important;
 }
 
 [data-slot='composer-surface'] {
-  border-color: var(--ui-stroke-secondary) !important;
+  border-color: var(--color-border) !important;
 }
 
 [data-slot='composer-fade'] {
@@ -1049,21 +1065,18 @@ canvas {
 }
 
 [data-slot='composer-rich-input'] {
-  color: var(--ui-text-primary);
+  color: var(--color-fg);
   font-size: 0.8125rem;
 }
 
 [data-slot='composer-rich-input']:empty::before {
-  color: var(--ui-text-tertiary) !important;
+  color: var(--color-fg-subtle) !important;
 }
 
 [data-slot='composer-root']:focus-within [data-slot='composer-surface'] > [aria-hidden='true'] {
-  background: var(--ui-chat-bubble-background) !important;
+  background: var(--color-user-bubble) !important;
 }
 
-/* Tool/thinking blocks now live at message-text alignment (no leading
-   chevron column to escape into), so their headers and bodies share a
-   common left edge with the model's text. */
 [data-slot='aui_assistant-message-content'] > [data-slot='tool-block'],
 [data-slot='aui_assistant-message-content'] > [data-slot='aui_thinking-disclosure'] {
   width: 100%;
@@ -1085,13 +1098,10 @@ canvas {
   white-space: inherit;
 }
 
-/* Streamdown's adapter wraps code fences in a `data-streamdown="code-block"`
-   container with its own card chrome. We render our own <CodeCard>, so this
-   strips the upstream chrome down to a layout-only passthrough. */
 [data-slot='aui_assistant-message-content'] .aui-md [data-streamdown='code-block'] {
   contain: none;
   overflow: visible;
-  margin-block: var(--paragraph-gap) 0 !important;
+  margin-block: 0.45rem 0 !important;
   padding: 0 !important;
   gap: 0 !important;
   border: 0 !important;
@@ -1105,11 +1115,7 @@ canvas {
 }
 
 [data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card'] {
-  /* Streamdown nests blocks, so the container's child-combinator rhythm can't
-     reach the card. Carry the paragraph gap on the card itself (top-owned);
-     collapses cleanly with the wrapper's margin when one is present, and the
-     first-child reset still flushes a leading code block. */
-  margin-block: var(--paragraph-gap) 0;
+  margin-block: 0.45rem 0;
   position: relative;
   transition:
     border-color 180ms ease-out,
@@ -1121,10 +1127,10 @@ canvas {
   animation:
     code-card-stream-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both,
     code-card-stream-glow 1.8s ease-in-out 180ms infinite alternate;
-  border-color: color-mix(in srgb, var(--dt-ring) 24%, var(--ui-stroke-tertiary));
+  border-color: color-mix(in srgb, var(--color-ring) 24%, var(--color-border));
   box-shadow:
-    0 0 0 0.0625rem color-mix(in srgb, var(--dt-ring) 10%, transparent),
-    0 0.625rem 1.75rem color-mix(in srgb, var(--dt-ring) 8%, transparent);
+    0 0 0 0.0625rem color-mix(in srgb, var(--color-ring) 10%, transparent),
+    0 0.625rem 1.75rem color-mix(in srgb, var(--color-ring) 8%, transparent);
 }
 
 [data-slot='aui_assistant-message-content']
@@ -1136,9 +1142,9 @@ canvas {
 }
 
 [data-slot='aui_assistant-message-content'] .aui-md :not(pre) > code {
-  border: 0.0625rem solid var(--ui-inline-code-border);
-  background: var(--ui-inline-code-background);
-  color: var(--ui-inline-code-foreground);
+  border: 0.0625rem solid var(--color-code-border);
+  background: var(--color-code-bg);
+  color: var(--color-code-fg);
 }
 
 [data-slot='aui_assistant-message-content'] .aui-md :where(.aui-shiki, .aui-shiki > pre) {
@@ -1160,10 +1166,6 @@ canvas {
   margin-block-end: 0 !important;
 }
 
-/* Tool / thinking blocks are scaffolding around the model's reply, so we
-   keep them transparent and fade them slightly. The reading column (prose)
-   stays at full strength; scaffolding lifts back to full opacity on
-   hover/focus so it stays legible when the user actually wants to read it. */
 [data-slot='tool-block'],
 [data-slot='aui_thinking-disclosure'] {
   background: transparent !important;
@@ -1179,28 +1181,19 @@ canvas {
   opacity: 1;
 }
 
-/* Conversation block rhythm. assistant-ui renders each range as a direct child
-   of the message content with no per-part wrapper, so adjacency rules cover
-   every pairing — first block needs no reset, nested tool rows are untouched.
-   Two tiers: scaffolding (tool / thinking) gets a roomy block gap so it reads
-   as separate from the reply; consecutive prose collapses to a tight paragraph
-   rhythm so split-out text parts don't look like a big gap. */
-/* Scaffolding adjacent to anything → roomy block gap. */
 [data-slot='aui_assistant-message-content']
   > :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'])
   + :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], .aui-md),
 [data-slot='aui_assistant-message-content']
   > .aui-md
   + :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure']) {
-  margin-top: var(--turn-block-gap);
+  margin-top: 0.75rem;
 }
 
-/* Prose ↔ prose → tight paragraph rhythm, matching in-block paragraph spacing. */
 [data-slot='aui_assistant-message-content'] > .aui-md + .aui-md {
-  margin-top: var(--paragraph-gap);
+  margin-top: 0.45rem;
 }
 
-/* Message action bars — flat icon hits with default dim; only the hovered/focused control is full-strength. */
 [data-slot='aui_msg-actions'] button {
   border: 0;
   border-radius: 0;
@@ -1224,7 +1217,7 @@ canvas {
 
 [data-slot='aui_msg-actions'] button:hover {
   background: transparent;
-  color: var(--color-foreground);
+  color: var(--color-fg);
   opacity: 1;
 }
 
@@ -1241,9 +1234,6 @@ canvas {
   height: 0.875rem;
 }
 
-/* Live thinking preview window. Pairs with the ResizeObserver in
-   ThinkingDisclosure that pins scrollTop to the bottom — older lines fade
-   into the top mask while the latest tokens settle in below. */
 .thinking-preview {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, black 28%, black 100%);
@@ -1254,7 +1244,6 @@ canvas {
     opacity: 0.74;
     transform: translateY(0.375rem);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1263,17 +1252,16 @@ canvas {
 
 @keyframes code-card-stream-glow {
   from {
-    border-color: color-mix(in srgb, var(--dt-ring) 18%, var(--ui-stroke-tertiary));
+    border-color: color-mix(in srgb, var(--color-ring) 18%, var(--color-border));
     box-shadow:
-      0 0 0 0.0625rem color-mix(in srgb, var(--dt-ring) 6%, transparent),
-      0 0.5rem 1.5rem color-mix(in srgb, var(--dt-ring) 5%, transparent);
+      0 0 0 0.0625rem color-mix(in srgb, var(--color-ring) 6%, transparent),
+      0 0.5rem 1.5rem color-mix(in srgb, var(--color-ring) 5%, transparent);
   }
-
   to {
-    border-color: color-mix(in srgb, var(--dt-ring) 32%, var(--ui-stroke-tertiary));
+    border-color: color-mix(in srgb, var(--color-ring) 32%, var(--color-border));
     box-shadow:
-      0 0 0 0.0625rem color-mix(in srgb, var(--dt-ring) 12%, transparent),
-      0 0.75rem 2rem color-mix(in srgb, var(--dt-ring) 10%, transparent);
+      0 0 0 0.0625rem color-mix(in srgb, var(--color-ring) 12%, transparent),
+      0 0.75rem 2rem color-mix(in srgb, var(--color-ring) 10%, transparent);
   }
 }
 
@@ -1283,9 +1271,10 @@ canvas {
   }
 }
 
-/* ── Keybind panel / edit overlay: small key chips ──────────────────────────
-   A quiet `kbd`-style chip shared by the shortcuts panel and the on-screen
-   editor so both read as the same control. No animation, no glow. */
+/* ============================================================
+   KBD CAP UTILITIES
+   ============================================================ */
+
 .kbd-cap {
   display: inline-grid;
   place-items: center;
@@ -1293,228 +1282,320 @@ canvas {
   height: 1.4rem;
   padding: 0 0.4rem;
   border-radius: 0.375rem;
-  font-family: var(--dt-font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 500;
   line-height: 1;
-  color: color-mix(in srgb, var(--dt-foreground) 82%, transparent);
-  background: color-mix(in srgb, var(--ui-bg-elevated) 70%, transparent);
-  border: 1px solid var(--ui-stroke-secondary);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ui-stroke-tertiary) 50%, transparent);
+  color: color-mix(in srgb, var(--color-fg) 82%, transparent);
+  background: color-mix(in srgb, var(--color-popover) 70%, transparent);
+  border: 1px solid var(--color-border);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-border) 50%, transparent);
 }
 
-/* Unbound slot: a hollow dashed chip inviting a binding. */
 .kbd-cap--ghost {
-  color: color-mix(in srgb, var(--dt-foreground) 42%, transparent);
+  color: color-mix(in srgb, var(--color-fg) 42%, transparent);
   background: none;
   border-style: dashed;
-  border-color: var(--ui-stroke-tertiary);
+  border-color: var(--color-border);
   box-shadow: none;
   font-style: italic;
 }
 
-/* Waiting for a keypress: solid accent, no motion. */
 .kbd-capturing {
-  color: var(--theme-primary);
-  border-color: color-mix(in srgb, var(--theme-primary) 55%, var(--ui-stroke-secondary)) !important;
+  color: var(--color-primary);
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border)) !important;
   border-style: solid;
-  background: color-mix(in srgb, var(--theme-primary) 9%, var(--ui-bg-elevated));
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-popover));
   box-shadow: none;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   AetherOS Premium Animations
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ============================================================
+   PRIVACY INDICATORS
+   ============================================================ */
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.privacy-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-badge);
+  font-size: var(--text-caption-sm);
+  font-weight: 500;
 }
 
-@keyframes slideUp {
-  from { 
-    opacity: 0;
-    transform: translateY(8px);
+.privacy-indicator-local {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+.privacy-indicator-cloud {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  border: 1px solid color-mix(in srgb, var(--color-info) 30%, transparent);
+}
+
+.privacy-indicator-hybrid {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
+}
+
+/* ============================================================
+   STATUS DOT UTILITIES
+   ============================================================ */
+
+.status-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.status-dot-running { background: var(--color-status-running); }
+.status-dot-pending { background: var(--color-status-pending); }
+.status-dot-success { background: var(--color-status-success); }
+.status-dot-error { background: var(--color-status-error); }
+.status-dot-warning { background: var(--color-status-warning); }
+.status-dot-idle { background: var(--color-status-idle); }
+.status-dot-paused { background: var(--color-status-paused); }
+.status-dot-blocked { background: var(--color-status-blocked); }
+.status-dot-offline { background: var(--color-status-offline); }
+
+/* ============================================================
+   BADGE UTILITIES
+   ============================================================ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-badge);
+  font-size: var(--text-caption-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.badge-primary {
+  background: var(--color-primary);
+  color: var(--color-primary-fg);
+}
+
+.badge-secondary {
+  background: var(--color-secondary);
+  color: var(--color-secondary-fg);
+}
+
+.badge-success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+.badge-warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
+}
+
+.badge-destructive {
+  background: color-mix(in srgb, var(--color-destructive) 15%, transparent);
+  color: var(--color-destructive);
+  border: 1px solid color-mix(in srgb, var(--color-destructive) 30%, transparent);
+}
+
+.badge-outline {
+  background: transparent;
+  color: var(--color-fg-muted);
+  border: 1px solid var(--color-border);
+}
+
+/* ============================================================
+   EMPTY STATE UTILITY
+   ============================================================ */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-page-padding);
+  text-align: center;
+  color: var(--color-fg-muted);
+}
+
+.empty-state-icon {
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.empty-state-title {
+  font-size: var(--text-h5);
+  font-weight: 600;
+  color: var(--color-fg);
+  margin-bottom: 0.5rem;
+}
+
+.empty-state-description {
+  font-size: var(--text-body-sm);
+  max-width: 20rem;
+  margin-bottom: 1.5rem;
+}
+
+.empty-state-action {
+  margin-top: 0.5rem;
+}
+
+/* ============================================================
+   ERROR STATE UTILITY
+   ============================================================ */
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-page-padding);
+  text-align: center;
+  color: var(--color-destructive);
+}
+
+.error-state-icon {
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1rem;
+}
+
+.error-state-title {
+  font-size: var(--text-h5);
+  font-weight: 600;
+  color: var(--color-fg);
+  margin-bottom: 0.5rem;
+}
+
+.error-state-description {
+  font-size: var(--text-body-sm);
+  color: var(--color-fg-muted);
+  max-width: 20rem;
+  margin-bottom: 1.5rem;
+}
+
+.error-state-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ============================================================
+   CARD UTILITY
+   ============================================================ */
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--animate-duration-fast) var(--animate-ease-standard), box-shadow var(--animate-duration-fast) var(--animate-ease-standard);
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.card-elevated {
+  box-shadow: var(--shadow-dropdown);
+}
+
+.card-interactive {
+  cursor: pointer;
+}
+
+.card-interactive:active {
+  box-shadow: var(--shadow-level1);
+}
+
+/* ============================================================
+   DIVIDER UTILITY
+   ============================================================ */
+
+.divider {
+  height: 1px;
+  background: var(--color-border);
+  border: none;
+}
+
+.divider-vertical {
+  width: 1px;
+  height: 100%;
+  background: var(--color-border);
+  border: none;
+}
+
+/* ============================================================
+   TRANSITION UTILITIES
+   ============================================================ */
+
+.transition-standard {
+  transition: all var(--animate-duration-fast) var(--animate-ease-standard);
+}
+
+.transition-colors-only {
+  transition: color var(--animate-duration-fast) var(--animate-ease-standard),
+              background-color var(--animate-duration-fast) var(--animate-ease-standard),
+              border-color var(--animate-duration-fast) var(--animate-ease-standard);
+}
+
+.transition-transform {
+  transition: transform var(--animate-duration-fast) var(--animate-ease-standard);
+}
+
+.transition-shadow {
+  transition: box-shadow var(--animate-duration-fast) var(--animate-ease-standard);
+}
+
+/* ============================================================
+   LAYOUT UTILITIES
+   ============================================================ */
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grid-auto-fit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-card-gap);
+}
+
+/* ============================================================
+   PRINT STYLES
+   ============================================================ */
+
+@media print {
+  .no-print {
+    display: none !important;
   }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
+
+  .print-only {
+    display: block !important;
   }
-}
 
-@keyframes slideDown {
-  from { 
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes blurIn {
-  from { 
-    opacity: 0;
-    filter: blur(4px);
-  }
-  to { 
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
-  }
-}
-
-@keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* AetherOS Animation Classes */
-.animate-fade-in {
-  animation: fadeIn 200ms ease-out;
-}
-
-.animate-slide-up {
-  animation: slideUp 250ms ease-out;
-}
-
-.animate-slide-down {
-  animation: slideDown 250ms ease-out;
-}
-
-.animate-blur-in {
-  animation: blurIn 300ms ease-out;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 2s ease-in-out infinite;
-}
-
-.animate-gradient {
-  background-size: 200% 200%;
-  animation: gradientShift 3s ease infinite;
-}
-
-/* AetherOS Glassmorphism Classes */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-}
-
-.glass-heavy {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur-heavy));
-  -webkit-backdrop-filter: blur(var(--glass-blur-heavy));
-  border: 1px solid var(--glass-border);
-}
-
-.glass-light {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur-light));
-  -webkit-backdrop-filter: blur(var(--glass-blur-light));
-  border: 1px solid var(--glass-border);
-}
-
-/* AetherOS Premium Card */
-.aetheros-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-premium-md);
-  box-shadow: var(--shadow-premium);
-  transition: all 200ms ease-out;
-}
-
-.aetheros-card:hover {
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: var(--shadow-premium-lg);
-  transform: translateY(-2px);
-}
-
-/* AetherOS Gradient Border */
-.gradient-border {
-  position: relative;
-  background: var(--glass-bg);
-  border-radius: var(--radius-premium-md);
-}
-
-.gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--brand-gradient);
-  -webkit-mask: 
-    linear-gradient(#fff 0 0) content-box, 
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* AetherOS Focus States */
-.focus-ring {
-  outline: none;
-}
-
-.focus-ring:focus-visible {
-  box-shadow: var(--focus-ring-shadow);
-  border-color: var(--focus-ring-color);
-}
-
-/* AetherOS Button Hover Effects */
-.hover-lift {
-  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.hover-lift:active {
-  transform: translateY(0);
-}
-
-/* AetherOS Glow Effects */
-.glow-blue {
-  box-shadow: var(--shadow-glow-blue);
-}
-
-.glow-cyan {
-  box-shadow: var(--shadow-glow-cyan);
-}
-
-.glow-purple {
-  box-shadow: var(--shadow-glow-purple);
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in,
-  .animate-slide-up,
-  .animate-slide-down,
-  .animate-blur-in,
-  .animate-pulse-glow,
-  .animate-gradient {
-    animation: none;
-  }
-  
-  .hover-lift:hover {
-    transform: none;
+  body {
+    background: white !important;
+    color: black !important;
   }
 }

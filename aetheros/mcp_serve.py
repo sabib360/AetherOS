@@ -13,8 +13,8 @@ Matches OpenClaw's 9-tool MCP channel bridge surface:
 Plus: channels_list (Aetheros-specific extra)
 
 Usage:
-    hermes mcp serve
-    hermes mcp serve --verbose
+    aetheros mcp serve
+    aetheros mcp serve --verbose
 
 MCP client config (e.g. claude_desktop_config.json):
     {
@@ -855,6 +855,156 @@ def create_mcp_server(event_bridge: Optional[EventBridge] = None) -> "FastMCP":
 
         result = bridge.respond_to_approval(id, decision)
         return json.dumps(result, indent=2)
+
+    # -- memory_os tools (Master 18) ---------------------------------------
+    # Authorization: every tool operates under a least-privileged tool
+    # AccessContext — no sensitive items, no org/system scope, and stores land
+    # as CANDIDATE (external content can never create authoritative memory).
+
+    def _memory_manager():
+        from agent.memory_os.manager import MemoryManager
+
+        return MemoryManager()
+
+    def _memory_ctx():
+        from agent.memory_os.security import AccessContext, ActorKind
+
+        return AccessContext(kind=ActorKind.TOOL, actor_id="mcp",
+                             tool_id="mcp", roles=frozenset({"tool"}))
+
+    @mcp.tool()
+    def memory_search(query: str, top_k: int = 5) -> str:
+        """Search the user's unified memory. Returns stored memories only.
+
+        Args:
+            query: What to look up.
+            top_k: Maximum number of hits to return.
+        """
+        try:
+            mgr = _memory_manager()
+            res = mgr.search(query or "", _memory_ctx(), top_k=max(1, min(top_k, 20)))
+            return json.dumps({
+                "query": query,
+                "hits": [{
+                    "memory_id": h.item.memory_id,
+                    "type": h.item.type.value,
+                    "content": h.item.content,
+                    "confidence": h.item.confidence.value,
+                    "score": h.score,
+                    "explanation": h.explanation(),
+                } for h in res.hits],
+            }, indent=2)
+        except Exception as exc:
+            return json.dumps({"error": str(exc)})
+
+    @mcp.tool()
+    def memory_get(memory_id: str) -> str:
+        """Fetch one stored memory by id, with provenance.
+
+        Args:
+            memory_id: The memory identifier from memory_search/memory_list.
+        """
+        try:
+            mgr = _memory_manager()
+            item = mgr.get(memory_id, _memory_ctx())
+            if item is None:
+                return json.dumps({"error": "not found or not authorized"})
+            return json.dumps({
+                "memory_id": item.memory_id,
+                "type": item.type.value,
+                "content": item.content,
+                "scope": item.scope.value,
+                "confidence": item.confidence.value,
+                "source_type": item.source_type.value,
+                "provenance": item.provenance.to_dict(),
+                "created_at": item.created_at,
+            }, indent=2)
+        except Exception as exc:
+            return json.dumps({"error": str(exc)})
+
+    @mcp.tool()
+    def memory_store(content: str, type: str = "semantic") -> str:
+        """Store a candidate long-term memory (requires user approval to activate).
+
+        Args:
+            content: The fact or note to remember.
+            type: One of semantic|episodic|preference|project|task.
+        """
+        try:
+            from agent.memory_os.models import MemoryType as MT, Sensitivity
+
+            allowed = {"semantic", "episodic", "preference", "project", "task"}
+            if type not in allowed:
+                return json.dumps({"error": f"type must be one of {sorted(allowed)}"})
+            mgr = _memory_manager()
+            outcome = mgr.remember(
+                content,
+                type_=MT(type),
+                source_type=_memory_source_type(),
+                scope=_memory_scope_for(type),
+                sensitivity=Sensitivity.INTERNAL,
+                actor="mcp",
+                channel=f"mcp",
+                ctx=_memory_ctx(),
+            )
+            return json.dumps({
+                "stored": outcome.effective_status.value,
+                "memory_id": outcome.item.memory_id,
+                "needs_confirmation": outcome.needs_confirmation,
+            }, indent=2)
+        except Exception as exc:
+            return json.dumps({"error": str(exc)})
+
+    def _memory_source_type():
+        from agent.memory_os.models import SourceType
+
+        return SourceType.TOOL
+
+    def _memory_scope_for(type_name: str):
+        from agent.memory_os.models import MemoryScope
+
+        return {"project": MemoryScope.PROJECT}.get(type_name, MemoryScope.USER)
+
+    @mcp.tool()
+    def memory_forget(memory_id: str) -> str:
+        """Forget (permanently delete) one stored memory by id.
+
+        Args:
+            memory_id: The memory identifier to delete.
+        """
+        try:
+            mgr = _memory_manager()
+            result = mgr.forget(memory_id, _memory_ctx())
+            return json.dumps(result, indent=2)
+        except Exception as exc:
+            return json.dumps({"error": str(exc)})
+
+    @mcp.tool()
+    def memory_list(memory_type: str = "", limit: int = 25) -> str:
+        """List stored memories visible to this tool.
+
+        Args:
+            memory_type: Optional filter (semantic|episodic|preference|project|task).
+            limit: Maximum entries to return.
+        """
+        try:
+            mgr = _memory_manager()
+            types = [memory_type] if memory_type else None
+            items = mgr.list(_memory_ctx(), types=types,
+                             limit=max(1, min(limit, 100)))
+            return json.dumps({
+                "count": len(items),
+                "items": [{
+                    "memory_id": i.memory_id,
+                    "type": i.type.value,
+                    "summary": i.summary or i.content[:80],
+                    "status": i.status.value,
+                    "scope": i.scope.value,
+                    "confidence": i.confidence.value,
+                } for i in items],
+            }, indent=2)
+        except Exception as exc:
+            return json.dumps({"error": str(exc)})
 
     return mcp
 

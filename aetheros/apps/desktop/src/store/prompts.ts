@@ -22,6 +22,8 @@ interface KeyedPrompt {
 
 interface PromptStore<T extends KeyedPrompt> {
   $active: ReadableAtom<null | T>
+  /** All parked prompts across sessions (for center views). */
+  $all: ReadableAtom<Record<string, T>>
   clear: (sessionId?: string | null, requestId?: string) => void
   reset: () => void
   set: (request: T) => void
@@ -37,6 +39,7 @@ function keyedPromptStore<T extends KeyedPrompt>(): PromptStore<T> {
 
   return {
     $active: computed([$all, $activeSessionId], (all, activeId) => all[keyFor(activeId)] ?? null),
+    $all,
     reset: () => $all.set({}),
     set: request => $all.set({ ...$all.get(), [keyFor(request.sessionId)]: request }),
     clear(sessionId, requestId) {
@@ -91,6 +94,8 @@ const secret = keyedPromptStore<SecretRequest>()
 export const $approvalRequest = approval.$active
 export const setApprovalRequest = approval.set
 export const clearApprovalRequest = approval.clear
+/** Every parked approval across all sessions (Approvals Center source). */
+export const $allApprovalRequests = approval.$all
 
 export const $sudoRequest = sudo.$active
 export const setSudoRequest = sudo.set
