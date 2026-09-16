@@ -75,6 +75,7 @@ environments/benchmarks/evals/
 aetheros_cli/web_dist/
 apps/desktop/build/
 apps/desktop/dist/
+apps/desktop/dist-packaged/
 apps/desktop/release/
 apps/desktop/*.tsbuildinfo
 
