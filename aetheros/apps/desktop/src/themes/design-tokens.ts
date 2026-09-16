@@ -68,7 +68,7 @@ export const boxShadow = {
   focus: '0 0 0 1px var(--ring-color, transparent)',
   card: '0 1px 3px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08)',
   elevated: '0 4px 12px rgb(0 0 0 / 0.25)',
-  high: '0 8px 24px rgb(0 0 0 / �.35)',
+  high: '0 8px 24px rgb(0 0 0 / 0.35)',
 } as const;
 
 /** Strict layering contract — prevents ad-hoc z-index races. */

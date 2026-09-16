@@ -36,6 +36,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build @aetheros/shared
+        # Rebuild the shared workspace from source so packaging validation
+        # never consumes a stale committed dist/ (CI #8 class of failure).
+        run: npm run build --workspace @aetheros/shared
+
       - name: Validate Linux packaging
         run: npm run dist:linux:validate
         working-directory: apps/desktop
@@ -71,6 +76,11 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Build @aetheros/shared
+        # Rebuild the shared workspace from source so renderer tests and the
+        # production bundle never consume a stale committed dist/ (CI #8).
+        run: npm run build --workspace @aetheros/shared
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
@@ -119,7 +129,7 @@ jobs:
           cat linux-artifacts.sha256
 
       - name: Generate SBOM
-        uses: anchore/sbom-action@0e4b8d85a7e8e474a5c8a5c8e8e8e8e8e8e8e8e8e  # v0
+        uses: anchore/sbom-action@7b9c33f0a390a5b881ab09081c392146904e254ac  # v0.20.7
         with:
           path: dist-packaged/
           format: spdx-json
@@ -171,6 +181,11 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Build @aetheros/shared
+        # Rebuild the shared workspace from source so renderer tests and the
+        # production bundle never consume a stale committed dist/ (CI #8).
+        run: npm run build --workspace @aetheros/shared
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
@@ -240,6 +255,11 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Build @aetheros/shared
+        # Rebuild the shared workspace from source so renderer tests and the
+        # production bundle never consume a stale committed dist/ (CI #8).
+        run: npm run build --workspace @aetheros/shared
 
       - name: Run renderer tests
         run: npm run test:ui -- --run

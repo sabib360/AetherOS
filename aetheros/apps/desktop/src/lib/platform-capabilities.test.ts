@@ -62,6 +62,34 @@ describe('platform capability registry', () => {
   })
 })
 
+describe('module contract (CI #8 regression)', () => {
+  it('exposes resolvePlatform/capabilityLevel as callable functions', () => {
+    // Guards the stale-dist failure mode where the @aetheros/shared import
+    // resolved to an empty module object ("resolvePlatform is not a function").
+    expect(typeof resolvePlatform).toBe('function')
+    expect(typeof capabilityLevel).toBe('function')
+  })
+
+  it('registry entries are deterministic across repeated lookups', () => {
+    for (const platform of Object.keys(PLATFORM_CAPABILITIES)) {
+      for (const key of ALL_KEYS) {
+        const pid = platform as Parameters<typeof capabilityLevel>[0]
+        expect(capabilityLevel(pid, key)).toBe(capabilityLevel(pid, key))
+        expect(capabilityLevel(pid, key)).toBe(PLATFORM_CAPABILITIES[pid][key])
+      }
+    }
+
+    expect(resolvePlatform('win32')).toBe(resolvePlatform('win32'))
+    expect(resolvePlatform('linux', 'wayland')).toBe(resolvePlatform('linux', 'wayland'))
+  })
+
+  it('registry covers exactly the known platform ids, nothing more', () => {
+    expect(Object.keys(PLATFORM_CAPABILITIES).sort()).toEqual(
+      ['ios', 'linux-desktop-wayland', 'linux-desktop-x11', 'macos-desktop', 'windows-desktop'].sort(),
+    )
+  })
+})
+
 describe('shared semantics', () => {
   it('approval choices match the backend contract exactly', () => {
     expect(APPROVAL_CHOICES).toEqual(['once', 'session', 'always', 'deny'])
