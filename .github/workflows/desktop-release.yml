@@ -336,6 +336,116 @@ jobs:
         run: sha256sum -c windows-artifacts.sha256
         working-directory: windows-down
 
+  # SLSA build-provenance attestations for every release installer + SBOM
+  # (Master 85). Runs only after the integrity gate passes, so a SHA mismatch
+  # fails closed before anything is attested. Subjects are the exact bytes
+  # uploaded as CI artifacts / release assets — never intermediates.
+  provenance:
+    name: Attest release provenance (SLSA)
+    needs: [artifact-integrity-check, build-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aetheros-linux-artifacts
+          path: linux-down
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aetheros-windows-artifacts
+          path: windows-down
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aetheros-macos-artifacts
+          path: macos-down
+
+      - name: Resolve macOS subject paths
+        # linux/win artifact names are arch-pinned (x64) by the electron-builder
+        # config; macOS builds for the host arch, so resolve via glob.
+        run: |
+          set -euo pipefail
+          MAC_DMG=$(ls macos-down/dist-packaged/AetherOS-*-macOS-*.dmg)
+          MAC_ZIP=$(ls macos-down/dist-packaged/AetherOS-*-macOS-*.zip)
+          echo "MAC_DMG=$MAC_DMG" >> "$GITHUB_ENV"
+          echo "MAC_ZIP=$MAC_ZIP" >> "$GITHUB_ENV"
+          echo "MAC_DMG_NAME=$(basename "$MAC_DMG")" >> "$GITHUB_ENV"
+          echo "MAC_ZIP_NAME=$(basename "$MAC_ZIP")" >> "$GITHUB_ENV"
+
+      - name: Attest Linux AppImage
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: linux-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-linux-x64.AppImage
+          subject-name: AetherOS-${{ github.event.inputs.version }}-linux-x64.AppImage
+
+      - name: Attest Linux deb
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: linux-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-linux-x64.deb
+          subject-name: AetherOS-${{ github.event.inputs.version }}-linux-x64.deb
+
+      - name: Attest Linux rpm
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: linux-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-linux-x64.rpm
+          subject-name: AetherOS-${{ github.event.inputs.version }}-linux-x64.rpm
+
+      - name: Attest Linux SBOM
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: linux-down/linux-sbom.spdx.json
+          subject-name: linux-sbom.spdx.json
+
+      - name: Attest Windows installer
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: windows-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-win-x64.exe
+          subject-name: AetherOS-${{ github.event.inputs.version }}-win-x64.exe
+
+      - name: Attest Windows MSI
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: windows-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-win-x64.msi
+          subject-name: AetherOS-${{ github.event.inputs.version }}-win-x64.msi
+
+      - name: Attest Windows portable
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: windows-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-win-x64-portable.exe
+          subject-name: AetherOS-${{ github.event.inputs.version }}-win-x64-portable.exe
+
+      - name: Attest Windows blockmap
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: windows-down/dist-packaged/AetherOS-${{ github.event.inputs.version }}-win-x64.exe.blockmap
+          subject-name: AetherOS-${{ github.event.inputs.version }}-win-x64.exe.blockmap
+
+      - name: Attest Windows SBOM
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: windows-down/windows-sbom.spdx.json
+          subject-name: windows-sbom.spdx.json
+
+      - name: Attest macOS DMG
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: ${{ env.MAC_DMG }}
+          subject-name: ${{ env.MAC_DMG_NAME }}
+
+      - name: Attest macOS ZIP
+        uses: actions/attest-build-provenance@ef244123eb79f279fbd1117c15b885c8a9c94c1d0  # v3
+        with:
+          subject-path: ${{ env.MAC_ZIP }}
+          subject-name: ${{ env.MAC_ZIP_NAME }}
+
   # macOS build
   build-macos:
     name: Build macOS (DMG, ZIP, PKG)
