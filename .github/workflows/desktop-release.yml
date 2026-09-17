@@ -151,22 +151,27 @@ jobs:
           cat linux-artifacts.sha256
 
       - name: Generate SBOM
+        # NOTE: uses: steps ignore defaults.run.working-directory and resolve
+        # paths from $GITHUB_WORKSPACE (repo root), so all paths below are
+        # workspace-relative (aetheros/apps/desktop/...). CI run 35178702673
+        # proved bare dist-packaged/ resolves to a nonexistent dir and makes
+        # syft fail with "no source providers were able to resolve the input".
         uses: anchore/sbom-action@v0
         with:
-          path: dist-packaged/
+          path: aetheros/apps/desktop/dist-packaged/
           format: spdx-json
-          output-file: linux-sbom.spdx.json
+          output-file: aetheros/apps/desktop/linux-sbom.spdx.json
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aetheros-linux-artifacts
           path: |
-            dist-packaged/AetherOS-*-linux-x64.AppImage
-            dist-packaged/AetherOS-*-linux-x64.deb
-            dist-packaged/AetherOS-*-linux-x64.rpm
-            linux-artifacts.sha256
-            linux-sbom.spdx.json
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-linux-x64.AppImage
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-linux-x64.deb
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-linux-x64.rpm
+            aetheros/apps/desktop/linux-artifacts.sha256
+            aetheros/apps/desktop/linux-sbom.spdx.json
           retention-days: 30
 
       - name: Upload Linux artifacts to release
@@ -178,11 +183,11 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
-            dist-packaged/AetherOS-*-linux-x64.AppImage
-            dist-packaged/AetherOS-*-linux-x64.deb
-            dist-packaged/AetherOS-*-linux-x64.rpm
-            linux-artifacts.sha256
-            linux-sbom.spdx.json
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-linux-x64.AppImage
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-linux-x64.deb
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-linux-x64.rpm
+            aetheros/apps/desktop/linux-artifacts.sha256
+            aetheros/apps/desktop/linux-sbom.spdx.json
 
   # Windows build (existing)
   build-windows:
@@ -266,22 +271,24 @@ jobs:
           cat windows-artifacts.sha256
 
       - name: Generate SBOM
+        # NOTE: uses: steps resolve paths from $GITHUB_WORKSPACE (repo root),
+        # not defaults.run.working-directory — see Linux SBOM note above.
         uses: anchore/sbom-action@v0
         with:
-          path: dist-packaged/
+          path: aetheros/apps/desktop/dist-packaged/
           format: spdx-json
-          output-file: windows-sbom.spdx.json
+          output-file: aetheros/apps/desktop/windows-sbom.spdx.json
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aetheros-windows-artifacts
           path: |
-            dist-packaged/AetherOS-*-win-x64.exe
-            dist-packaged/AetherOS-*-win-x64.msi
-            dist-packaged/AetherOS-*-win-x64-portable.exe
-            windows-artifacts.sha256
-            windows-sbom.spdx.json
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.exe
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.msi
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe
+            aetheros/apps/desktop/windows-artifacts.sha256
+            aetheros/apps/desktop/windows-sbom.spdx.json
           retention-days: 30
 
       - name: Upload Windows artifacts to release
@@ -293,11 +300,11 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
-            dist-packaged/AetherOS-*-win-x64.exe
-            dist-packaged/AetherOS-*-win-x64.msi
-            dist-packaged/AetherOS-*-win-x64-portable.exe
-            windows-artifacts.sha256
-            windows-sbom.spdx.json
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.exe
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64.msi
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-win-x64-portable.exe
+            aetheros/apps/desktop/windows-artifacts.sha256
+            aetheros/apps/desktop/windows-sbom.spdx.json
 
   # Cross-check: BUILD SHA vs DOWNLOAD SHA must match (Master 78 §34).
   # Fails closed — a mismatch stops the release before any publish step.
@@ -401,14 +408,16 @@ jobs:
           cat macos-artifacts.sha256
 
       - name: Upload macOS artifacts
+        # NOTE: uses: steps resolve paths from $GITHUB_WORKSPACE (repo root),
+        # not defaults.run.working-directory — see Linux SBOM note above.
         uses: actions/upload-artifact@v4
         with:
           name: aetheros-macos-artifacts
           path: |
-            dist-packaged/AetherOS-*-macOS-*.dmg
-            dist-packaged/AetherOS-*-macOS-*.zip
-            dist-packaged/AetherOS-*-macOS-*.pkg
-            macos-artifacts.sha256
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-macOS-*.dmg
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-macOS-*.zip
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-macOS-*.pkg
+            aetheros/apps/desktop/macos-artifacts.sha256
           retention-days: 30
 
       - name: Upload macOS artifacts to release
@@ -420,7 +429,7 @@ jobs:
           draft: false
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
-            dist-packaged/AetherOS-*-macOS-*.dmg
-            dist-packaged/AetherOS-*-macOS-*.zip
-            dist-packaged/AetherOS-*-macOS-*.pkg
-            macos-artifacts.sha256
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-macOS-*.dmg
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-macOS-*.zip
+            aetheros/apps/desktop/dist-packaged/AetherOS-*-macOS-*.pkg
+            aetheros/apps/desktop/macos-artifacts.sha256

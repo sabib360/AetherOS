@@ -224,10 +224,16 @@ function bundlePythonRuntime(sourceVenv) {
 }
 
 /**
- * Deep-copy a fully-resolved virtual environment using Node.js recursive
- * file copy (fs.cpSync, available since Node 16). On POSIX, symlinks are
- * preserved by default; on Windows, we recursively walk the tree so that
- * junction points and file attributes survive.
+ * Deep-copy a fully-resolved virtual environment without preserving
+ * symlinks. uv-created venvs link the interpreter binaries (POSIX:
+ * `.venv/bin/python` -> absolute path of the base interpreter; Windows:
+ * junction points into the uv Python install). Preserving those links
+ * bakes build-machine-absolute paths into the bundle — on macOS
+ * `codesign --verify --deep --strict` then fails the packaged app with
+ * "invalid destination for symbolic link in bundle" (CI run 35178702673).
+ * We therefore materialize file symlinks as real file copies and skip
+ * directory symlinks entirely (same safety rationale as the original
+ * Windows-only walker: never pull in the system Python installation).
  */
 function copyVenv(src, dest) {
   if (fs.existsSync(dest)) {
@@ -239,15 +245,9 @@ function copyVenv(src, dest) {
   // Create parent directory
   fs.mkdirSync(path.dirname(dest), { recursive: true })
 
-  if (IS_WINDOWS) {
-    // On Windows, use manual recursive copy to handle junctions properly.
-    // fs.cpSync with recursive:true works on Node 16.7+ but can fail on
-    // deeply nested junction points in the uv python venv.
-    copyRecursiveSync(src, dest)
-  } else {
-    // POSIX: use recursive copy with preserve timestamps.
-    fs.cpSync(src, dest, { recursive: true, preserveTimestamps: true, errorOnExist: false })
-  }
+  // All platforms use the symlink-safe walker: fs.cpSync would preserve
+  // absolute symlinks into the bundle (fatal for macOS codesign --strict).
+  copyRecursiveSync(src, dest)
 
   console.log('[bundle-python] Venv copy complete')
 
@@ -298,8 +298,11 @@ function patchPyvenvCfg(venvDir) {
 }
 
 /**
- * Recursive directory copy that handles Windows junction points.
- * Uses fs.cpSync with force mode which overwrites existing files.
+ * Recursive directory copy that materializes file symlinks as real files
+ * and skips directory symlinks. Cross-platform: handles Windows junction
+ * points AND POSIX absolute/relative symlinks (uv venv interpreter links).
+ * Uses fs.copyFileSync which preserves permission bits, so copied
+ * interpreter binaries stay executable.
  */
 function copyRecursiveSync(src, dest) {
   const stats = fs.statSync(src)
@@ -318,25 +321,26 @@ function copyRecursiveSync(src, dest) {
         fs.copyFileSync(srcPath, destPath)
       } else if (entry.isSymbolicLink()) {
         // SAFETY: Never follow symlinks/junctions to external directories.
-        // A venv's Scripts/python.exe on Windows is typically a file copy,
-        // not a symlink, but if a junction point IS found (e.g., pointing to
-        // C:\Python312), following it would recursively copy the ENTIRE
-        // system Python into the bundle — a multi-GB mistake.
-        // We skip directory symlinks entirely; for file symlinks we attempt
-        // a direct copy of the target file only.
+        // A venv's interpreter is typically a link (POSIX symlink to the
+        // base Python, Windows junction into the uv install); following a
+        // directory link would recursively copy the ENTIRE system Python
+        // into the bundle — a multi-GB mistake.
+        // We skip directory symlinks entirely; for file symlinks we copy
+        // the target file's contents so the bundle is fully self-contained
+        // (no absolute build-machine paths survive for macOS codesign).
         try {
           const linkTarget = fs.readlinkSync(srcPath)
-          const linkStat = fs.statSync(srcPath)
-          if (linkStat.isFile() && fs.existsSync(linkTarget)) {
-            const targetStat = fs.statSync(linkTarget)
-            if (targetStat.isFile()) {
-              fs.copyFileSync(linkTarget, destPath)
-            }
+          const absTarget = path.isAbsolute(linkTarget)
+            ? linkTarget
+            : path.resolve(path.dirname(srcPath), linkTarget)
+          const targetStat = fs.statSync(absTarget)
+          if (targetStat.isFile()) {
+            fs.copyFileSync(absTarget, destPath)
           }
           // Directory symlinks are intentionally skipped — they risk
           // pulling in the system Python installation.
         } catch {
-          // Skip unreadable symlinks
+          // Skip unreadable/dangling symlinks
         }
       }
     }
