@@ -340,8 +340,15 @@ jobs:
   # (Master 85). Runs only after the integrity gate passes, so a SHA mismatch
   # fails closed before anything is attested. Subjects are the exact bytes
   # uploaded as CI artifacts / release assets — never intermediates.
+  #
+  # Visibility gate: the attestations API refuses to persist on user-owned
+  # PRIVATE repos ("Feature not available for user-owned private
+  # repositories" — CI run 35185088014). The job is therefore skipped while
+  # this repo is private instead of failing every release; flipping the repo
+  # to public automatically enables it with no workflow change.
   provenance:
     name: Attest release provenance (SLSA)
+    if: github.event.repository.private == false
     needs: [artifact-integrity-check, build-macos]
     runs-on: ubuntu-latest
     timeout-minutes: 20
