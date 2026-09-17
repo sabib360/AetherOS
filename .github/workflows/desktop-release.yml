@@ -110,7 +110,11 @@ jobs:
         run: npm run test:desktop:platforms
 
       - name: Build Linux packages (AppImage, deb, rpm)
-        run: npm run dist:linux
+        # Mirrors `npm run dist:linux` (build + builder) but passes
+        # --publish never: electron-builder's implicit CI publish requires
+        # GH_TOKEN and is redundant — releases are uploaded by the dedicated
+        # softprops/action-gh-release steps below.
+        run: npm run build && npm run builder -- --linux AppImage deb rpm --publish never
         env:
           NODE_OPTIONS: --max-old-space-size=16384
 
@@ -242,7 +246,10 @@ jobs:
         run: npm run dist:win:validate-paths
 
       - name: Package Windows (NSIS, MSI, portable)
-        run: npm run builder -- --win
+        # --publish never: electron-builder's implicit CI publish requires
+        # GH_TOKEN and is redundant — releases are uploaded by the dedicated
+        # softprops/action-gh-release steps below.
+        run: npm run builder -- --win --publish never
         env:
           NODE_OPTIONS: --max-old-space-size=16384
 
@@ -374,7 +381,11 @@ jobs:
         run: npm run test:desktop:platforms
 
       - name: Build macOS packages
-        run: npm run dist:mac
+        # Mirrors `npm run dist:mac` (build + builder) but passes
+        # --publish never: electron-builder's implicit CI publish requires
+        # GH_TOKEN and is redundant — releases are uploaded by the dedicated
+        # softprops/action-gh-release steps below.
+        run: npm run build && npm run builder -- --mac --publish never
         env:
           NODE_OPTIONS: --max-old-space-size=16384
           CODE_SIGNING_ALLOWED: 'NO'
