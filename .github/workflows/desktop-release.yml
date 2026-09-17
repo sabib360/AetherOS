@@ -80,6 +80,29 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
+        # No uv cache (Master 84D Phase 8): correctness first — a cache
+        # must never hide dependency failures. Revisit only after green runs.
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+        working-directory: aetheros
+
+      - name: Install Python dependencies
+        # Creates aetheros/.venv from uv.lock (fails if the lock is stale).
+        # --extra all ships runtime extras (cli/mcp/web/google/...).
+        # dev + matrix extras are intentionally excluded: dev bloats the
+        # shipped bundle, matrix needs Linux-only native builds (see
+        # docs/AETHEROS_MASTER_84D_EVIDENCE/01-python-contract.json).
+        run: uv sync --locked --python 3.11 --extra all
+        working-directory: aetheros
+
+      - name: Verify Python virtual environment
+        run: |
+          node -e "const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');const venv=path.resolve('.venv');const exe=process.platform==='win32'?path.join(venv,'Scripts','python.exe'):path.join(venv,'bin','python');const exe3=path.join(venv,'bin','python3');const found=fs.existsSync(exe)?exe:(fs.existsSync(exe3)?exe3:null);if(!found){console.error('Missing venv interpreter under '+venv);process.exit(1)}console.log('venv python: '+found);console.log(cp.execFileSync(found,['-c','import sys; print(sys.version)'],{encoding:'utf8'}).trim())"
+        working-directory: aetheros
+
       - name: Run renderer tests
         run: npm run test:ui -- --run
 
@@ -180,6 +203,29 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
+        # No uv cache (Master 84D Phase 8): correctness first — a cache
+        # must never hide dependency failures. Revisit only after green runs.
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+        working-directory: aetheros
+
+      - name: Install Python dependencies
+        # Creates aetheros/.venv from uv.lock (fails if the lock is stale).
+        # --extra all ships runtime extras (cli/mcp/web/google/...).
+        # dev + matrix extras are intentionally excluded: dev bloats the
+        # shipped bundle, matrix needs Linux-only native builds (see
+        # docs/AETHEROS_MASTER_84D_EVIDENCE/01-python-contract.json).
+        run: uv sync --locked --python 3.11 --extra all
+        working-directory: aetheros
+
+      - name: Verify Python virtual environment
+        run: |
+          node -e "const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');const venv=path.resolve('.venv');const exe=process.platform==='win32'?path.join(venv,'Scripts','python.exe'):path.join(venv,'bin','python');const exe3=path.join(venv,'bin','python3');const found=fs.existsSync(exe)?exe:(fs.existsSync(exe3)?exe3:null);if(!found){console.error('Missing venv interpreter under '+venv);process.exit(1)}console.log('venv python: '+found);console.log(cp.execFileSync(found,['-c','import sys; print(sys.version)'],{encoding:'utf8'}).trim())"
+        working-directory: aetheros
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
@@ -297,6 +343,29 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
+        # No uv cache (Master 84D Phase 8): correctness first — a cache
+        # must never hide dependency failures. Revisit only after green runs.
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+        working-directory: aetheros
+
+      - name: Install Python dependencies
+        # Creates aetheros/.venv from uv.lock (fails if the lock is stale).
+        # --extra all ships runtime extras (cli/mcp/web/google/...).
+        # dev + matrix extras are intentionally excluded: dev bloats the
+        # shipped bundle, matrix needs Linux-only native builds (see
+        # docs/AETHEROS_MASTER_84D_EVIDENCE/01-python-contract.json).
+        run: uv sync --locked --python 3.11 --extra all
+        working-directory: aetheros
+
+      - name: Verify Python virtual environment
+        run: |
+          node -e "const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');const venv=path.resolve('.venv');const exe=process.platform==='win32'?path.join(venv,'Scripts','python.exe'):path.join(venv,'bin','python');const exe3=path.join(venv,'bin','python3');const found=fs.existsSync(exe)?exe:(fs.existsSync(exe3)?exe3:null);if(!found){console.error('Missing venv interpreter under '+venv);process.exit(1)}console.log('venv python: '+found);console.log(cp.execFileSync(found,['-c','import sys; print(sys.version)'],{encoding:'utf8'}).trim())"
+        working-directory: aetheros
 
       - name: Run renderer tests
         run: npm run test:ui -- --run
