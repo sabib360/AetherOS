@@ -24,6 +24,9 @@ Pick whichever fits the moment. They share state, so you can start a session in 
 
 Follow the [installation instructions for Aetheros Desktop](../getting-started/installation.md).
 
+Grab the installer for your platform (with SHA-256 hashes) from the
+[Download AetherOS](/download) page.
+
 If you already have Aetheros installed, simply run
 
 ```bash

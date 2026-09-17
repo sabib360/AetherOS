@@ -143,3 +143,15 @@ runPython(llmsScript, "generate-llms-txt.py");
 // 3) automation-blueprints-index.json — Automation Blueprints catalog page. Non-fatal; the page
 //    renders an empty state if the generator can't run.
 runPython(cronBlueprintsScript, "extract-automation-blueprints.py");
+
+// 4) Download manifest — regenerated deterministically from checked-in
+//    verified inputs (scripts/release-inputs/*.json) so static/api/releases/latest.json
+//    always matches the pipeline facts. Non-fatal: the download page renders
+//    a pending state if the manifest is absent.
+try {
+  const { generate } = await import("./generate-download-manifest.mjs");
+  await generate("1.0.0", { markLatest: true });
+  console.log("[prebuild] download manifest regenerated (1.0.0 + latest)");
+} catch (e) {
+  console.warn(`[prebuild] download manifest skipped: ${e}`);
+}
