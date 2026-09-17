@@ -281,6 +281,8 @@ function validateApiRequestPath(requestPath) {
   if (API_ACTION_TOKENS.has(requestPath)) {
     return requestPath
   }
+  // Intentional: this regex MUST match control characters to reject them.
+  // eslint-disable-next-line no-control-regex -- the control-char class is the security check itself
   if (/[\x00-\x1f\x7f\\]/.test(requestPath)) {
     throw new Error('Invalid request.path: control characters or backslashes rejected.')
   }

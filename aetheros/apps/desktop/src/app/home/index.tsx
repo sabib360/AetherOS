@@ -53,6 +53,7 @@ export function HomeView() {
 
   const offline = gatewayState !== 'open' && gatewayState !== 'connected'
   const pendingApprovalSessions = useMemo(() => Object.keys(approvals), [approvals])
+
   const runningSessions = useMemo(
     () => sessions.filter(s => workingIds.includes(s.id)),
     [sessions, workingIds],
@@ -135,15 +136,19 @@ export function HomeView() {
 
 function daypart(): string {
   const h = new Date().getHours()
+
   if (h < 5) {
     return 'Good night'
   }
+
   if (h < 12) {
     return 'Good morning'
   }
+
   if (h < 18) {
     return 'Good afternoon'
   }
+
   return 'Good evening'
 }
 
@@ -177,9 +182,11 @@ function IntentSection({ offline }: { offline: boolean }) {
 
   const submit = useCallback(() => {
     const value = text.trim()
+
     if (!value || offline) {
       return
     }
+
     stashSessionDraft(null, value, [])
     setText('')
     navigate('/')
@@ -187,6 +194,7 @@ function IntentSection({ offline }: { offline: boolean }) {
 
   const suggestions = useMemo<Suggestion[]>(() => {
     const items: Suggestion[] = []
+
     if (pendingCount > 0) {
       items.push({
         description: `${pendingCount} waiting for a decision`,
@@ -196,6 +204,7 @@ function IntentSection({ offline }: { offline: boolean }) {
         run: () => navigate('/security'),
       })
     }
+
     if (runningCount > 0) {
       items.push({
         description: `${runningCount} active right now`,
@@ -205,7 +214,9 @@ function IntentSection({ offline }: { offline: boolean }) {
         run: () => navigate('/agents'),
       })
     }
+
     const recent = sessions[0]
+
     if (recent) {
       items.push({
         description: sessionTitle(recent),
@@ -215,6 +226,7 @@ function IntentSection({ offline }: { offline: boolean }) {
         run: () => navigate(sessionRoute(recent.id)),
       })
     }
+
     if (cronJobs.length === 0) {
       items.push({
         description: 'Let AetherOS do recurring work',
@@ -224,6 +236,7 @@ function IntentSection({ offline }: { offline: boolean }) {
         run: () => navigate('/automation-center'),
       })
     }
+
     items.push({
       description: 'Files, apps, agents, commands',
       icon: 'search',
@@ -231,6 +244,7 @@ function IntentSection({ offline }: { offline: boolean }) {
       label: 'Search everything',
       run: () => openCommandPalette(),
     })
+
     return items.slice(0, 4)
   }, [cronJobs.length, navigate, pendingCount, runningCount, sessions])
 
@@ -398,8 +412,10 @@ function ActiveWorkSection({
     async (sessionId: string) => {
       if (!gateway) {
         notifyError(new Error('Gateway is not connected'), 'Stop unavailable while offline')
+
         return
       }
+
       try {
         await gateway.request('session.interrupt', { session_id: sessionId })
       } catch (e) {
@@ -491,6 +507,7 @@ function SystemHealthBody({
   if (offline) {
     return <p className="text-sm text-(--ui-text-tertiary)">Unavailable — gateway offline.</p>
   }
+
   if (!stats && !health) {
     return (
       <div aria-label="Loading system health" className="space-y-2">
@@ -499,6 +516,7 @@ function SystemHealthBody({
       </div>
     )
   }
+
   return (
     <dl className="space-y-3">
       <div className="rounded-xl border border-(--ui-stroke-tertiary) p-3">
@@ -541,9 +559,11 @@ function ModelBody({
   tokens: ReturnType<typeof useStore<typeof $tokenUsage>>
 }) {
   const navigate = useNavigate()
+
   if (offline) {
     return <p className="text-sm text-(--ui-text-tertiary)">Unavailable — gateway offline.</p>
   }
+
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-(--ui-stroke-tertiary) p-3">
@@ -572,9 +592,11 @@ function AutomationsBody({
   offline: boolean
 }) {
   const navigate = useNavigate()
+
   if (offline) {
     return <p className="text-sm text-(--ui-text-tertiary)">Unavailable — gateway offline.</p>
   }
+
   if (cronJobs.length === 0) {
     return (
       <div className="py-2 text-center">
@@ -588,6 +610,7 @@ function AutomationsBody({
       </div>
     )
   }
+
   return (
     <div className="space-y-2">
       <p className="text-sm" role="status">

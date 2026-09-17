@@ -5,14 +5,18 @@ import { emergencyStopAll } from './emergency-stop'
 describe('emergencyStopAll', () => {
   it('interrupts every live session and runs all legs, reporting per-leg results', async () => {
     const calls: Array<{ method: string; params: Record<string, unknown> }> = []
+
     const request = vi.fn(async (method: string, params: Record<string, unknown> = {}): Promise<any> => {
       calls.push({ method, params })
+
       if (method === 'session.active_list') {
         return { sessions: [{ id: 'a' }, { id: 'b' }] }
       }
+
       if (method === 'process.stop') {
         return { killed: 2 }
       }
+
       return {}
     })
 
@@ -33,12 +37,15 @@ describe('emergencyStopAll', () => {
       if (method === 'session.active_list') {
         return { sessions: [{ id: 'a' }] }
       }
+
       if (method === 'session.interrupt') {
         throw new Error('nope')
       }
+
       if (method === 'process.stop') {
         throw new Error('down')
       }
+
       return {}
     })
 

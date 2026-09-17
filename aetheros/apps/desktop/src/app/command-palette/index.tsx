@@ -480,14 +480,19 @@ export function CommandPalette() {
             run: () => {
               const sessionId = $activeSessionId.get()
               const gateway = $gateway.get()
+
               if (!sessionId) {
                 notifyError(new Error('No active session'), 'Nothing to stop — no session is active')
+
                 return
               }
+
               if (!gateway) {
                 notifyError(new Error('Gateway is not connected'), 'Stop unavailable while offline')
+
                 return
               }
+
               void stopActiveSession((method, params) => gateway.request(method, params ?? {}), sessionId).then(
                 outcome => {
                   if (outcome.stopped) {

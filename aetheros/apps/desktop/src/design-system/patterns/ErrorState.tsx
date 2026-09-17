@@ -4,10 +4,12 @@
  */
 
 import { type ReactNode } from 'react';
-import { Card, CardContent } from '../components/Card';
-import { Button, type ButtonProps } from '../components/Button';
-import { AlertCircle, RefreshCw, Home } from '@/lib/icons';
+
+import { AlertCircle, Home, RefreshCw } from '@/lib/icons';
 import { cn } from '@/lib/utils';
+
+import { Button, type ButtonProps } from '../components/Button';
+import { Card, CardContent } from '../components/Card';
 
 export interface ErrorStateProps {
   title?: string;
@@ -31,7 +33,7 @@ export function ErrorState({
   return (
     <Card className={cn('flex flex-col items-center justify-center text-center py-12 px-6 border-destructive/20 bg-destructive/5', className)}>
       <CardContent className="flex flex-col items-center gap-4 w-full max-w-md">
-        <div className="flex-shrink-0 text-destructive" aria-hidden="true">
+        <div aria-hidden="true" className="flex-shrink-0 text-destructive">
           {icon || <AlertCircle className="h-12 w-12" />}
         </div>
         <div className="space-y-2">
@@ -42,11 +44,11 @@ export function ErrorState({
           {primaryAction && (
             <Button
               className="flex-1"
-              variant={primaryAction.variant || 'primary'}
-              size={primaryAction.size || 'default'}
-              onClick={primaryAction.onClick}
               disabled={primaryAction.disabled}
               leftIcon={<RefreshCw className="h-4 w-4" />}
+              onClick={primaryAction.onClick}
+              size={primaryAction.size || 'default'}
+              variant={primaryAction.variant || 'primary'}
             >
               {primaryAction.label}
             </Button>
@@ -54,10 +56,10 @@ export function ErrorState({
           {secondaryAction && (
             <Button
               className="flex-1"
-              variant={secondaryAction.variant || 'outline'}
-              size={secondaryAction.size || 'default'}
-              onClick={secondaryAction.onClick}
               disabled={secondaryAction.disabled}
+              onClick={secondaryAction.onClick}
+              size={secondaryAction.size || 'default'}
+              variant={secondaryAction.variant || 'outline'}
             >
               {secondaryAction.label}
             </Button>
@@ -65,10 +67,10 @@ export function ErrorState({
           {showHomeLink && (
             <Button
               className="flex-1"
-              variant="ghost"
-              size="default"
               leftIcon={<Home className="h-4 w-4" />}
               onClick={() => (window.location.href = '/home')}
+              size="default"
+              variant="ghost"
             >
               Go Home
             </Button>

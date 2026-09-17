@@ -16,6 +16,7 @@ export async function automationSearch(
   opts: { query?: string; status?: string; trigger?: string } = {},
 ): Promise<AutomationDef[]> {
   const res = await requestGateway<{ automations?: AutomationDef[] }>('automation.search', { ...opts })
+
   return res.automations ?? []
 }
 
@@ -24,6 +25,7 @@ export async function automationPreview(
   id: string,
 ): Promise<Record<string, unknown>> {
   const res = await requestGateway<{ preview?: Record<string, unknown> }>('automation.preview', { id })
+
   return res.preview ?? {}
 }
 
@@ -45,6 +47,7 @@ export async function automationRun(
   dryRun = false,
 ): Promise<Record<string, unknown>> {
   const res = await requestGateway<{ run?: Record<string, unknown> }>('automation.run', { id, dry_run: dryRun })
+
   return res.run ?? {}
 }
 
@@ -54,6 +57,7 @@ export async function automationRuns(
   limit = 50,
 ): Promise<Record<string, unknown>[]> {
   const res = await requestGateway<{ runs?: Record<string, unknown>[] }>('automation.runs', { id, limit })
+
   return res.runs ?? []
 }
 
@@ -68,6 +72,7 @@ export async function automationHealth(
   requestGateway: GatewayRequester,
 ): Promise<Record<string, unknown>> {
   const res = await requestGateway<{ health?: Record<string, unknown>; metrics?: Record<string, unknown> }>('automation.health', {})
+
   return { ...(res.health ?? {}), metrics: res.metrics ?? {} }
 }
 

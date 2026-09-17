@@ -53,6 +53,7 @@ export function TasksView() {
 
   type TaskFilter = 'active' | 'completed' | 'failed' | 'all'
   const [filter, setFilter] = useState<TaskFilter>('all')
+
   const visibleTasks =
     filter === 'active'
       ? activeTasks

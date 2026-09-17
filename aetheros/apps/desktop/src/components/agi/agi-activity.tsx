@@ -41,6 +41,7 @@ export function AgiActivityList({ className, rows, subtitle, title }: AgiActivit
       <ul className="mt-2 grid gap-1.5">
         {rows.map(row => {
           const glyph = GLYPH[row.state]
+
           return (
             <li className="flex min-w-0 items-baseline gap-2 text-[0.78rem] leading-relaxed" key={row.id}>
               <span

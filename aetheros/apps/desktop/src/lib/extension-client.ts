@@ -17,11 +17,13 @@ export async function extensionList(
   opts: { query?: string; type?: string; state?: string } = {},
 ): Promise<ExtRecord[]> {
   const res = await requestGateway<{ extensions?: ExtRecord[] }>('extension.list', { ...opts })
+
   return res.extensions ?? []
 }
 
 export async function extensionInfo(requestGateway: GatewayRequester, id: string): Promise<Record<string, unknown>> {
   const res = await requestGateway<{ extension?: Record<string, unknown> }>('extension.info', { id })
+
   return res.extension ?? {}
 }
 
@@ -59,5 +61,6 @@ export async function extensionQuarantine(requestGateway: GatewayRequester, id: 
 
 export async function extensionEvents(requestGateway: GatewayRequester): Promise<Record<string, unknown>[]> {
   const res = await requestGateway<{ events?: Record<string, unknown>[] }>('extension.events', {})
+
   return res.events ?? []
 }

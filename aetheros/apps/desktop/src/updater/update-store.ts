@@ -5,14 +5,14 @@
 
 import { atom, computed } from 'nanostores';
 
-import {
-  UpdateState,
-  UpdateProgress,
-  UpdateConfig,
-  UpdateManifest,
+import type {
   ArtifactInfo,
-  UpdateHistoryEntry,
+  UpdateConfig,
   UpdateError,
+  UpdateHistoryEntry,
+  UpdateManifest,
+  UpdateProgress,
+  UpdateState,
 } from './types';
 
 const DEFAULT_CONFIG: UpdateConfig = {

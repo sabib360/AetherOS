@@ -3,24 +3,26 @@
  * Uses NSIS/MSI installer for updates
  */
 
-import {
-  Platform,
-  Architecture,
-  ArtifactInfo,
-  UpdateResult,
-  UpdateError,
-  UpdateErrorCode,
-  HealthCheckResult,
-  HealthCheck,
-  RollbackInfo,
-} from '../../types';
-import { BasePlatformAdapter, PlatformAdapter, InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
-import { PlatformAdapterFactory } from '../../platform-adapter';
+import { execFile } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+
+import type { InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
+import { BasePlatformAdapter } from '../../platform-adapter';
+import { PlatformAdapterFactory } from '../../platform-adapter';
+import type {
+  Architecture,
+  ArtifactInfo,
+  HealthCheck,
+  HealthCheckResult,
+  Platform,
+  RollbackInfo,
+  UpdateError,
+  UpdateResult} from '../../types';
+
+
 
 const execFileAsync = promisify(execFile);
 
@@ -63,18 +65,21 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
 
     // 2. Verify hash
     const hashValid = await this.verifyHash(localPath, artifact.sha256);
+
     if (!hashValid) {
       return { valid: false, error: this.createError('HASH_MISMATCH', 'Artifact hash verification failed') };
     }
 
     // 3. Verify signature (Authenticode)
     const sigValid = await this.verifySignature(localPath, artifact.signature);
+
     if (!sigValid) {
       return { valid: false, error: this.createError('SIGNATURE_INVALID', 'Artifact signature verification failed') };
     }
 
     // 4. Verify publisher (certificate subject)
     const certValid = await this.verifyPublisher(localPath);
+
     if (!certValid) {
       return { valid: false, error: this.createError('SIGNATURE_INVALID', 'Artifact publisher verification failed') };
     }
@@ -97,6 +102,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
 
       // Verify staged copy
       const hashValid = await this.verifyHash(stagedPath, artifact.sha256);
+
       if (!hashValid) {
         return { success: false, error: this.createError('HASH_MISMATCH', 'Staged artifact hash mismatch') };
       }
@@ -128,6 +134,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
           '/norestart',
           'ALLUSERS=1',
         ];
+
         if (options.silent) {
           installArgs.push('/quiet');
         }
@@ -155,11 +162,14 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
       // Run health checks if requested
       if (options.runHealthChecks) {
         const health = await this.runHealthChecks('1.0.0'); // Would get actual version
+
         if (!health.passed) {
           // Trigger rollback
           const rollbackInfo = await this.getRollbackInfo();
+
           if (rollbackInfo.available) {
             await this.rollback(rollbackInfo);
+
             return { success: false, error: this.createError('HEALTH_CHECK_FAILURE', 'Health checks failed, rolled back'), rollbackPerformed: true };
           }
         }
@@ -192,6 +202,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
       }
 
       const installer = installers.find(f => f.endsWith('.exe') || f.endsWith('.msi'));
+
       if (!installer) {
         return {
           success: false,
@@ -200,6 +211,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
       }
 
       const installerPath = path.join(backupDir, installer);
+
       return await this.installUpdate(installerPath, {
         restartAfterInstall: true,
         runHealthChecks: true,
@@ -293,6 +305,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
       // Clean up staging directory if empty
       const stagingDir = path.dirname(stagedPath);
       const files = await fs.readdir(stagingDir);
+
       if (files.length === 0) {
         await fs.rmdir(stagingDir);
       }
@@ -305,6 +318,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
     // Check if running as admin
     try {
       const { stdout } = await execFileAsync('net', ['session'], { timeout: 5000 });
+
       return stdout.includes('The list of');
     } catch {
       return false;
@@ -318,7 +332,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
   }
 
   getPlatformConfig(): PlatformUpdateConfig {
-    if (this.config) return this.config;
+    if (this.config) {return this.config;}
 
     const appData = process.env.APPDATA || '';
     const localAppData = process.env.LOCALAPPDATA || '';
@@ -344,6 +358,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
   async verifyHash(filePath: string, expectedSha256: string): Promise<boolean> {
     const fileBuffer = await fs.readFile(filePath);
     const hash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+
     return hash.toLowerCase() === expectedSha256.toLowerCase();
   }
 
@@ -382,11 +397,13 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
     // For MSI, use msiexec
     if (installerPath.endsWith('.msi')) {
       const fullArgs = ['/i', installerPath, ...args];
+
       try {
         await execFileAsync('msiexec', fullArgs, {
           timeout: 300000, // 5 minutes
           windowsHide: options.silent,
         });
+
         return { success: true };
       } catch (error) {
         return {
@@ -402,6 +419,7 @@ export class WindowsUpdateAdapter extends BasePlatformAdapter {
         timeout: 300000,
         windowsHide: options.silent,
       });
+
       return { success: true };
     } catch (error) {
       return {

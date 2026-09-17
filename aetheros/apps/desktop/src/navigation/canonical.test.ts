@@ -7,6 +7,7 @@ import { CANONICAL_NAV, canonicalNavEntry, primaryNavEntries } from './canonical
 describe('canonical navigation registry', () => {
   it('every entry points at a real registered route (no dead destinations)', () => {
     const paths: Set<string> = new Set(APP_ROUTES.map(r => r.path))
+
     // '/' doubles as new-chat/session route; both are live views.
     for (const group of CANONICAL_NAV) {
       for (const entry of group.entries) {
@@ -18,6 +19,7 @@ describe('canonical navigation registry', () => {
   it('entry ids are unique and agent-readable (stable kebab-case)', () => {
     const ids = CANONICAL_NAV.flatMap(g => g.entries.map(e => e.id))
     expect(new Set(ids).size).toBe(ids.length)
+
     for (const id of ids) {
       expect(id).toMatch(/^[a-z0-9-]+$/)
     }

@@ -3,24 +3,26 @@
  * Supports AppImage, DEB, RPM, and Flatpak
  */
 
-import {
-  Platform,
-  Architecture,
-  ArtifactInfo,
-  UpdateResult,
-  UpdateError,
-  UpdateErrorCode,
-  HealthCheckResult,
-  HealthCheck,
-  RollbackInfo,
-} from '../../types';
-import { BasePlatformAdapter, PlatformAdapter, InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
-import { PlatformAdapterFactory } from '../../platform-adapter';
+import { execFile } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+
+import type { InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
+import { BasePlatformAdapter } from '../../platform-adapter';
+import { PlatformAdapterFactory } from '../../platform-adapter';
+import type {
+  Architecture,
+  ArtifactInfo,
+  HealthCheck,
+  HealthCheckResult,
+  Platform,
+  RollbackInfo,
+  UpdateError,
+  UpdateResult} from '../../types';
+
+
 
 const execFileAsync = promisify(execFile);
 
@@ -58,15 +60,21 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
         executablePath = process.execPath;
         installPath = path.dirname(executablePath);
         isPortable = true;
+
         break;
+
       case 'deb':
+
       case 'rpm':
         installPath = '/opt/aetheros';
         executablePath = '/opt/aetheros/aetheros';
+
         break;
+
       case 'flatpak':
         installPath = '/var/lib/flatpak/app/com.aetheros.AetherOS';
         executablePath = '/usr/bin/flatpak';
+
         break;
     }
 
@@ -88,6 +96,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
 
     // 1. Verify hash
     const hashValid = await this.verifyHash(localPath, artifact.sha256);
+
     if (!hashValid) {
       return { valid: false, error: this.createError('HASH_MISMATCH', 'Artifact hash verification failed') };
     }
@@ -99,15 +108,22 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     switch (format) {
       case 'deb':
         sigValid = await this.verifyDebSignature(localPath);
+
         break;
+
       case 'rpm':
         sigValid = await this.verifyRpmSignature(localPath);
+
         break;
+
       case 'appimage':
         sigValid = await this.verifyAppImageSignature(localPath);
+
         break;
+
       case 'flatpak':
         sigValid = await this.verifyFlatpakSignature(localPath);
+
         break;
     }
 
@@ -132,6 +148,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
       await fs.copyFile(localPath, stagedPath);
 
       const hashValid = await this.verifyHash(stagedPath, artifact.sha256);
+
       if (!hashValid) {
         return { success: false, error: this.createError('HASH_MISMATCH', 'Staged artifact hash mismatch') };
       }
@@ -153,16 +170,24 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     switch (format) {
       case 'appimage':
         result = await this.installAppImage(stagedPath, options);
+
         break;
+
       case 'deb':
         result = await this.installDeb(stagedPath, options);
+
         break;
+
       case 'rpm':
         result = await this.installRpm(stagedPath, options);
+
         break;
+
       case 'flatpak':
         result = await this.installFlatpak(stagedPath, options);
+
         break;
+
       default:
         return { success: false, error: this.createError('INSTALL_FAILURE', 'Unknown package format') };
     }
@@ -173,10 +198,13 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
 
     if (options.runHealthChecks) {
       const health = await this.runHealthChecks('1.0.0');
+
       if (!health.passed) {
         const rollbackInfo = await this.getRollbackInfo();
+
         if (rollbackInfo.available) {
           await this.rollback(rollbackInfo);
+
           return { success: false, error: this.createError('HEALTH_CHECK_FAILURE', 'Health checks failed, rolled back'), rollbackPerformed: true };
         }
       }
@@ -193,27 +221,33 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
       const backupDir = path.join(config.backupPath, rollbackInfo.previousVersion);
 
       switch (format) {
-        case 'appimage':
+        case 'appimage': {
           // Find previous AppImage
           const appImages = await fs.readdir(backupDir).catch(() => []);
           const prevAppImage = appImages.find(f => f.endsWith('.AppImage'));
+
           if (prevAppImage) {
             const currentPath = process.execPath;
             await fs.copyFile(path.join(backupDir, prevAppImage), currentPath);
             await fs.chmod(currentPath, 0o755);
           }
+
           break;
+        }
 
         case 'deb':
           await execFileAsync('apt', ['install', '--reinstall', '-y', 'aetheros'], { timeout: 300000 });
+
           break;
 
         case 'rpm':
           await execFileAsync('dnf', ['reinstall', '-y', 'aetheros'], { timeout: 300000 });
+
           break;
 
         case 'flatpak':
           await execFileAsync('flatpak', ['install', '--reinstall', '-y', 'com.aetheros.AetherOS'], { timeout: 300000 });
+
           break;
       }
 
@@ -308,6 +342,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
       await fs.rm(stagedPath, { force: true });
       const stagingDir = path.dirname(stagedPath);
       const files = await fs.readdir(stagingDir);
+
       if (files.length === 0) {
         await fs.rmdir(stagingDir);
       }
@@ -318,10 +353,11 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
 
   async hasInstallPermissions(): Promise<boolean> {
     // Check if root or can use sudo
-    if (typeof process.getuid === 'function' && process.getuid() === 0) return true;
+    if (typeof process.getuid === 'function' && process.getuid() === 0) {return true;}
 
     try {
       await execFileAsync('sudo', ['-n', 'true'], { timeout: 5000 });
+
       return true;
     } catch {
       return false;
@@ -332,6 +368,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     // Prompt for sudo if needed
     try {
       await execFileAsync('sudo', ['-v'], { timeout: 30000 });
+
       return true;
     } catch {
       return false;
@@ -339,7 +376,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
   }
 
   getPlatformConfig(): PlatformUpdateConfig {
-    if (this.config) return this.config;
+    if (this.config) {return this.config;}
 
     const home = process.env.HOME || '/tmp';
 
@@ -362,17 +399,19 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
   }
 
   async detectPackageFormat(): Promise<LinuxPackageFormat> {
-    if (this.detectedFormat) return this.detectedFormat;
+    if (this.detectedFormat) {return this.detectedFormat;}
 
     // Check for AppImage
     if (process.execPath.endsWith('.AppImage') || process.env.APPIMAGE) {
       this.detectedFormat = 'appimage';
+
       return 'appimage';
     }
 
     // Check for Flatpak
     if (process.env.FLATPAK_ID || process.env.FLATPAK_SANDBOX_DIR) {
       this.detectedFormat = 'flatpak';
+
       return 'flatpak';
     }
 
@@ -380,29 +419,34 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     try {
       await execFileAsync('dpkg', ['-l', 'aetheros'], { timeout: 5000 });
       this.detectedFormat = 'deb';
+
       return 'deb';
     } catch {
       try {
         await execFileAsync('rpm', ['-q', 'aetheros'], { timeout: 5000 });
         this.detectedFormat = 'rpm';
+
         return 'rpm';
       } catch {
         // Default to AppImage for development
         this.detectedFormat = 'appimage';
+
         return 'appimage';
       }
     }
   }
 
   private async getDistroInfo(): Promise<DistroInfo> {
-    if (this.distroInfo) return this.distroInfo;
+    if (this.distroInfo) {return this.distroInfo;}
 
     try {
       const { stdout } = await execFileAsync('cat', ['/etc/os-release'], { timeout: 5000 });
       const lines = stdout.split('\n');
       const info: Record<string, string> = {};
+
       for (const line of lines) {
         const [key, value] = line.split('=');
+
         if (key && value) {
           info[key] = value.replace(/"/g, '');
         }
@@ -425,6 +469,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
         versionCodename: '',
         packageManager: 'unknown',
       };
+
       return this.distroInfo;
     }
   }
@@ -434,9 +479,11 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     const rpmBased = ['fedora', 'rhel', 'centos', 'rocky', 'alma', 'opensuse'];
     const archBased = ['arch', 'manjaro', 'endeavouros'];
 
-    if (debBased.includes(distroId.toLowerCase())) return 'apt';
-    if (rpmBased.includes(distroId.toLowerCase())) return 'dnf';
-    if (archBased.includes(distroId.toLowerCase())) return 'pacman';
+    if (debBased.includes(distroId.toLowerCase())) {return 'apt';}
+
+    if (rpmBased.includes(distroId.toLowerCase())) {return 'dnf';}
+
+    if (archBased.includes(distroId.toLowerCase())) {return 'pacman';}
 
     return 'unknown';
   }
@@ -444,6 +491,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
   async verifyHash(filePath: string, expectedSha256: string): Promise<boolean> {
     const fileBuffer = await fs.readFile(filePath);
     const hash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+
     return hash.toLowerCase() === expectedSha256.toLowerCase();
   }
 
@@ -451,11 +499,13 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     try {
       // Verify with dpkg-sig or gpg
       const { stdout } = await execFileAsync('dpkg-sig', ['--verify', debPath], { timeout: 30000 });
+
       return stdout.includes('GOODSIG');
     } catch {
       // Fallback to gpg
       try {
         await execFileAsync('gpg', ['--verify', `${debPath}.sig`, debPath], { timeout: 30000 });
+
         return true;
       } catch {
         return false;
@@ -466,6 +516,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
   async verifyRpmSignature(rpmPath: string): Promise<boolean> {
     try {
       const { stdout } = await execFileAsync('rpm', ['--checksig', rpmPath], { timeout: 30000 });
+
       return stdout.includes('RSA') && stdout.includes('OK');
     } catch {
       return false;
@@ -476,6 +527,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     // AppImage uses embedded signature ( AppImageKit )
     try {
       const { stdout } = await execFileAsync(appImagePath, ['--appimage-signature'], { timeout: 30000 });
+
       // Verify the signature block
       return stdout.length > 0;
     } catch {
@@ -487,6 +539,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
     // Flatpak uses OSTree signatures
     try {
       const { stdout } = await execFileAsync('flatpak', ['info', '--show-signature', ref], { timeout: 30000 });
+
       return stdout.includes('Signature verified');
     } catch {
       return false;
@@ -527,6 +580,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
       const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
       const sudo = isRoot ? '' : 'sudo';
       const cmd = sudo ? 'sudo' : 'apt';
+
       const args = sudo
         ? ['apt', 'install', '-y', debPath]
         : ['install', '-y', debPath];
@@ -547,6 +601,7 @@ export class LinuxUpdateAdapter extends BasePlatformAdapter {
       const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;
       const sudo = isRoot ? '' : 'sudo';
       const cmd = sudo ? 'sudo' : 'dnf';
+
       const args = sudo
         ? ['dnf', 'install', '-y', rpmPath]
         : ['install', '-y', rpmPath];

@@ -128,10 +128,12 @@ export const CANONICAL_NAV: readonly CanonicalNavGroup[] = [
 export function canonicalNavEntry(id: string): CanonicalNavEntry | null {
   for (const group of CANONICAL_NAV) {
     const found = group.entries.find(e => e.id === id)
+
     if (found) {
       return found
     }
   }
+
   return null
 }
 

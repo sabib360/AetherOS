@@ -21,6 +21,7 @@ export interface NetworkTask {
 
 export async function networkList(requestGateway: GatewayRequester): Promise<NetworkAgent[]> {
   const res = await requestGateway<{ agents?: NetworkAgent[] }>('agent.network.list', {})
+
   return res.agents ?? []
 }
 
@@ -93,6 +94,7 @@ export async function networkActivity(
   limit = 100,
 ): Promise<Record<string, unknown>[]> {
   const res = await requestGateway<{ events?: Record<string, unknown>[] }>('agent.network.activity', { limit })
+
   return res.events ?? []
 }
 

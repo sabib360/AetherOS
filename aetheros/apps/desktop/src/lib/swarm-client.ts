@@ -49,6 +49,7 @@ export async function swarmEvents(
     run_id: runId,
     after_seq: afterSeq,
   })
+
   return res.events ?? []
 }
 
@@ -59,6 +60,7 @@ export async function swarmTrace(
   const res = await requestGateway<{ trace?: Record<string, unknown> }>('swarm.trace', {
     run_id: runId,
   })
+
   return res.trace ?? {}
 }
 

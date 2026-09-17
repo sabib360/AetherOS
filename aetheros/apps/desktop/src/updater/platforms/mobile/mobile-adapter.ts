@@ -3,19 +3,20 @@
  * Abstracts iOS App Store and Android Play Store update mechanisms
  */
 
-import {
-  Platform,
+import type { InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
+import { BasePlatformAdapter } from '../../platform-adapter';
+import { PlatformAdapterFactory } from '../../platform-adapter';
+import type {
   Architecture,
   ArtifactInfo,
-  UpdateResult,
-  UpdateError,
-  UpdateErrorCode,
-  HealthCheckResult,
   HealthCheck,
+  HealthCheckResult,
+  Platform,
   RollbackInfo,
-} from '../../types';
-import { BasePlatformAdapter, PlatformAdapter, InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
-import { PlatformAdapterFactory } from '../../platform-adapter';
+  UpdateError,
+  UpdateResult} from '../../types';
+
+
 
 export type MobilePlatform = 'ios' | 'android';
 
@@ -66,6 +67,7 @@ export class MobileUpdateAdapter extends BasePlatformAdapter {
       if (localPath && !localPath.startsWith('https://')) {
         // Implementation would verify hash
       }
+
       return { valid: true };
     } catch (error) {
       return {
@@ -172,7 +174,7 @@ export class MobileUpdateAdapter extends BasePlatformAdapter {
   }
 
   getPlatformConfig(): PlatformUpdateConfig {
-    if (this.config) return this.config;
+    if (this.config) {return this.config;}
 
     this.config = {
       installPath: '',
@@ -236,6 +238,7 @@ export class AndroidUpdateAdapter extends MobileUpdateAdapter {
       // Verify APK signature using apksigner
       // This is a placeholder
     }
+
     return { valid: true };
   }
 }

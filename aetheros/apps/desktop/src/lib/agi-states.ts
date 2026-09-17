@@ -74,12 +74,16 @@ export function agentLifecycleFromSubagent(status: SubagentStatus): AgentLifecyc
   switch (status) {
     case 'running':
       return 'running'
+
     case 'queued':
       return 'waiting'
+
     case 'completed':
       return 'completed'
+
     case 'failed':
       return 'failed'
+
     case 'interrupted':
       return 'cancelled'
   }
@@ -99,9 +103,11 @@ export function taskStateFromCron(opts: {
   if (opts.lastError) {
     return 'failed'
   }
+
   if (opts.paused || opts.enabled === false) {
     return 'paused'
   }
+
   return 'queued'
 }
 
@@ -112,12 +118,15 @@ export function taskStateFromAction(opts: {
   if (opts.running) {
     return 'running'
   }
+
   if (opts.exitCode === 0) {
     return 'completed'
   }
+
   if (typeof opts.exitCode === 'number') {
     return 'failed'
   }
+
   return 'unknown'
 }
 
@@ -133,6 +142,7 @@ export function autonomyFromYolo(opts: { sessionYolo: boolean; globalYolo: boole
   if (opts.globalYolo || opts.sessionYolo) {
     return 'autonomous'
   }
+
   return 'supervised'
 }
 
@@ -154,10 +164,13 @@ export function confirmationForTier(tier: RiskTier): 'none' | 'inline' | 'explic
   switch (tier) {
     case 'low':
       return 'none'
+
     case 'medium':
       return 'inline'
+
     case 'high':
       return 'explicit'
+
     case 'destructive':
       return 'strong'
   }

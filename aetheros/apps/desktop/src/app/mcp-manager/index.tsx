@@ -66,9 +66,11 @@ function serversFromConfig(record: Record<string, unknown>): McpServer[] {
     const entry = asRecord(raw[id])
     const type = coerceType(entry['type'] ?? entry['transport'])
     const command = typeof entry['command'] === 'string' ? entry['command'] as string : undefined
+
     const args = Array.isArray(entry['args'])
       ? (entry['args'] as unknown[]).filter((a): a is string => typeof a === 'string')
       : undefined
+
     const url = typeof entry['url'] === 'string' ? entry['url'] as string : undefined
     const name = typeof entry['name'] === 'string' ? entry['name'] as string : id
 
@@ -163,6 +165,7 @@ export function McpManagerView() {
   const persistServers = useCallback(async (next: McpServer[]) => {
     const record = await getAetherosConfigRecord() as unknown as Record<string, unknown>
     const mcp = { ...asRecord(record['mcp_servers']) }
+
     for (const s of next) {
       mcp[s.id] = {
         ...asRecord(mcp[s.id]),
@@ -175,6 +178,7 @@ export function McpManagerView() {
         enabled: s.enabled,
       }
     }
+
     await saveAetherosConfig({ ...record, mcp_servers: mcp })
   }, [])
 
@@ -182,6 +186,7 @@ export function McpManagerView() {
     const prev = servers
     const next = prev.map(s => s.id === serverId ? { ...s, enabled } : s)
     setServers(next)
+
     try {
       await persistServers(next)
       notify({ kind: 'success', title: enabled ? 'Server Enabled' : 'Server Disabled', message: `${serverId} ${enabled ? 'enabled' : 'disabled'}` })
@@ -221,6 +226,7 @@ export function McpManagerView() {
 
     const next = [...servers, newServer]
     setServers(next)
+
     try {
       await persistServers(next)
       setShowAddDialog(false)
@@ -237,6 +243,7 @@ export function McpManagerView() {
     setServers(next)
 
     if (selectedServerId === serverId) {setSelectedServerId(null)}
+
     try {
       const record = await getAetherosConfigRecord() as unknown as Record<string, unknown>
       const mcp = { ...asRecord(record['mcp_servers']) }

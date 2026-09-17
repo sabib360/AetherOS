@@ -108,14 +108,17 @@ export function SyncDashboardView() {
     setBusy(true)
     clearSyncError()
     const id = `backup-${Date.now()}`
+
     try {
       await runBackup()
       const outcome = await pollActionDone(getActionStatus, 'backup')
       completeSync(outcome.ok ? undefined : 'Backup failed')
+
       if (!outcome.ok) {
         const tail = outcome.lines.slice(-3).join('\n')
         throw new Error(tail || 'Backup exited non-zero')
       }
+
       addSyncEvent({
         id,
         scope: 'backup',
@@ -144,21 +147,27 @@ export function SyncDashboardView() {
 
   const handleRestore = useCallback(async () => {
     const path = archive.trim()
+
     if (!path || busy) {return}
+
     // Destructive: overwrites local config/state. Backend aborts without
     // force; the UI confirms explicitly before sending force=true.
     if (!window.confirm(`Restore from this archive?\n\n${path}\n\nThis overwrites local configuration and state.`)) {
       return
     }
+
     setBusy(true)
     const id = `restore-${Date.now()}`
+
     try {
       await runImport(path, true)
       const outcome = await pollActionDone(getActionStatus, 'import')
+
       if (!outcome.ok) {
         const tail = outcome.lines.slice(-3).join('\n')
         throw new Error(tail || 'Restore exited non-zero')
       }
+
       addSyncEvent({
         id,
         scope: 'backup',

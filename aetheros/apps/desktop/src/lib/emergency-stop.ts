@@ -19,6 +19,7 @@ export interface StopReport {
 async function tryCall<T>(request: StopRequest, method: string, params: Record<string, unknown>): Promise<{ ok: boolean; detail: string; value?: T }> {
   try {
     const value = await request<T>(method, params)
+
     return { detail: 'ok', ok: true, value }
   } catch (e) {
     return { detail: e instanceof Error ? e.message : String(e), ok: false }
@@ -32,16 +33,20 @@ export async function emergencyStopAll(request: StopRequest): Promise<StopReport
   // 1. Interrupt every live session (stops the agent loop and denies any
   // pending approval/clarify/sudo/secret prompt for that session).
   const sessions = await tryCall<{ sessions?: Array<{ id?: string }> }>(request, 'session.active_list', {})
+
   if (sessions.ok) {
     const ids = (sessions.value?.sessions ?? []).map(s => s.id).filter((id): id is string => typeof id === 'string' && id.length > 0)
+
     for (const id of ids) {
       const r = await tryCall(request, 'session.interrupt', { session_id: id })
+
       if (r.ok) {
         stoppedSessions += 1
       } else {
         legs.push({ detail: `${id.slice(0, 8)}: ${r.detail}`, leg: 'sessions', ok: false })
       }
     }
+
     legs.push({ detail: `${stoppedSessions}/${ids.length} sessions interrupted`, leg: 'sessions', ok: stoppedSessions === ids.length })
   } else {
     legs.push({ detail: `session list failed: ${sessions.detail}`, leg: 'sessions', ok: false })

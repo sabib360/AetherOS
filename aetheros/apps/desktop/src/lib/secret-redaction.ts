@@ -36,9 +36,11 @@ const MASK = '[redacted]'
 
 export function redactSecrets(text: string): string {
   let out = text
+
   for (const { re } of PATTERNS) {
     out = out.replace(re, MASK)
   }
+
   return out
 }
 

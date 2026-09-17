@@ -9,6 +9,7 @@ import React, { type HTMLAttributes, type ReactNode } from 'react';
  * Generate unique IDs for aria relationships
  */
 let idCounter = 0;
+
 export function generateId(prefix = 'aetheros'): string {
   return `${prefix}-${++idCounter}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -20,11 +21,12 @@ export function trapFocus(element: HTMLElement): () => void {
   const focusableElements = element.querySelectorAll<HTMLElement>(
     'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
   );
+
   const firstElement = focusableElements[0];
   const lastElement = focusableElements[focusableElements.length - 1];
 
   function handleTab(e: KeyboardEvent) {
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab') {return;}
 
     if (e.shiftKey) {
       if (document.activeElement === firstElement) {
@@ -72,6 +74,7 @@ function createAnnouncer(): HTMLDivElement {
   announcer.style.whiteSpace = 'nowrap';
   announcer.style.border = '0';
   document.body.appendChild(announcer);
+
   return announcer;
 }
 
@@ -81,8 +84,8 @@ function createAnnouncer(): HTMLDivElement {
 export function SkipLink({ href = '#main-content', children = 'Skip to main content' }: { href?: string; children?: string }) {
   return (
     <a
-      href={href}
       className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:shadow-lg focus:font-medium"
+      href={href}
     >
       {children}
     </a>
@@ -136,6 +139,7 @@ export function isActivationKey(key: string): boolean {
 
 export function isNavigationKey(key: string): boolean {
   const navigationKeys: readonly string[] = [Keys.ArrowUp, Keys.ArrowDown, Keys.ArrowLeft, Keys.ArrowRight, Keys.Home, Keys.End, Keys.PageUp, Keys.PageDown];
+
   return navigationKeys.includes(key);
 }
 
@@ -181,21 +185,35 @@ export function getAriaProps(
 
   const aria: HTMLAttributes<HTMLElement> = {};
 
-  if (label) aria['aria-label'] = label;
-  if (labelledBy) aria['aria-labelledby'] = labelledBy;
-  if (describedBy) aria['aria-describedby'] = describedBy;
-  if (expanded !== undefined) aria['aria-expanded'] = expanded;
-  if (selected !== undefined) aria['aria-selected'] = selected;
-  if (checked !== undefined) aria['aria-checked'] = checked;
-  if (disabled !== undefined) aria['aria-disabled'] = disabled;
-  if (required !== undefined) aria['aria-required'] = required;
-  if (invalid !== undefined) aria['aria-invalid'] = invalid;
-  if (controls) aria['aria-controls'] = controls;
-  if (owns) aria['aria-owns'] = owns;
-  if (live) aria['aria-live'] = live;
-  if (atomic !== undefined) aria['aria-atomic'] = atomic;
-  if (busy !== undefined) aria['aria-busy'] = busy;
-  if (hidden !== undefined) aria['aria-hidden'] = hidden;
+  if (label) {aria['aria-label'] = label;}
+
+  if (labelledBy) {aria['aria-labelledby'] = labelledBy;}
+
+  if (describedBy) {aria['aria-describedby'] = describedBy;}
+
+  if (expanded !== undefined) {aria['aria-expanded'] = expanded;}
+
+  if (selected !== undefined) {aria['aria-selected'] = selected;}
+
+  if (checked !== undefined) {aria['aria-checked'] = checked;}
+
+  if (disabled !== undefined) {aria['aria-disabled'] = disabled;}
+
+  if (required !== undefined) {aria['aria-required'] = required;}
+
+  if (invalid !== undefined) {aria['aria-invalid'] = invalid;}
+
+  if (controls) {aria['aria-controls'] = controls;}
+
+  if (owns) {aria['aria-owns'] = owns;}
+
+  if (live) {aria['aria-live'] = live;}
+
+  if (atomic !== undefined) {aria['aria-atomic'] = atomic;}
+
+  if (busy !== undefined) {aria['aria-busy'] = busy;}
+
+  if (hidden !== undefined) {aria['aria-hidden'] = hidden;}
 
   return aria;
 }
@@ -204,8 +222,9 @@ export function getAriaProps(
  * Reduced motion detection
  */
 export function useReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') {return false;}
   const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   return mediaQuery.matches;
 }
 
@@ -220,10 +239,10 @@ export const focusVisibleClass = 'focus-visible:focus-ring focus-visible:outline
 export function LiveRegion({ priority = 'polite', children }: { priority?: 'polite' | 'assertive'; children: ReactNode }) {
   return (
     <div
-      role={priority === 'assertive' ? 'alert' : 'status'}
-      aria-live={priority}
       aria-atomic="true"
+      aria-live={priority}
       className="sr-only"
+      role={priority === 'assertive' ? 'alert' : 'status'}
     >
       {children}
     </div>

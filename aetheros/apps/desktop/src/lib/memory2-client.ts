@@ -33,6 +33,7 @@ export async function memorySearch(
     mode: opts.mode ?? 'hybrid',
     ...(opts.project_id ? { project_id: opts.project_id } : {}),
   })
+
   return res.included ?? []
 }
 
@@ -45,6 +46,7 @@ export async function memoryTimeline(
     limit: opts.limit ?? 100,
     ...(opts.project_id ? { project_id: opts.project_id } : {}),
   })
+
   return res.items ?? []
 }
 
@@ -59,6 +61,7 @@ export async function memoryProject(
   const res = await requestGateway<{ project?: Record<string, unknown> }>('memory2.project', {
     project_id: projectId,
   })
+
   return res.project ?? {}
 }
 
@@ -69,6 +72,7 @@ export async function memoryExplain(
   const res = await requestGateway<{ explanation?: Record<string, unknown> }>('memory2.explain', {
     id,
   })
+
   return res.explanation ?? {}
 }
 

@@ -28,6 +28,7 @@ describe('redactSecrets', () => {
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA', // embedded image payload, not a secret
       'version 1.2.3 released, see changelog...',
     ]
+
     for (const text of benign) {
       expect(redactSecrets(text)).toBe(text)
     }

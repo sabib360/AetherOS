@@ -25,6 +25,7 @@ describe('navigation routes', () => {
       if (section.route === '/') {
         continue
       }
+
       expect(routeSessionId(section.route), `${section.route} would open a bogus session`).toBeNull()
     }
   })

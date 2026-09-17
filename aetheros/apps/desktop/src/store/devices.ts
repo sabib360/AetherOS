@@ -28,8 +28,11 @@ export interface DevicesState {
 
 function detectOS(): DeviceOS {
   const platform = typeof navigator !== 'undefined' ? navigator.platform.toLowerCase() : ''
+
   if (platform.includes('mac')) {return 'macos'}
+
   if (platform.includes('linux')) {return 'linux'}
+
   return 'windows'
 }
 

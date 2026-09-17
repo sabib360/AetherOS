@@ -139,6 +139,7 @@ export interface ToolsetView {
 /** Join a live toolset with its advisory profile for capability/risk UI. */
 export function describeToolset(info: ToolsetInfo): ToolsetView {
   const profile = toolsetProfile(info.name)
+
   return {
     capabilities: profile.capabilities,
     configured: info.configured,

@@ -20,6 +20,7 @@ describe('WolfMark master', () => {
         <WolfMark />
       </>
     )
+
     const svgs = container.querySelectorAll('svg[role="img"]')
     expect(svgs).toHaveLength(2)
     const ids = [...container.querySelectorAll('linearGradient')].map(g => g.getAttribute('id'))
@@ -50,6 +51,7 @@ describe('BrandLockup', () => {
     const { container } = render(
       <BrandLockup className="text-white" colorway="mono" layout="mark-only" size={24} />
     )
+
     expect(container.querySelector('path')?.getAttribute('fill')).toBe('currentColor')
   })
 

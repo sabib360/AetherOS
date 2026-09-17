@@ -3,24 +3,26 @@
  * Uses signed DMG/PKG with notarization for updates
  */
 
-import {
-  Platform,
-  Architecture,
-  ArtifactInfo,
-  UpdateResult,
-  UpdateError,
-  UpdateErrorCode,
-  HealthCheckResult,
-  HealthCheck,
-  RollbackInfo,
-} from '../../types';
-import { BasePlatformAdapter, PlatformAdapter, InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
-import { PlatformAdapterFactory } from '../../platform-adapter';
+import { execFile } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+
+import type { InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
+import { BasePlatformAdapter } from '../../platform-adapter';
+import { PlatformAdapterFactory } from '../../platform-adapter';
+import type {
+  Architecture,
+  ArtifactInfo,
+  HealthCheck,
+  HealthCheckResult,
+  Platform,
+  RollbackInfo,
+  UpdateError,
+  UpdateResult} from '../../types';
+
+
 
 const execFileAsync = promisify(execFile);
 
@@ -60,24 +62,28 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
 
     // 1. Verify hash
     const hashValid = await this.verifyHash(localPath, artifact.sha256);
+
     if (!hashValid) {
       return { valid: false, error: this.createError('HASH_MISMATCH', 'Artifact hash verification failed') };
     }
 
     // 2. Verify code signature
     const sigValid = await this.verifyCodeSignature(localPath);
+
     if (!sigValid) {
       return { valid: false, error: this.createError('SIGNATURE_INVALID', 'Code signature verification failed') };
     }
 
     // 3. Verify notarization
     const notarized = await this.verifyNotarization(localPath);
+
     if (!notarized) {
       return { valid: false, error: this.createError('SIGNATURE_INVALID', 'Artifact not notarized') };
     }
 
     // 4. Verify team identifier
     const teamValid = await this.verifyTeamIdentifier(localPath);
+
     if (!teamValid) {
       return { valid: false, error: this.createError('SIGNATURE_INVALID', 'Team identifier mismatch') };
     }
@@ -99,6 +105,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
       await fs.copyFile(localPath, stagedPath);
 
       const hashValid = await this.verifyHash(stagedPath, artifact.sha256);
+
       if (!hashValid) {
         return { success: false, error: this.createError('HASH_MISMATCH', 'Staged artifact hash mismatch') };
       }
@@ -136,10 +143,13 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
       // Run health checks
       if (options.runHealthChecks) {
         const health = await this.runHealthChecks('1.0.0');
+
         if (!health.passed) {
           const rollbackInfo = await this.getRollbackInfo();
+
           if (rollbackInfo.available) {
             await this.rollback(rollbackInfo);
+
             return { success: false, error: this.createError('HEALTH_CHECK_FAILURE', 'Health checks failed, rolled back'), rollbackPerformed: true };
           }
         }
@@ -171,6 +181,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
 
       // Verify
       const health = await this.runHealthChecks(rollbackInfo.previousVersion);
+
       if (!health.passed) {
         return { success: false, error: this.createError('ROLLBACK_FAILURE', 'Rollback health checks failed') };
       }
@@ -266,6 +277,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
       await fs.rm(stagedPath, { force: true });
       const stagingDir = path.dirname(stagedPath);
       const files = await fs.readdir(stagingDir);
+
       if (files.length === 0) {
         await fs.rmdir(stagingDir);
       }
@@ -278,6 +290,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
     // On macOS, check if we can write to /Applications
     try {
       await fs.access('/Applications', fs.constants.W_OK);
+
       return true;
     } catch {
       return false;
@@ -290,7 +303,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
   }
 
   getPlatformConfig(): PlatformUpdateConfig {
-    if (this.config) return this.config;
+    if (this.config) {return this.config;}
 
     this.config = {
       installPath: '/Applications/AetherOS.app',
@@ -313,6 +326,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
   async verifyHash(filePath: string, expectedSha256: string): Promise<boolean> {
     const fileBuffer = await fs.readFile(filePath);
     const hash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+
     return hash.toLowerCase() === expectedSha256.toLowerCase();
   }
 
@@ -324,6 +338,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
         '--strict',
         filePath
       ], { timeout: 30000 });
+
       return true;
     } catch {
       return false;
@@ -338,6 +353,7 @@ export class MacOSUpdateAdapter extends BasePlatformAdapter {
         '--verbose',
         filePath
       ], { timeout: 30000 });
+
       return stdout.includes('accepted');
     } catch {
       return false;

@@ -686,15 +686,15 @@ export function useTerminalSession({ cwd, onAddSelectionToChat }: UseTerminalSes
     ]
 
     for (const pattern of highRiskPatterns) {
-      if (pattern.test(lower)) return 'high'
+      if (pattern.test(lower)) {return 'high'}
     }
 
     for (const pattern of warningPatterns) {
-      if (pattern.test(lower)) return 'warning'
+      if (pattern.test(lower)) {return 'warning'}
     }
 
     for (const pattern of blockedPatterns) {
-      if (pattern.test(lower)) return 'blocked'
+      if (pattern.test(lower)) {return 'blocked'}
     }
 
     return 'safe'
@@ -703,9 +703,11 @@ export function useTerminalSession({ cwd, onAddSelectionToChat }: UseTerminalSes
   const riskLevel = useMemo(() => {
     // Get the last executed command from terminal data or policy
     const lastCommand = selection.replace(/\r/g, '').trim()
+
     if (lastCommand) {
       return assessRisk(lastCommand)
     }
+
     // Default to safe when no command has been run yet
     return 'safe'
   }, [selection])

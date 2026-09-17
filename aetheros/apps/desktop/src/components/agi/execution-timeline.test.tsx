@@ -45,6 +45,7 @@ describe('nodeTimelineEvents', () => {
       node({ id: 'f', status: 'failed', startedAt: 1000, updatedAt: 2000 }),
       node({ id: 'c', status: 'interrupted', startedAt: 1000, updatedAt: 2000 }),
     ])
+
     expect(events.find(e => e.id === 'f:terminal')?.tone).toBe('bad')
     expect(events.find(e => e.id === 'c:terminal')?.label).toContain('Cancelled')
   })

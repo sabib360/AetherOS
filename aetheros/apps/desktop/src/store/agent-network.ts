@@ -79,6 +79,7 @@ export function blockedAgents(): NetworkAgent[] {
 
 export function setEmergencyStopped(stopped: boolean) {
   $emergencyStopped.set(stopped)
+
   if (stopped) {
     // Local kill-switch: hold new delegation in the UI. The gateway's
     // trust/revocation state remains authoritative for in-flight tasks.

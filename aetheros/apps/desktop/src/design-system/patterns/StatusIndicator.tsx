@@ -3,9 +3,9 @@
  * Consistent status display for agents, tasks, systems, etc.
  */
 
-import { type ReactNode } from 'react';
-import { Badge } from '../components/Badge';
 import { cn } from '@/lib/utils';
+
+import { Badge } from '../components/Badge';
 
 export type StatusType =
   | 'running'
@@ -70,13 +70,13 @@ export function StatusIndicator({
   if (variant === 'dot-only') {
     return (
       <span
+        aria-label={displayLabel}
         className={cn(
           'inline-flex items-center gap-1.5',
           className
         )}
-        aria-label={displayLabel}
       >
-        {showDot && <span className={cn('flex-shrink-0 w-2 h-2 rounded-full', `bg-status-${type}`)} aria-hidden="true" />}
+        {showDot && <span aria-hidden="true" className={cn('flex-shrink-0 w-2 h-2 rounded-full', `bg-status-${type}`)} />}
         {showLabel && <span className="text-body-sm font-medium">{displayLabel}</span>}
       </span>
     );
@@ -84,15 +84,15 @@ export function StatusIndicator({
 
   if (variant === 'badge') {
     return (
-      <Badge variant={badgeVariant} size={size} dot={showDot} className={className}>
+      <Badge className={className} dot={showDot} size={size} variant={badgeVariant}>
         {displayLabel}
       </Badge>
     );
   }
 
   return (
-    <span className={cn('inline-flex items-center gap-1.5', className)} aria-label={displayLabel}>
-      {showDot && <span className={cn('flex-shrink-0 w-2 h-2 rounded-full', `bg-status-${type}`)} aria-hidden="true" />}
+    <span aria-label={displayLabel} className={cn('inline-flex items-center gap-1.5', className)}>
+      {showDot && <span aria-hidden="true" className={cn('flex-shrink-0 w-2 h-2 rounded-full', `bg-status-${type}`)} />}
       {showLabel && <span className="text-body-sm font-medium">{displayLabel}</span>}
     </span>
   );
@@ -100,7 +100,7 @@ export function StatusIndicator({
 
 export function StatusBadge({ type, label, size = 'default', className }: { type: StatusType; label?: string; size?: 'sm' | 'default' | 'lg'; className?: string }) {
   return (
-    <Badge variant={statusVariants[type]} size={size} dot className={className}>
+    <Badge className={className} dot size={size} variant={statusVariants[type]}>
       {label || statusLabels[type]}
     </Badge>
   );
@@ -115,8 +115,8 @@ export function StatusDot({ type, size = 'default', className }: { type: StatusT
 
   return (
     <span
-      className={cn('inline-flex flex-shrink-0 rounded-full', sizeClasses[size], `bg-status-${type}`, className)}
       aria-label={statusLabels[type]}
+      className={cn('inline-flex flex-shrink-0 rounded-full', sizeClasses[size], `bg-status-${type}`, className)}
     />
   );
 }
@@ -130,7 +130,7 @@ export function StatusPill({ type, label, className }: { type: StatusType; label
         className
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: `var(--color-status-${type})` }} aria-hidden="true" />
+      <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: `var(--color-status-${type})` }} />
       {label}
     </span>
   );

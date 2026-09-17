@@ -4,10 +4,11 @@
  */
 
 import { type ReactNode } from 'react';
-import { Card, CardContent } from '../components/Card';
-import { Divider } from '../components/Divider';
-import { Badge } from '../components/Badge';
+
 import { cn } from '@/lib/utils';
+
+import { Badge } from '../components/Badge';
+import { Card, CardContent } from '../components/Card';
 
 export interface DataListItem {
   id: string;
@@ -64,34 +65,34 @@ export function DataList({
       <div className="divide-y divide-border/50">
         {items.map((item, index) => (
           <div
-            key={item.id}
             className={cn(
               'flex items-start gap-4 p-4 transition-colors-only',
               hoverable && 'hover:bg-muted/50',
               selectable && 'cursor-pointer',
               selectedIds.has(item.id) && 'bg-primary/5'
             )}
+            key={item.id}
             onClick={selectable ? () => onSelectionChange?.(item.id, !selectedIds.has(item.id)) : item.onClick}
-            role={selectable || item.onClick ? 'button' : undefined}
-            tabIndex={selectable || item.onClick ? 0 : undefined}
             onKeyDown={(e) => {
               if ((selectable || item.onClick) && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
                 onSelectionChange?.(item.id, !selectedIds.has(item.id));
               }
             }}
+            role={selectable || item.onClick ? 'button' : undefined}
+            tabIndex={selectable || item.onClick ? 0 : undefined}
           >
             {item.avatar && (
-              <div className="flex-shrink-0" aria-hidden="true">{item.avatar}</div>
+              <div aria-hidden="true" className="flex-shrink-0">{item.avatar}</div>
             )}
             {item.icon && !item.avatar && (
-              <div className="flex-shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true">{item.icon}</div>
+              <div aria-hidden="true" className="flex-shrink-0 mt-0.5 text-muted-foreground">{item.icon}</div>
             )}
             <div className="flex-1 min-w-0">
               <div className="flex items-start gap-2">
                 <h3 className={cn('font-medium text-foreground truncate', selectedIds.has(item.id) && 'text-primary')}>
                   {item.href ? (
-                    <a href={item.href} className="hover:underline">{item.title}</a>
+                    <a className="hover:underline" href={item.href}>{item.title}</a>
                   ) : (
                     item.title
                   )}
@@ -109,7 +110,7 @@ export function DataList({
               {item.metadata && item.metadata.length > 0 && (
                 <dl className="flex flex-wrap gap-4 mt-2 text-caption text-muted-foreground">
                   {item.metadata.map((meta, i) => (
-                    <div key={i} className="flex items-center gap-1">
+                    <div className="flex items-center gap-1" key={i}>
                       <dt className="font-medium">{meta.label}</dt>
                       <dd>{meta.value}</dd>
                     </div>

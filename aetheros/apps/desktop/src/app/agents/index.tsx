@@ -105,12 +105,15 @@ export function AgentsView({ onClose }: AgentsViewProps) {
     const flat = tree.flatMap(function walk(n: SubagentNode): SubagentNode[] {
       return [n, ...n.children.flatMap(walk)]
     })
+
     if (flat.some(n => n.status === 'running' || n.status === 'queued')) {
       return 'running'
     }
+
     if (flat.some(n => n.status === 'failed' || n.status === 'interrupted')) {
       return 'failed'
     }
+
     return flat.length > 0 ? 'completed' : 'idle'
   }, [tree])
 
@@ -118,17 +121,21 @@ export function AgentsView({ onClose }: AgentsViewProps) {
     const flat = tree.flatMap(function walk(n: SubagentNode): SubagentNode[] {
       return [n, ...n.children.flatMap(walk)]
     })
+
     const live = flat.find(n => n.status === 'running' || n.status === 'queued')
     const entries = live ? live.stream : flat[0]?.stream
     const last = entries?.[entries.length - 1]
+
     return last ? last.text : null
   }, [tree])
 
   const stopSession = useCallback(async () => {
     if (!gateway || !activeSessionId) {
       notifyError(new Error('Gateway is not connected'), 'Stop unavailable while offline')
+
       return
     }
+
     try {
       await gateway.request('session.interrupt', { session_id: activeSessionId })
     } catch (e) {

@@ -38,6 +38,7 @@ describe('canonical ui primitives', () => {
         </TableBody>
       </Table>
     )
+
     expect(container.querySelector('table[loading]')).toBeNull()
     expect(screen.getByText('real')).toBeTruthy()
   })

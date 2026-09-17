@@ -20,15 +20,18 @@ export interface TimelineEvent {
  */
 export function nodeTimelineEvents(nodes: SubagentNode[]): TimelineEvent[] {
   const flat: SubagentNode[] = []
+
   const walk = (list: SubagentNode[]) => {
     for (const node of list) {
       flat.push(node)
       walk(node.children)
     }
   }
+
   walk(nodes)
 
   const events: TimelineEvent[] = []
+
   for (const node of flat) {
     if (typeof node.startedAt === 'number' && node.startedAt > 0) {
       events.push({
@@ -38,7 +41,9 @@ export function nodeTimelineEvents(nodes: SubagentNode[]): TimelineEvent[] {
         tone: 'info',
       })
     }
+
     const lifecycle = agentLifecycleFromSubagent(node.status)
+
     if ((lifecycle === 'completed' || lifecycle === 'failed' || lifecycle === 'cancelled') && node.updatedAt > 0) {
       events.push({
         at: node.updatedAt,

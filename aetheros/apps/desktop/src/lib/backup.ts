@@ -29,6 +29,7 @@ export async function pollActionDone(
 
     if (!status.running) {
       const ok = status.exit_code === 0
+
       return { lines: status.lines ?? [], ok }
     }
 

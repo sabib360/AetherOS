@@ -3,18 +3,17 @@
  * Abstracts platform-specific installation mechanisms
  */
 
-import {
-  Platform,
+import type {
   Architecture,
   ArtifactInfo,
-  UpdateState,
-  UpdateProgress,
-  UpdateResult,
+  HealthCheckResult,
+  Platform,
+  RollbackInfo,
   UpdateError,
   UpdateErrorCode,
-  HealthCheckResult,
-  RollbackInfo,
-} from './types';
+  UpdateResult} from './types';
+
+
 
 export interface PlatformAdapter {
   readonly platform: Platform;
@@ -198,12 +197,15 @@ export class PlatformAdapterFactory {
   static async getForCurrentPlatform(): Promise<PlatformAdapter> {
     const platform = (await import('node:process')).platform;
     const adapter = this.get(platform as Platform);
+
     if (!adapter) {
       throw new Error(`No platform adapter registered for ${platform}`);
     }
+
     if (!(await adapter.isSupported())) {
       throw new Error(`Platform ${platform} is not supported for updates`);
     }
+
     return adapter;
   }
 
@@ -229,12 +231,14 @@ export class UpdateInstaller {
   ): Promise<UpdateResult> {
     // 1. Verify artifact
     const verification = await this.adapter.verifyArtifact(artifact, localPath);
+
     if (!verification.valid) {
       return { success: false, error: verification.error };
     }
 
     // 2. Stage update
     const staging = await this.adapter.stageUpdate(artifact, localPath);
+
     if (!staging.success) {
       return { success: false, error: staging.error };
     }
@@ -242,6 +246,7 @@ export class UpdateInstaller {
     // 3. Check permissions
     if (await this.adapter.hasInstallPermissions() === false) {
       const elevated = await this.adapter.requestElevation();
+
       if (!elevated) {
         return {
           success: false,

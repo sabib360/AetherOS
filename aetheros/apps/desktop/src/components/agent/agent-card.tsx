@@ -26,12 +26,14 @@ const TERMINAL: ReadonlySet<SubagentStatus> = new Set(['completed', 'failed', 'i
  */
 export function summarizeAgentNodes(nodes: SubagentNode[]): AgentActivitySummary {
   const flat: SubagentNode[] = []
+
   const walk = (list: SubagentNode[]) => {
     for (const node of list) {
       flat.push(node)
       walk(node.children)
     }
   }
+
   walk(nodes)
 
   const completed = flat.filter(n => TERMINAL.has(n.status)).length

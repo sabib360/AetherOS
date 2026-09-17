@@ -3,19 +3,20 @@
  * Handles web application updates via service worker and cache invalidation
  */
 
-import {
-  Platform,
+import type { InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
+import { BasePlatformAdapter } from '../../platform-adapter';
+import { PlatformAdapterFactory } from '../../platform-adapter';
+import type {
   Architecture,
   ArtifactInfo,
-  UpdateResult,
-  UpdateError,
-  UpdateErrorCode,
-  HealthCheckResult,
   HealthCheck,
+  HealthCheckResult,
+  Platform,
   RollbackInfo,
-} from '../../types';
-import { BasePlatformAdapter, PlatformAdapter, InstallOptions, PlatformUpdateConfig } from '../../platform-adapter';
-import { PlatformAdapterFactory } from '../../platform-adapter';
+  UpdateError,
+  UpdateResult} from '../../types';
+
+
 
 export class WebUpdateAdapter extends BasePlatformAdapter {
   readonly platform: Platform = 'web';
@@ -50,12 +51,14 @@ export class WebUpdateAdapter extends BasePlatformAdapter {
     try {
       // Verify the deployment hash matches manifest
       const response = await fetch(localPath, { method: 'HEAD', cache: 'no-cache' });
+
       if (!response.ok) {
         return { valid: false, error: this.createError('HASH_MISMATCH', 'Deployment not accessible') };
       }
 
       // Check for integrity header or manifest
       const integrity = response.headers.get('content-integrity') || response.headers.get('digest');
+
       if (integrity && integrity !== `sha256-${artifact.sha256}`) {
         return { valid: false, error: this.createError('HASH_MISMATCH', 'Deployment hash mismatch') };
       }
@@ -114,6 +117,7 @@ export class WebUpdateAdapter extends BasePlatformAdapter {
 
       if ('serviceWorker' in navigator) {
         const registration = await navigator.serviceWorker.getRegistration();
+
         if (registration?.waiting) {
           // Tell the waiting SW to skip waiting
           registration.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -149,6 +153,7 @@ export class WebUpdateAdapter extends BasePlatformAdapter {
       // We signal the need for rollback
       if ('serviceWorker' in navigator) {
         const registration = await navigator.serviceWorker.getRegistration();
+
         if (registration?.active) {
           registration.active.postMessage({
             type: 'ROLLBACK',
@@ -231,7 +236,7 @@ export class WebUpdateAdapter extends BasePlatformAdapter {
   }
 
   getPlatformConfig(): PlatformUpdateConfig {
-    if (this.config) return this.config;
+    if (this.config) {return this.config;}
 
     this.config = {
       installPath: window.location.origin,

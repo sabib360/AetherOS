@@ -4,9 +4,11 @@
  */
 
 import { type ReactNode } from 'react';
-import { Card, CardContent } from '../components/Card';
-import { Button, type ButtonProps } from '../components/Button';
+
 import { cn } from '@/lib/utils';
+
+import { Button, type ButtonProps } from '../components/Button';
+import { Card, CardContent } from '../components/Card';
 
 export interface EmptyStateProps {
   icon?: ReactNode;
@@ -29,7 +31,7 @@ export function EmptyState({
     <Card className={cn('flex flex-col items-center justify-center text-center py-12 px-6', className)}>
       <CardContent className="flex flex-col items-center gap-4 w-full">
         {icon && (
-          <div className="flex-shrink-0 text-muted-foreground/50" aria-hidden="true">
+          <div aria-hidden="true" className="flex-shrink-0 text-muted-foreground/50">
             {icon}
           </div>
         )}
@@ -42,10 +44,10 @@ export function EmptyState({
             {action && (
               <Button
                 className="flex-1"
-                variant={action.variant || 'primary'}
-                size={action.size || 'default'}
-                onClick={action.onClick}
                 disabled={action.disabled}
+                onClick={action.onClick}
+                size={action.size || 'default'}
+                variant={action.variant || 'primary'}
               >
                 {action.label}
               </Button>
@@ -53,10 +55,10 @@ export function EmptyState({
             {secondaryAction && (
               <Button
                 className="flex-1"
-                variant={secondaryAction.variant || 'outline'}
-                size={secondaryAction.size || 'default'}
-                onClick={secondaryAction.onClick}
                 disabled={secondaryAction.disabled}
+                onClick={secondaryAction.onClick}
+                size={secondaryAction.size || 'default'}
+                variant={secondaryAction.variant || 'outline'}
               >
                 {secondaryAction.label}
               </Button>

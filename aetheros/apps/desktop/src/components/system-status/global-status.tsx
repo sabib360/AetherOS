@@ -27,14 +27,18 @@ export function useGlobalStatus(): { level: GlobalStatusLevel; label: string; de
   if (gatewayState !== 'open' && gatewayState !== 'connected') {
     return { level: 'offline', label: 'Offline', degradedSystems: 0 }
   }
+
   if (!health) {
     // Connected but no health report yet: honest degraded, not fake green.
     return { level: 'degraded', label: 'Connecting', degradedSystems: 0 }
   }
+
   if (health.overall === 'healthy') {
     return { level: 'operational', label: 'Operational', degradedSystems: 0 }
   }
+
   const bad = health.services.filter(s => s.status !== 'running').length
+
   return {
     level: 'degraded',
     label: `${bad} system${bad === 1 ? '' : 's'} degraded`,
@@ -50,6 +54,7 @@ const DOT: Record<GlobalStatusLevel, string> = {
 
 export function GlobalStatusIndicator({ className }: { className?: string }) {
   const status = useGlobalStatus()
+
   return (
     <span
       aria-label={`System status: ${status.label}`}
@@ -71,14 +76,19 @@ export function StopAllAgentsButton({ className }: { className?: string }) {
   const run = useCallback(async () => {
     if (!gateway) {
       notifyError(new Error('Gateway is not connected'), 'STOP ALL unavailable while offline')
+
       return
     }
+
     setStopping(true)
+
     try {
       const report: StopReport = await emergencyStopAll((method, params) =>
         gateway.request(method, params ?? {}),
       )
+
       const failed = report.legs.filter(l => !l.ok)
+
       if (failed.length === 0) {
         notify({
           kind: 'success',

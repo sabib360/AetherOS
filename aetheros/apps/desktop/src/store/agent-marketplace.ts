@@ -70,6 +70,7 @@ export function setMarketSection(section: MarketSection) {
 
 export function setMarketStopped(stopped: boolean) {
   $marketStopped.set(stopped)
+
   if (stopped) {
     $marketError.set('STOP ALL MARKETPLACE ACTIVITY active — new delegations and payments held.')
   } else {
