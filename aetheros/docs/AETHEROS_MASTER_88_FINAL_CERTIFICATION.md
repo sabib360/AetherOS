@@ -1,21 +1,16 @@
 # AetherOS Master 88 Final Certification
 
 ```text
-MASTER 88 STATUS:
-COMPLETE (distribution architecture implemented + verified; owner boundary respected)
-
-DISTRIBUTION ARCHITECTURE:
-AETHEROS_MASTER_88_DISTRIBUTION_ARCHITECTURE_READY
-
-PRODUCTION CERTIFICATION:
-AETHEROS_1_0_PRODUCTION_BLOCKED
-
-SOURCE (code):
-287e8b3bb9df2d273bf479b570598b24d34b1fe8 (+ Master 88 website/distribution files)
-
-REPOSITORY VISIBILITY:
-PRIVATE (unchanged — permanent requirement honored)
+AETHEROS_MASTER_88_UPDATE_ARCHITECTURE_READY
 ```
+
+Architecture implemented + tested; production credentials / signing /
+distribution provisioning / platform validation remain owner-blocked.
+(Production E2E was NOT executed, so UPDATE_SYSTEM_VERIFIED is not claimed;
+no defect blocks implementation, so neither BLOCKED nor REGRESSION applies.)
+
+Prior-session state (website distribution half) and this execution's
+updater-alignment half are both recorded in docs/AETHEROS_MASTER_88_REPORT.md.
 
 ## Implementation matrix
 
@@ -27,6 +22,9 @@ PRIVATE (unchanged — permanent requirement honored)
 | Atomic publish sequence | IMPLEMENTED (dry-run) | `publish-distribution.mjs`, gates proven, live refused at boundary |
 | Download page | IMPLEMENTED + TYPECHECKED | `src/pages/download.tsx`, isolated strict tsc clean |
 | Security boundaries | VERIFIED | `04-security-scan.json`, `05-artifact-url-validation.json` |
+| Updater endpoint alignment | IMPLEMENTED + TESTED | `update-manager.ts` → `https://releases.aetheros.com/updates/…`; tsc clean, updater 37/37 PASS |
+| Version-consistency gate (tag=package=app) | IMPLEMENTED | `update-release.yml` validate job; release stops on mismatch |
+| Single authoritative updater; no push-to-main publish | VERIFIED | grep + trigger audit, `08-release-gates.json` |
 | `production` environment | CREATED (empty) | id 22157121065, no secrets placed |
 | Windows/macOS signing | OWNER-BLOCKED | no credentials; nothing claimed signed |
 | Provenance | PLAN-BLOCKED | private repo stays private; workflow preserved |

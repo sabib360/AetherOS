@@ -74,6 +74,20 @@ jobs:
           echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
           echo "rollout=${{ inputs.rollout_percentage || '5' }}" >> "$GITHUB_OUTPUT"
 
+      - name: Verify tag/package version consistency
+        # Master 88 §23: tag version == package version == desktop app version
+        # == release manifest version. Mismatch stops the release.
+        run: |
+          VERSION="${{ steps.resolve.outputs.version }}"
+          ROOT_V=$(node -p "require('./package.json').version")
+          DESKTOP_V=$(node -p "require('./apps/desktop/package.json').version")
+          echo "release=$VERSION root=$ROOT_V desktop=$DESKTOP_V"
+          if [ "$VERSION" != "$ROOT_V" ] || [ "$VERSION" != "$DESKTOP_V" ]; then
+            echo "BLOCKED: version mismatch (release=$VERSION root=$ROOT_V desktop=$DESKTOP_V)"
+            exit 1
+          fi
+          echo "Version gate PASS: $VERSION"
+
   test:
     name: Tests / typecheck / lint
     needs: validate

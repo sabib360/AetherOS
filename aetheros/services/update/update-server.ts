@@ -321,16 +321,18 @@ export class UpdateServer extends EventEmitter {
    * Get manifest for a channel/platform/architecture
    */
   async getManifest(channel: ReleaseChannel, platform: Platform, architecture: Architecture): Promise<UpdateManifest | null> {
-    // Find latest published release for this channel
-    for (const record of this.releases.values()) {
-      if (record.status === 'published' && record.manifest.channel === channel) {
-        const key = `${platform}-${architecture}`;
-        if (record.manifest.platforms[key]) {
-          // Check rollout eligibility
-          if (await this.checkRolloutEligibility(record.manifest, channel)) {
-            return record.manifest;
-          }
-        }
+    // Newest eligible published release for this channel (semver-descending).
+    // Insertion order is oldest-first, so without sorting clients would pin
+    // to the first-published release and never see newer ones (found by the
+    // Master 89 rehearsal: 1.0.1-test.2 was published but A clients kept
+    // receiving 1.0.1-test.1).
+    const candidates = Array.from(this.releases.values())
+      .filter((r) => r.status === 'published' && r.manifest.channel === channel && r.manifest.platforms[`${platform}-${architecture}`])
+      .sort((a, b) => compareVersions(b.manifest.version, a.manifest.version));
+    for (const record of candidates) {
+      // Check rollout eligibility
+      if (await this.checkRolloutEligibility(record.manifest, channel)) {
+        return record.manifest;
       }
     }
     return null;

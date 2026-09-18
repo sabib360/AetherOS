@@ -33,8 +33,40 @@ test baselines) were not reopened.
   gates; manifest published last; `--live` refuses without owner storage + CI context.
 - **`production` GitHub environment**: created (empty, no secrets — none exist).
 
+## 2b. IMPLEMENTED (this execution — updater/distribution alignment)
+
+- **Updater endpoint alignment** (`apps/desktop/src/updater/update-manager.ts`):
+  the client previously pointed at unregistered host
+  `https://updates.aetheros.com/api/v1/{platform}/{arch}/{channel}` with no
+  `/updates` prefix — matching nothing the update server serves. It now uses
+  `{AETHEROS_UPDATE_BASE_URL}/updates/{platform}/{arch}/{channel}` with default
+  base `https://releases.aetheros.com`, exactly the routes served by
+  `createUpdateRequestHandler()` in `services/update/update-server.ts`.
+  `AETHEROS_UPDATE_BASE_URL` override provides the staging/local-harness
+  channel (§32–33); the app still contains zero credentials (§29, grep-verified).
+- **Version-consistency gate** (`.github/workflows/update-release.yml`, validate
+  job): release stops unless resolved version == root `package.json` version ==
+  `apps/desktop/package.json` version — the §23
+  tag = package = app = manifest invariant, enforced before any build/publish.
+- **No duplicate update system (§37):** verified the custom signed-manifest
+  updater (`src/updater/` + `services/update/`) is the single authoritative
+  update implementation — no `electron-updater`/`autoUpdater`/`setFeedURL` and no
+  `latest*.yml` surface anywhere in `apps/desktop`. Nothing rewritten; the
+  existing updater was integrated with the distribution origin instead.
+- **No push-to-main publishing (§22):** verified both release workflows trigger
+  only on version tags (`v*.*.*`) or manual `workflow_dispatch` — normal
+  `git push` remains source-backup-only (§2 Event A vs Event B).
+
 ## 3. VERIFIED
 
+- Updater vitest suite (`apps/desktop` `src/updater`): **6 files / 37 tests PASS**.
+- `apps/desktop` strict typecheck (`tsc -p . --noEmit`): **clean**, covering the
+  endpoint change above.
+- `apps/desktop/electron/update-remote.test.cjs`: **6/6 PASS**.
+- Manifest generator re-run from verified inputs: deterministic 8-artifact
+  manifest (`signed=false`, `productionReady=false`).
+- Secret scan: no `GH_TOKEN`/`GITHUB_TOKEN`/`AWS_*`/`R2_TOKEN`/private keys/
+  `api.github.com` in `apps/desktop/src/updater/` or `apps/desktop/electron/`.
 - `npm run test:distribution`: **11/11 PASS** (generation, fail-closed, allowlist,
   traversal, publish gates, secret scan, no-input-URL).
 - `distribution.ts`: strict `tsc` clean. Download page: isolated strict `tsc` clean

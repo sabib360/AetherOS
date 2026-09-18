@@ -508,9 +508,10 @@ export class UpdateManager extends EventEmitter {
   }
 
   private async fetchManifest(): Promise<UpdateManifest> {
-    // Construct update server URL
+    // Public distribution origin only — never GitHub, never authenticated.
+    // Path matches services/update/update-server.ts: /updates/{platform}/{arch}/{channel}.
     const baseUrl = this.getUpdateServerUrl();
-    const url = `${baseUrl}/${this.platform}/${this.architecture}/${this.config.channel}`;
+    const url = `${baseUrl}/updates/${this.platform}/${this.architecture}/${this.config.channel}`;
 
     const response = await fetch(url, {
       headers: {
@@ -531,8 +532,13 @@ export class UpdateManager extends EventEmitter {
   }
 
   private getUpdateServerUrl(): string {
-    // In production, this would be configurable
-    return 'https://updates.aetheros.com/api/v1';
+    // Master 88: single public distribution origin. No GitHub URLs, no
+    // credentials — the client only ever reads the public update endpoint.
+    // Overridable for staging/local harness via AETHEROS_UPDATE_BASE_URL.
+    const raw =
+      (typeof process !== 'undefined' ? process.env.AETHEROS_UPDATE_BASE_URL : undefined) ??
+      'https://releases.aetheros.com';
+    return raw.replace(/\/$/, '');
   }
 
   private async verifyDownload(filePath: string): Promise<boolean> {
