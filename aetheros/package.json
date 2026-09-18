@@ -1,6 +1,6 @@
 {
   "name": "aetheros",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aetheros AI agent — a self-improving agent that creates skills from experience, improves them during use, and runs anywhere.",
   "private": true,
   "workspaces": [

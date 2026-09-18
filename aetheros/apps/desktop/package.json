@@ -2,7 +2,7 @@
   "name": "aetheros",
   "productName": "AetherOS",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Native desktop shell for AetherOS.",
   "author": "AetherOS",
   "homepage": "https://github.com/Aetheros/Aetheros#readme",
@@ -219,12 +219,16 @@
       {
         "from": "build/bundled-python/py",
         "to": "py",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "build/bundled-python/backend",
         "to": "backend",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
@@ -428,7 +432,6 @@
       ],
       "icon": "assets/icon.png",
       "executableName": "aetheros",
-
       "artifactName": "AetherOS-${version}-linux-x64.${ext}"
     }
   }
