@@ -1,8 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "paths": {
-      "@aetheros/ink": ["src/types/aetheros-ink.d.ts"]
-    }
-  }
-}

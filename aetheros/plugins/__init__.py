@@ -1,1 +1,0 @@
-# Aetheros plugins package

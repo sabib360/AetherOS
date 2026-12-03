@@ -1,4 +1,0 @@
-[console_scripts]
-aetheros = aetheros_cli.main:main
-aetheros-acp = acp_adapter.entry:main
-aetheros-agent = run_agent:main
