@@ -76,7 +76,7 @@ jobs:
           python -m benchmarks compare --results-dir ${{ env.BENCHMARK_RESULTS_DIR }} --baseline-dir ${{ env.BENCHMARK_BASELINES_DIR }}
 
       - name: Upload benchmark results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pr-benchmark-results
           path: ${{ env.BENCHMARK_RESULTS_DIR }}/runs/
@@ -150,7 +150,7 @@ jobs:
           python -m benchmarks report --results-dir ${{ env.BENCHMARK_RESULTS_DIR }} --output AETHEROS_NIGHTLY_BENCHMARK_REPORT.md
 
       - name: Upload results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nightly-benchmark-results
           path: |
@@ -218,7 +218,7 @@ jobs:
           python -m benchmarks report --results-dir ${{ env.BENCHMARK_RESULTS_DIR }} --output AETHEROS_RELEASE_CERTIFICATION_REPORT.md
 
       - name: Upload certification artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-certification
           path: |
@@ -266,7 +266,7 @@ jobs:
           python -m benchmarks run --category memory --results-dir ${{ env.BENCHMARK_RESULTS_DIR }}
 
       - name: Upload Linux results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-benchmark-results
           path: ${{ env.BENCHMARK_RESULTS_DIR }}/runs/

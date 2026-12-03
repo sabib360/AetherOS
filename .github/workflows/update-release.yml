@@ -176,7 +176,7 @@ jobs:
         working-directory: apps/desktop
 
       - name: Upload packaged artifacts
-        uses: actions/upload-artifact@330a01c490805de604e1ba1ff5ff485230fac0b4  # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v4
         with:
           name: pkg-${{ matrix.os }}-${{ needs.validate.outputs.version }}
           path: apps/desktop/dist-packaged/
@@ -251,7 +251,7 @@ jobs:
           subject-path: 'dist-packaged/**'
 
       - name: Upload release metadata
-        uses: actions/upload-artifact@330a01c490805de604e1ba1ff5ff485230fac0b4  # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v4
         with:
           name: release-meta-${{ needs.validate.outputs.version }}
           path: |
