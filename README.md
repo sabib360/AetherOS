@@ -1,6 +1,6 @@
 # AetherOS
 
-[![GitHub Stars](https://img.shields.io/github/stars/mdsabibahamedsad/AetherOS?style=social)](https://github.com/mdsabibahamedsad/AetherOS/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/sabib360/AetherOS?style=social)](https://github.com/sabib360/AetherOS/stargazers)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 
 AetherOS is a personal AI operating environment — one assistant that runs
