@@ -651,6 +651,43 @@ def _compute_tool_definitions(
     except Exception as e:  # pragma: no cover — never break tool loading
         logger.warning("Tool search assembly skipped: %s", e)
 
+    # --- Master 58374: filter out agent-loop-only tools from definitions ---
+    # These tools (todo, memory, session_search, delegate_task) must be
+    # handled by the agent loop, never directly invoked by the model.
+    # handle_function_call() already rejects direct invocations with a clear
+    # error; they must not appear in the definitions the model sees.
+    filtered_tools = [
+        t for t in filtered_tools
+        if t.get("function", {}).get("name") not in _AGENT_LOOP_TOOLS
+    ]
+
+    # --- Master 58375: provider capability consistency metadata ---
+    # Attach availability state from each entry's check_fn to the definitions
+    # the model actually sees. The check_fn gate at registry.get_definitions()
+    # already controls inclusion/exclusion; this merely communicates the
+    # availability basis for each included tool.
+    _snapshot = registry._snapshot_state()[0]  # List[ToolEntry]
+    _entires_by_name = {e.name: e for e in _snapshot}
+    for definition in filtered_tools:
+        def_name = definition.get("function", {}).get("name", "")
+        entry = _entires_by_name.get(def_name)
+        if entry is not None:
+            if entry.check_fn is None:
+                # No check_fn defined — model is always considered available
+                # by design (opting into the framework without availability guard)
+                definition.setdefault("function", {})["availability"] = "available"
+            elif entry._check_fn_cached_result is not None:
+                # Cached check_fn result from the gate evaluation
+                _availability = "available" if entry._check_fn_cached_result else "unavailable"
+                definition.setdefault("function", {})["availability"] = _availability
+            else:
+                # Fallback: assume available if check_fn result not cached
+                definition.setdefault("function", {})["availability"] = "available"
+            # Optional: include error info if check_fn failed
+            if entry._check_fn_last_error is not None:
+                definition.setdefault("function", {})["check_fn_error"] = entry._check_fn_last_error
+        # If definition name doesn't match any entry, leave unchanged
+
     return filtered_tools
 
 
@@ -1146,7 +1183,10 @@ def handle_function_call(
 
     try:
         if function_name in _AGENT_LOOP_TOOLS:
-            return json.dumps({"error": f"{function_name} must be handled by the agent loop"})
+            error_msg = f"{function_name} must be handled by the agent loop"
+            if task_id:
+                error_msg += f" (task_id: {task_id})"
+            return json.dumps({"error": error_msg}, ensure_ascii=False)
 
         # Check plugin hooks for a block directive (unless caller already
         # checked — e.g. run_agent._invoke_tool passes skip=True to

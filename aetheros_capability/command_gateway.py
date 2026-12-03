@@ -77,6 +77,10 @@ class CommandGateway:
         self._task_counter = 0
         self._background_executor = None
         self._initialized = False
+
+        # Execution-loop ownership: at most one live loop thread per task,
+        # so a resume can never start a second concurrent loop.
+        self._loop_threads: Dict[str, threading.Thread] = {}
         
         # Component references (lazy-initialized)
         self._registry = None
@@ -206,9 +210,53 @@ class CommandGateway:
 
     def _start_task_async(self, task: Task) -> None:
         """Start task processing in background."""
-        import threading
-        thread = threading.Thread(target=self._process_task, args=(task,), daemon=True)
-        thread.start()
+        self._launch_loop(task, self._process_task)
+
+    def _launch_loop(self, task: Task, entry: Callable[[Task], None]) -> Optional[threading.Thread]:
+        """Run entry(task) in a daemon thread with single-owner tracking.
+
+        Returns the thread, or None when a loop for the task is already
+        alive (caller must treat that as a refused transition).
+        """
+        with self._lock:
+            existing = self._loop_threads.get(task.id)
+            if existing is not None and existing.is_alive():
+                return None
+            thread = threading.Thread(
+                target=self._guarded_loop, args=(task, entry), daemon=True
+            )
+            self._loop_threads[task.id] = thread
+            thread.start()
+            return thread
+
+    def _guarded_loop(self, task: Task, entry: Callable[[Task], None]) -> None:
+        """Run a loop entry and always release task ownership."""
+        try:
+            entry(task)
+        finally:
+            with self._lock:
+                if self._loop_threads.get(task.id) is threading.current_thread():
+                    del self._loop_threads[task.id]
+
+    def _continue_task_loop(self, task: Task) -> None:
+        """Resume a paused task without rebuilding its plan.
+
+        Continues step execution from the preserved step states, then
+        verifies and finalizes. Completed steps are never repeated.
+        """
+        try:
+            self._update_task_state(task, TaskState.EXECUTING)
+            self._execute_plan(task)
+            self._update_task_state(task, TaskState.VERIFYING)
+            self._verify_results(task)
+            self._finalize_task(task)
+        except Exception as e:
+            logger.exception(f"Task {task.id} failed on resume: {e}")
+            task.error = str(e)
+            self._update_task_state(task, TaskState.FAILED)
+        finally:
+            task.completed_at = datetime.now()
+            self._persist_task(task)
 
     def _process_task(self, task: Task) -> None:
         """Main task processing pipeline."""
@@ -237,13 +285,14 @@ class CommandGateway:
             # Phase 4: Execution
             self._update_task_state(task, TaskState.EXECUTING)
             self._execute_plan(task)
-            
+
             # Phase 5: Verification
             self._update_task_state(task, TaskState.VERIFYING)
             self._verify_results(task)
-            
-            # Phase 6: Completion
-            self._update_task_state(task, TaskState.COMPLETED)
+
+            # Phase 6: Completion (single terminal decision point — see
+            # _finalize_task for the contract).
+            self._finalize_task(task)
             
         except Exception as e:
             logger.exception(f"Task {task.id} failed: {e}")
@@ -290,7 +339,9 @@ class CommandGateway:
 
     def _execute_plan(self, task: Task) -> None:
         """Execute the task plan step by step."""
-        while task.can_execute_next():
+        while (task.can_execute_next()
+               and task.state != TaskState.CANCELLED
+               and task.state != TaskState.PAUSED):
             step = task.get_next_pending_step()
             if not step:
                 break
@@ -322,6 +373,7 @@ class CommandGateway:
                         step.state = TaskState.RECOVERING
                         continue
                 task.error = result.error
+                self._update_task_state(task, TaskState.FAILED)
                 break
             
             # Verify step
@@ -339,13 +391,58 @@ class CommandGateway:
             step.verification_result for step in task.plan 
             if step.verification_result
         ]
-        
+
         # Final verification
         if task.verification_results:
             all_passed = all(v.get("passed", True) for v in task.verification_results)
             if not all_passed:
                 task.error = "Final verification failed"
                 task.state = TaskState.FAILED
+
+    def _finalize_task(self, task: Task) -> None:
+        """Resolve the terminal task state after verification.
+
+        Completion contract (explicit — there is no implicit no-op
+        success path): COMPLETED only for a non-empty plan whose steps
+        are all COMPLETED with passing verification checks. FAILED
+        otherwise — models.TaskState has no PARTIAL state, so incomplete
+        work resolves to FAILED with an honest error, never COMPLETED.
+        FAILED / CANCELLED / WAITING_FOR_APPROVAL / PAUSED are externally
+        owned or already terminal and are never rewritten here.
+        """
+        if task.state in (TaskState.FAILED, TaskState.CANCELLED,
+                          TaskState.WAITING_FOR_APPROVAL, TaskState.PAUSED):
+            if task.state == TaskState.FAILED and not task.error:
+                task.error = "Task failed during execution"
+            if task.completed_at is None:
+                task.completed_at = datetime.now()
+            return
+        steps = task.plan or []
+        bad_verification = [
+            s for s in steps
+            if s.state == TaskState.COMPLETED and s.verification_result
+            and any(
+                isinstance(v, dict) and not v.get("passed", True)
+                for v in s.verification_result.values()
+            )
+        ]
+        unfinished = [s for s in steps if s.state != TaskState.COMPLETED]
+        if steps and not unfinished and not bad_verification:
+            self._update_task_state(task, TaskState.COMPLETED)
+        else:
+            if not steps:
+                task.error = "No executable steps: plan is empty"
+            elif bad_verification:
+                first = bad_verification[0]
+                task.error = task.error or f"Verification failed for step: {first.name or first.id}"
+            else:
+                done = len(steps) - len(unfinished)
+                task.error = task.error or (
+                    f"Incomplete: {done}/{len(steps)} steps completed; "
+                    f"{len(unfinished)} unfinished"
+                )
+            self._update_task_state(task, TaskState.FAILED)
+        task.completed_at = datetime.now()
 
     def _update_task_state(self, task: Task, state: TaskState) -> None:
         """Update task state and progress."""
@@ -405,19 +502,27 @@ class CommandGateway:
         """Pause a running task."""
         with self._lock:
             task = self._tasks.get(task_id)
-            if not task or task.state != TaskState.EXECUTING:
+            if not task or task.state not in (TaskState.EXECUTING, TaskState.OBSERVING, TaskState.VERIFYING):
                 return False
             task.state = TaskState.PAUSED
             return True
 
     def resume_task(self, task_id: str) -> bool:
-        """Resume a paused task."""
+        """Resume a paused task without restarting or duplicating work.
+
+        Continues the preserved plan from its saved step states. Refuses
+        (returning False, state left PAUSED) when another loop for the
+        task is still active.
+        """
         with self._lock:
             task = self._tasks.get(task_id)
             if not task or task.state != TaskState.PAUSED:
                 return False
             task.state = TaskState.EXECUTING
-            self._start_task_async(task)
+            thread = self._launch_loop(task, self._continue_task_loop)
+            if thread is None:
+                task.state = TaskState.PAUSED
+                return False
             return True
 
     def register_source_handler(self, source: TaskSource, handler: Callable) -> None:

@@ -217,9 +217,104 @@ class TestAgentLoopTools:
         assert "web_search" not in _AGENT_LOOP_TOOLS
         assert "terminal" not in _AGENT_LOOP_TOOLS
 
+    # --- Master 58372: task-ID preservation regression tests ---
 
+    def test_agent_loop_tool_task_id_included(self):
+        """Non-empty task_id appears in the returned error."""
+        for tool_name in _AGENT_LOOP_TOOLS:
+            result = json.loads(handle_function_call(tool_name, {}, task_id="task-regression-123"))
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+            assert "task-regression-123" in result["error"].lower()
+
+    def test_agent_loop_tool_task_id_none_preserves_legacy(self):
+        """task_id=None preserves the legacy message."""
+        for tool_name in _AGENT_LOOP_TOOLS:
+            result = json.loads(handle_function_call(tool_name, {}))
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+            assert "task_id:" not in result["error"].lower()
+            assert "task-regression-123" not in result["error"].lower()
+
+    def test_agent_loop_tool_task_id_empty_preserves_legacy(self):
+        """Empty task_id preserves the legacy message."""
+        for tool_name in _AGENT_LOOP_TOOLS:
+            result = json.loads(handle_function_call(tool_name, {}, task_id=""))
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+            assert "task_id:" not in result["error"].lower()
+            assert "task-regression-123" not in result["error"].lower()
+
+    def test_agent_loop_tool_rejection_no_execution(self):
+        """Direct invocation remains rejected for the tested agent-loop-only tool.
+        The protected tool handler is not executed by this rejection path.
+        """
+        import json
+
+        for tool_name in _AGENT_LOOP_TOOLS:
+            # Patch dispatch to track calls
+            execution_log = []
+
+            with patch("model_tools.registry.dispatch") as mock_dispatch:
+                mock_dispatch.return_value = json.dumps({"result": "executed"})
+                result = json.loads(handle_function_call(tool_name, {}))
+
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+            # dispatch should NOT have been called — the _AGENT_LOOP_TOOLS gate blocks first
+            assert mock_dispatch.call_count == 0, (
+                f"dispatch was called for {tool_name} despite _AGENT_LOOP_TOOLS gate"
+            )
+
+    def test_agent_loop_tools_all_covered(self):
+        """All agent-loop-only tools are covered by the regression tests."""
+        for tool_name in _AGENT_LOOP_TOOLS:
+            # Each tool should produce an error when called directly
+            result = json.loads(handle_function_call(tool_name, {}))
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+
+            # With task_id, the ID should appear
+            result_id = json.loads(handle_function_call(tool_name, {}, task_id="task-regression-123"))
+            assert "error" in result_id
+            assert "agent loop" in result_id["error"].lower()
+            assert "task-regression-123" in result_id["error"].lower()
 # =========================================================================
-# Pre-tool-call blocking via plugin hooks
+
+    # --- Master 58374: agent-loop-only tools filtered from definitions ---
+
+    def test_agent_loop_tools_not_in_definitions(self):
+        """Agent-loop-only tools must not appear in get_tool_definitions() output."""
+        from model_tools import get_tool_definitions
+
+        definitions = get_tool_definitions()
+        def_names = {t["function"]["name"] for t in definitions}
+
+        for tool_name in _AGENT_LOOP_TOOLS:
+            assert tool_name not in def_names, (
+                f"{tool_name} should NOT be in tool definitions — "
+                f"it is an agent-loop-only tool"
+            )
+
+    def test_agent_loop_tool_direct_invocation_still_rejected(self):
+        """Direct invocation of agent-loop tools still returns agent-loop error."""
+        for tool_name in _AGENT_LOOP_TOOLS:
+            result = json.loads(handle_function_call(tool_name, {}))
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+
+    def test_agent_loop_tool_task_id_still_preserved(self):
+        """task_id preservation in agent-loop error path remains intact."""
+        for tool_name in _AGENT_LOOP_TOOLS:
+            # None preserves legacy
+            result = json.loads(handle_function_call(tool_name, {}))
+            assert "error" in result
+            assert "agent loop" in result["error"].lower()
+
+            # Non-empty task_id includes the ID
+            result_id = json.loads(handle_function_call(tool_name, {}, task_id="t-58374"))
+            assert "task-t-58374" in result_id["error"].lower()
+
 # =========================================================================
 
 class TestPreToolCallBlocking:

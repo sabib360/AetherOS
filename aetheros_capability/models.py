@@ -348,17 +348,29 @@ class Task:
     
     def get_next_pending_step(self) -> TaskStep | None:
         """Get the next step that can be executed (dependencies met)."""
-        for i, step in enumerate(self.plan):
+        by_id = {step.id: step for step in self.plan}
+        for step in self.plan:
             if step.state == TaskState.CREATED:
-                # Check if all dependencies are completed
-                deps_met = all(
-                    self.plan[dep_idx].state == TaskState.COMPLETED
-                    for dep_idx in step.dependencies
-                    if dep_idx < len(self.plan)
-                )
-                if deps_met:
+                if self._dependencies_met(step, by_id):
                     return step
         return None
+
+    def _dependencies_met(self, step: TaskStep, by_id: Dict[str, TaskStep]) -> bool:
+        """Check that every dependency of a step has completed.
+
+        Dependencies are step IDs (see TaskStep.dependencies). An
+        unknown dependency ID is treated as unmet so the step is never
+        scheduled out of order. Plain integer entries keep the legacy
+        positional meaning (index into the plan).
+        """
+        for dep in step.dependencies:
+            target = by_id.get(dep) if isinstance(dep, str) else None
+            if target is None and isinstance(dep, int) and not isinstance(dep, bool):
+                if 0 <= dep < len(self.plan):
+                    target = self.plan[dep]
+            if target is None or target.state != TaskState.COMPLETED:
+                return False
+        return True
     
     def can_execute_next(self) -> bool:
         """Check if there's a step ready to execute."""

@@ -253,7 +253,16 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
   const jobs = useStore($cronJobs)
   const [loading, setLoading] = useState(jobs.length === 0)
   const [query, setQuery] = useState('')
-  const [busyJobId, setBusyJobId] = useState<null | string>(null)
+  const [busyJobIds, setBusyJobIds] = useState<ReadonlySet<string>>(new Set())
+  const markJobBusy = (id: string) => setBusyJobIds(prev => new Set(prev).add(id))
+
+  const clearJobBusy = (id: string) => setBusyJobIds(prev => {
+    const next = new Set(prev)
+    next.delete(id)
+
+    return next
+  })
+
   // Master/detail: the job whose schedule + run history fill the right pane.
   const [selectedJobId, setSelectedJobId] = useState<null | string>(null)
   // Set when a job is opened from the sidebar so we scroll it into view once the
@@ -324,7 +333,7 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
   const totalCount = jobs.length
 
   async function handlePauseResume(job: CronJob) {
-    setBusyJobId(job.id)
+    markJobBusy(job.id)
 
     try {
       const isPaused = jobState(job) === 'paused'
@@ -338,12 +347,12 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
     } catch (err) {
       notifyError(err, c.failedUpdate)
     } finally {
-      setBusyJobId(null)
+      clearJobBusy(job.id)
     }
   }
 
   async function handleTrigger(job: CronJob) {
-    setBusyJobId(job.id)
+    markJobBusy(job.id)
 
     try {
       const updated = await triggerCronJob(job.id)
@@ -352,7 +361,7 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
     } catch (err) {
       notifyError(err, c.failedTrigger)
     } finally {
-      setBusyJobId(null)
+      clearJobBusy(job.id)
     }
   }
 
@@ -437,7 +446,7 @@ export function CronView({ onClose, onOpenSession, setStatusbarItemGroup: _setSt
           <OverlayMain className="px-0">
             {selectedJob ? (
               <CronJobDetail
-                busy={busyJobId === selectedJob.id}
+                busy={busyJobIds.has(selectedJob.id)}
                 c={c}
                 job={selectedJob}
                 onDelete={() => setPendingDelete(selectedJob)}

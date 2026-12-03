@@ -40,11 +40,11 @@ export type TaskRowAction = 'delete' | 'pause' | 'resume' | 'trigger' | 'view'
  * runtime provides (pause/resume/trigger/delete); desktop-action rows have
  * no stop endpoint, so they stay view-only rather than faking a control.
  */
-export function getTaskRowActions(task: Pick<TaskRow, 'status' | 'type'>): TaskRowAction[] {
+export function getTaskRowActions(task: Pick<TaskRow, 'status' | 'type'> & { paused?: boolean }): TaskRowAction[] {
   if (task.type === 'cron') {
     const terminated = task.status === 'completed' || task.status === 'cancelled' || task.status === 'error' || task.status === 'failed'
 
-    return terminated ? ['view', 'delete'] : ['pause', 'trigger', 'view', 'delete']
+    return terminated ? ['view', 'delete'] : [pauseResumeAction(task.paused === true), 'trigger', 'view', 'delete']
   }
 
   return ['view']
@@ -115,17 +115,28 @@ export function TasksView() {
           ? failedTasks
           : allTasks
 
-  // Per-row busy marker so a slow lifecycle call disables only its own row.
-  // Lifecycle methods mirror the Cron overlay's established pattern: apply
-  // the returned job to $cronJobs, toast success, toast + preserve on error.
-  const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
+  // Per-row busy markers so a slow lifecycle call disables only its own row —
+  // and a second row's activity can never re-enable a row with a request in
+  // flight (a single shared slot let a stale acknowledgement win when two
+  // rows' requests overlapped). Lifecycle methods mirror the Cron overlay's
+  // established pattern: apply the returned job to $cronJobs, toast success,
+  // toast + preserve on error.
+  const [busyTaskIds, setBusyTaskIds] = useState<ReadonlySet<string>>(new Set())
+  const markTaskBusy = (id: string) => setBusyTaskIds(prev => new Set(prev).add(id))
+
+  const clearTaskBusy = (id: string) => setBusyTaskIds(prev => {
+    const next = new Set(prev)
+    next.delete(id)
+
+    return next
+  })
 
   const handlePauseResume = async (task: TaskRow) => {
     if (!task.cronId) {
       return
     }
 
-    setBusyTaskId(task.id)
+    markTaskBusy(task.id)
 
     try {
       const updated = task.paused ? await resumeCronJob(task.cronId) : await pauseCronJob(task.cronId)
@@ -134,7 +145,7 @@ export function TasksView() {
     } catch (err) {
       notifyError(err, `Failed to ${task.paused ? 'resume' : 'pause'} ${task.title} — change not saved`)
     } finally {
-      setBusyTaskId(null)
+      clearTaskBusy(task.id)
     }
   }
 
@@ -143,7 +154,7 @@ export function TasksView() {
       return
     }
 
-    setBusyTaskId(task.id)
+    markTaskBusy(task.id)
 
     try {
       const updated = await triggerCronJob(task.cronId)
@@ -152,7 +163,7 @@ export function TasksView() {
     } catch (err) {
       notifyError(err, `Failed to trigger ${task.title}`)
     } finally {
-      setBusyTaskId(null)
+      clearTaskBusy(task.id)
     }
   }
 
@@ -165,7 +176,7 @@ export function TasksView() {
       return
     }
 
-    setBusyTaskId(task.id)
+    markTaskBusy(task.id)
 
     try {
       await deleteCronJob(task.cronId)
@@ -174,7 +185,7 @@ export function TasksView() {
     } catch (err) {
       notifyError(err, `Failed to delete ${task.title} — change not saved`)
     } finally {
-      setBusyTaskId(null)
+      clearTaskBusy(task.id)
     }
   }
 
@@ -276,7 +287,7 @@ export function TasksView() {
                           <Button
                             aria-label={task.paused ? `Resume ${task.title}` : `Pause ${task.title}`}
                             className="p-1.5 rounded hover:bg-(--ui-surface-hover)"
-                            disabled={busyTaskId === task.id}
+                            disabled={busyTaskIds.has(task.id)}
                             onClick={() => void handlePauseResume(task)}
                             size="icon"
                             title={task.paused ? 'Resume schedule' : 'Pause schedule'}
@@ -288,7 +299,7 @@ export function TasksView() {
                           <Button
                             aria-label={`Run ${task.title} now`}
                             className="p-1.5 rounded hover:bg-(--ui-surface-hover)"
-                            disabled={busyTaskId === task.id}
+                            disabled={busyTaskIds.has(task.id)}
                             onClick={() => void handleTrigger(task)}
                             size="icon"
                             title="Run now"
@@ -309,7 +320,7 @@ export function TasksView() {
                           <Button
                             aria-label={`Delete ${task.title}`}
                             className="p-1.5 rounded hover:bg-(--ui-surface-hover)"
-                            disabled={busyTaskId === task.id}
+                            disabled={busyTaskIds.has(task.id)}
                             onClick={() => void handleDelete(task)}
                             size="icon"
                             title="Delete scheduled task"

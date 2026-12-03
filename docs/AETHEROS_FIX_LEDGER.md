@@ -427,7 +427,7 @@ PENDING LEDGER APPEND — content to append to docs/AETHEROS_FIX_LEDGER.md:
 **AETHEROS_JARVIS_2_PARTIAL** — all code-level criteria implemented, unit-tested (70 PASS), typechecked (CLEAN), built, packaged, installed, and the installed app launches with a live backend and tui_gateway. However, the messaging gateway (which powers executePipeline, session.create, and all agent tool execution) does not run because no messaging platforms are configured in the user's config.yaml. Without an active gateway, TEST A–J cannot be completed end-to-end.
 ---
 
-## 2026-10-12 � MASTER 58361 premium UI pass (desktop renderer only)
+## 2026-10-12 � MASTER 58361 premium UI pass (desktop renderer only)
 
 ### FIXED (verified by typecheck + 891 vitest PASS)
 - F-1 Duplicate command-palette mount removed (AppShell second instance deleted; canonical palette in DesktopController overlays).
@@ -450,7 +450,7 @@ PENDING LEDGER APPEND — content to append to docs/AETHEROS_FIX_LEDGER.md:
 
 ---
 
-## 2026-10-12 � MASTER 58362 finalization (desktop renderer only)
+## 2026-10-12 � MASTER 58362 finalization (desktop renderer only)
 
 ### BASELINE REPRODUCED
 - 58361 fixes re-verified in place; typecheck clean; vitest 134/891 PASS; dev server serves HTTP 200.
@@ -478,7 +478,7 @@ PENDING LEDGER APPEND — content to append to docs/AETHEROS_FIX_LEDGER.md:
 
 ---
 
-## 2026-10-12 � MASTER 58363 acceptance (desktop renderer only)
+## 2026-10-12 � MASTER 58363 acceptance (desktop renderer only)
 
 ### PERMANENTLY CLOSED (no fresh contrary evidence; not re-run)
 - 58361 F-1..F-5, 58362 G-1..G-7.
@@ -499,7 +499,7 @@ PENDING LEDGER APPEND — content to append to docs/AETHEROS_FIX_LEDGER.md:
 
 ---
 
-## 2026-10-12 � MASTER 58364 closure (evidence-only, no source changes)
+## 2026-10-12 � MASTER 58364 closure (evidence-only, no source changes)
 
 ### PERMANENTLY CLOSED (guard re-verified present, no contrary evidence)
 - 58361 F-1..F-5, 58362 G-1..G-7, 58363 H-1.
@@ -519,7 +519,7 @@ PENDING LEDGER APPEND — content to append to docs/AETHEROS_FIX_LEDGER.md:
 
 ---
 
-## 2026-10-12 � MASTER 58366 roadmap + H-2 (desktop renderer only)
+## 2026-10-12 � MASTER 58366 roadmap + H-2 (desktop renderer only)
 
 ### PERMANENTLY CLOSED (no contrary evidence)
 - 58361 F-1..F-5, 58362 G-1..G-7, 58363 H-1.
@@ -536,4 +536,131 @@ PENDING LEDGER APPEND — content to append to docs/AETHEROS_FIX_LEDGER.md:
 
 ### EVIDENCE
 - docs/AETHEROS_MASTER_58366_EVIDENCE/ (00-04) + docs/AETHEROS_MASTER_58366_ROADMAP_REPORT.md
+
+---
+
+## 2026-10-12 — MASTER 58367 canonical scheduler fix (COMPLETE)
+
+### PERMANENTLY CLOSED (no contrary evidence)
+- 58361 F-1..F-5, 58362 G-1..G-7, 58363 H-1, 58366 H-2.
+
+### NEW DEFECT FIXED
+- I-1 Multi-step dependency scheduling crash: `Task.get_next_pending_step`
+  (`aetheros_capability/models.py`) and `Task.get_next_ready_step`
+  (`aetheros_assistant/__init__.py`) consumed `dependencies` (documented
+  `List[str]` step IDs, the planner's LLM contract) as integer plan
+  indices — `TypeError: '<' not supported between 'str' and 'int'` once a
+  depended-on step completed, failing correctly-formed plans. Fixed by
+  ID-map resolution; unknown IDs block (never out-of-order); plain ints
+  keep legacy positional meaning. No signature/API/security changes.
+
+### VERIFICATION
+- New `tests/capability/test_task_step_scheduling.py`: 19/19 PASS (exit 0),
+  zero mocks. Adjacent suites (capability registry, orchestrator,
+  lifecycle, runtime fixes): 119 PASS total, exit 0.
+- `py_compile` on touched files clean. Ruff: 0 errors in changed regions
+  (2 pre-existing `open()`-encoding errors on untouched lines 1019/1032).
+- Live integration NOT exercised (no gateway/creds/mic; no live claim).
+
+### EVIDENCE
+- docs/AETHEROS_MASTER_58367_EVIDENCE/ (00-07) + docs/AETHEROS_MASTER_58367_EXECUTION_REPORT.md
+- Status: `AETHEROS_EXECUTION_UPGRADE_COMPLETE` (selected target only).
+
+---
+
+## 2026-10-12 — MASTER 58368 status integrity (COMPLETE)
+
+### PERMANENTLY CLOSED (no contrary evidence)
+- 58361 F-1..F-5, 58362 G-1..G-7, 58363 H-1, 58366 H-2, 58367 I-1.
+
+### NEW DEFECTS FIXED
+- J-1 False COMPLETED: assistant Phase-8 blanket rule + vacuous `all()` on
+  empty plans; gateway unconditional Phase-6 COMPLETED clobbering FAILED,
+  task-level FAILED never set, RECOVERING-stranded steps reported complete.
+  Fixed by one terminal decision point per runtime (`_finalize_task`) with
+  an explicit contract (COMPLETED only for non-empty, fully-COMPLETED,
+  cleanly-verified plans; PARTIAL / honest FAILED otherwise; no new states).
+- J-2 Lost submit IDs: assistant `submit_chat/voice/jarvis/automation`
+  always returned `""`. Fixed via `AssistantResult.task_id`, populated on
+  sync + background paths. Gateway `submit_*` investigated and cleared
+  (identity already correct), now test-pinned.
+- J-3 Dead phase-7 guard: assistant `== EXECUTING` condition unreachable on
+  success + `_verify_results` was `pass`; gateway step gate vacuous. Fixed:
+  finalize enters VERIFYING for post-execution states (spy-proven),
+  implemented verifier, loud failure on non-resolution.
+
+### VERIFICATION
+- New `tests/capability/test_task_status_integrity.py`: 30/30 PASS (exit 0),
+  zero mocks of behavior under test. Combined with scheduler + adjacent
+  suites: 149 PASS, exit 0. `py_compile` clean. Ruff: 0 errors in changed
+  regions (2 pre-existing untouched-line errors). H-1 grep-verified present.
+- Live integration NOT exercised (no gateway/creds/mic; no live claim).
+
+### EVIDENCE
+- docs/AETHEROS_MASTER_58368_EVIDENCE/ (00-05) + docs/AETHEROS_MASTER_58368_STATUS_INTEGRITY_REPORT.md
+- Status: `AETHEROS_STATUS_INTEGRITY_COMPLETE`.
+
+---
+
+## 2026-10-12 — MASTER 58369 pause/resume re-entry (COMPLETE)
+
+### PERMANENTLY CLOSED (no contrary evidence)
+- 58361 F-1..F-5, 58362 G-1..G-7, 58363 H-1, 58366 H-2, 58367 I-1,
+  58368 J-1/J-2/J-3.
+
+### NEW DEFECTS FIXED
+- K-1 Pause ignored: neither `_execute_plan` loop read PAUSED (pre-fix:
+  PAUSED task ran all steps, state clobbered to verifying). Fixed with
+  PAUSED bail in both loops.
+- K-2 Resume rebuilt + duplicated: resume launched the full planning
+  pipeline with no owner check. Fixed with `_continue_task_loop` (no
+  rebuild, preserved step states) + `_loop_threads`/`_launch_loop`
+  single-owner tracking with PAUSED rollback on refusal, in both runtimes.
+- K-3 Mid-step clobber (assistant): OBSERVING/VERIFYING markers overwrote
+  stops landing inside a tool call (caught by the new flight test). Fixed
+  with stop save/restore; FAILED keeps precedence for error visibility.
+
+### VERIFICATION
+- New `tests/capability/test_pause_resume.py`: 25/25 PASS (exit 0),
+  incl. 2 production-loop thread tests (events, no sleeps). Combined with
+  scheduler + integrity + adjacent suites: 174 PASS, exit 0.
+- Renderer H-1 suite: 14/14 PASS. `py_compile` clean. Ruff: 0 errors in
+  changed regions (2 pre-existing untouched-line errors).
+- Live integration NOT exercised (no gateway/creds/mic; no live claim).
+
+### EVIDENCE
+- docs/AETHEROS_MASTER_58369_EVIDENCE/ (00-05) + docs/AETHEROS_MASTER_58369_PAUSE_RESUME_REPORT.md
+- Status: `AETHEROS_PAUSE_RESUME_COMPLETE`.
+
+---
+
+## 2026-10-12 — MASTER 58370 ack integration (PARTIAL: Track B done, Track A blocked)
+
+### PERMANENTLY CLOSED (no contrary evidence)
+- 58361 F-1..F-5, 58362 G-1..G-7, 58363 H-1, 58366 H-2, 58367 I-1,
+  58368 J-1/J-2/J-3, 58369 K-1/K-2/K-3.
+
+### TRACK A — BLOCKED (no workaround, no mock-as-live)
+- Missing: provider credentials (keys unset), reachable model access
+  (local endpoint unreachable), running backend/gateway (unreachable).
+  Exact impact: no live pause-during-tool-call, continuation, or
+  cancellation scenario could be exercised.
+
+### TRACK B — NEW DEFECTS FIXED
+- L-1 Stale ack could win: single-slot busy markers in Tasks view + Cron
+  overlay let a second row re-enable a row mid-flight (false UI state up
+  to the 30s poll). Fixed with per-row lock sets (own-key clear).
+- L-2 Paused rows lost resume in Tasks view: matrix never returned
+  'resume' though the render gated on it (caught red by the new render
+  test). Fixed in the matrix with a backward-compatible optional param.
+
+### VERIFICATION
+- New: 3 render ack-ordering tests + 2 matrix pins, all PASS.
+- Full renderer suite: 138 files / 913 tests PASS (baseline 908 + 5).
+  H-1 suite 14/14 within it. Typecheck clean. ESLint 0 errors/0 warnings
+  on touched files. Python capability 74/74 PASS (untouched).
+
+### EVIDENCE
+- docs/AETHEROS_MASTER_58370_EVIDENCE/ (00-05) + docs/AETHEROS_MASTER_58370_PAUSE_RESUME_UI_REPORT.md
+- Status: `AETHEROS_PAUSE_RESUME_INTEGRATION_PARTIAL`.
 

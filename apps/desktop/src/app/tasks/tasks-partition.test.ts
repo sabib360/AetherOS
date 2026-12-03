@@ -47,4 +47,14 @@ describe('getTaskRowActions', () => {
     expect(pauseResumeAction(false)).toBe('pause')
     expect(pauseResumeAction(true)).toBe('resume')
   })
+
+  it('offers resume (not pause) for paused cron rows', () => {
+    expect(getTaskRowActions({ paused: true, status: 'pending', type: 'cron' }))
+      .toEqual(['resume', 'trigger', 'view', 'delete'])
+  })
+
+  it('offers pause for unpaused cron rows', () => {
+    expect(getTaskRowActions({ paused: false, status: 'pending', type: 'cron' }))
+      .toEqual(['pause', 'trigger', 'view', 'delete'])
+  })
 })

@@ -381,6 +381,7 @@ BUILTIN_TTS_PROVIDERS = frozenset({
     "xai",
     "mistral",
     "gemini",
+    "kokoro",
     "neutts",
     "kittentts",
     "piper",
@@ -2205,6 +2206,32 @@ def text_to_speech_tool(
                 }, ensure_ascii=False)
             logger.info("Generating speech with KittenTTS (local, ~25MB)...")
             _generate_kittentts(text, file_str, tts_config)
+
+        elif provider == "kokoro":
+            try:
+                from kokoro import KPipeline
+                import numpy as np
+                import soundfile as sf
+                import io
+            except ImportError:
+                return json.dumps({
+                    "success": False,
+                    "error": "Kokoro TTS not installed. Run: pip install kokoro",
+                }, ensure_ascii=False)
+            logger.info("Generating speech with Kokoro TTS...")
+            pipeline = KPipeline(lang_code='a')
+            generator = pipeline(text, voice='af_heart', speed=1.0)
+            audio_parts = []
+            for result in generator:
+                audio_parts.append(result.audio)
+            if audio_parts:
+                audio = np.concatenate(audio_parts) if len(audio_parts) > 1 else audio_parts[0]
+                buf = io.BytesIO()
+                sf.write(buf, audio, 24000, format='wav')
+                with open(file_str, 'wb') as f:
+                    f.write(buf.getvalue())
+            else:
+                raise RuntimeError("Kokoro TTS produced no audio output")
 
         elif provider == "piper":
             try:

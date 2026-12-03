@@ -270,16 +270,29 @@ class Task:
         return None
     
     def get_next_ready_step(self) -> Optional[TaskStep]:
-        for i, step in enumerate(self.plan):
+        by_id = {step.id: step for step in self.plan}
+        for step in self.plan:
             if step.state == TaskState.CREATED:
-                deps_met = all(
-                    self.plan[dep_idx].state == TaskState.COMPLETED
-                    for dep_idx in step.dependencies
-                    if dep_idx < len(self.plan)
-                )
-                if deps_met:
+                if self._dependencies_met(step, by_id):
                     return step
         return None
+
+    def _dependencies_met(self, step: TaskStep, by_id: Dict[str, TaskStep]) -> bool:
+        """Check that every dependency of a step has completed.
+
+        Dependencies are step IDs (see TaskStep.dependencies). An
+        unknown dependency ID is treated as unmet so the step is never
+        scheduled out of order. Plain integer entries keep the legacy
+        positional meaning (index into the plan).
+        """
+        for dep in step.dependencies:
+            target = by_id.get(dep) if isinstance(dep, str) else None
+            if target is None and isinstance(dep, int) and not isinstance(dep, bool):
+                if 0 <= dep < len(self.plan):
+                    target = self.plan[dep]
+            if target is None or target.state != TaskState.COMPLETED:
+                return False
+        return True
     
     def can_execute_next(self) -> bool:
         return self.get_next_ready_step() is not None
@@ -319,6 +332,7 @@ class AssistantResult:
     blockers: List[Dict[str, Any]] = field(default_factory=list)
     follow_ups: List[Dict[str, Any]] = field(default_factory=list)
     trace: Optional[Dict[str, Any]] = None
+    task_id: str = ""  # canonical task ID; lets callers correlate submission → status/result
 
 
 # =============================================================================
@@ -366,6 +380,11 @@ class PersonalAssistantRuntime:
         # Background job management
         self._background_jobs: Dict[str, Task] = {}
         self._job_schedulers: Dict[str, threading.Timer] = {}
+
+        # Execution-loop ownership: at most one live loop thread per task.
+        # Guards pause/resume re-entry so a resume can never start a second
+        # concurrent loop for the same task.
+        self._loop_threads: Dict[str, threading.Thread] = {}
         
         # Event streaming
         self._event_listeners: List[Callable[[Dict[str, Any]], None]] = []
@@ -467,6 +486,7 @@ class PersonalAssistantRuntime:
                 status="waiting",
                 summary=f"Task {task.id[:8]} queued for background execution",
                 verified=False,
+                task_id=task.id,
             )
         else:
             self._execute_task(task)
@@ -492,13 +512,21 @@ class PersonalAssistantRuntime:
             return True
     
     def resume(self, task_id: str) -> bool:
-        """Resume a paused task."""
+        """Resume a paused task without restarting or duplicating work.
+
+        Continues the preserved plan from its saved step states; completed
+        steps are never repeated. Refuses (returning False, state left
+        PAUSED) when another loop for the task is still active.
+        """
         with self._lock:
             task = self._tasks.get(task_id)
             if not task or task.state != TaskState.PAUSED:
                 return False
             task.state = TaskState.EXECUTING
-            self._start_task_async(task)
+            thread = self._launch_loop(task, self._continue_task_loop)
+            if thread is None:
+                task.state = TaskState.PAUSED
+                return False
             return True
     
     def cancel(self, task_id: str) -> bool:
@@ -656,8 +684,54 @@ class PersonalAssistantRuntime:
     
     def _start_task_async(self, task: Task) -> None:
         """Start task execution in background thread."""
-        thread = threading.Thread(target=self._run_task_loop, args=(task,), daemon=True)
-        thread.start()
+        self._launch_loop(task, self._run_task_loop)
+
+    def _launch_loop(self, task: Task, entry: Callable[[Task], None]) -> Optional[threading.Thread]:
+        """Run entry(task) in a daemon thread with single-owner tracking.
+
+        Returns the thread, or None when a loop for the task is already
+        alive (caller must treat that as a refused transition, never as
+        a second concurrent loop).
+        """
+        with self._lock:
+            existing = self._loop_threads.get(task.id)
+            if existing is not None and existing.is_alive():
+                return None
+            thread = threading.Thread(
+                target=self._guarded_loop, args=(task, entry), daemon=True
+            )
+            self._loop_threads[task.id] = thread
+            thread.start()
+            return thread
+
+    def _guarded_loop(self, task: Task, entry: Callable[[Task], None]) -> None:
+        """Run a loop entry and always release task ownership."""
+        try:
+            entry(task)
+        finally:
+            with self._lock:
+                if self._loop_threads.get(task.id) is threading.current_thread():
+                    del self._loop_threads[task.id]
+
+    def _continue_task_loop(self, task: Task) -> None:
+        """Resume a paused task without rebuilding its plan.
+
+        Continues step execution from the preserved step states, then
+        finalizes. Completed steps are never repeated; unfinished required
+        steps still run through the normal verify/recover path.
+        """
+        try:
+            task.state = TaskState.EXECUTING
+            self._execute_plan(task)
+            self._finalize_task(task)
+        except Exception as e:
+            logger.exception(f"Task {task.id} failed on resume: {e}")
+            task.state = TaskState.FAILED
+            task.error = str(e)
+            task.completed_at = datetime.now()
+        finally:
+            self._record_task_completion(task)
+            self._emit_event({"type": "task.completed", "task_id": task.id, "state": task.state.value})
     
     def _run_task_loop(self, task: Task) -> None:
         """Main task execution loop."""
@@ -699,16 +773,10 @@ class PersonalAssistantRuntime:
             task.state = TaskState.EXECUTING
             task.started_at = datetime.now()
             self._execute_plan(task)
-            
-            # Phase 7: Verification
-            if task.state == TaskState.EXECUTING:
-                task.state = TaskState.VERIFYING
-                self._verify_results(task)
-            
-            # Phase 8: Completion
-            if task.state != TaskState.FAILED:
-                task.state = TaskState.COMPLETED
-            task.completed_at = datetime.now()
+
+            # Phase 7+8: Verification and completion (single terminal
+            # decision point — see _finalize_task for the contract).
+            self._finalize_task(task)
             
         except Exception as e:
             logger.exception(f"Task {task.id} failed: {e}")
@@ -868,8 +936,15 @@ class PersonalAssistantRuntime:
         self._emit_event({"type": "approval.required", "approval_id": approval.id, "task_id": task.id})
     
     def _execute_plan(self, task: Task) -> None:
-        """Execute the task plan step by step."""
-        while task.can_execute_next():
+        """Execute the task plan step by step.
+
+        Honors externally requested stops: the loop bails (leaving the
+        task state untouched) on CANCELLED or PAUSED so a pause or cancel
+        is never clobbered by subsequent step transitions.
+        """
+        while (task.can_execute_next()
+               and task.state != TaskState.CANCELLED
+               and task.state != TaskState.PAUSED):
             step = task.get_next_ready_step()
             if not step:
                 break
@@ -882,6 +957,11 @@ class PersonalAssistantRuntime:
             
             # Execute step
             result = self._execution_engine.execute_step(step, task)
+
+            # A pause/cancel may have landed mid-step. Remember it across
+            # the observation/verification transitions below so they cannot
+            # clobber the externally requested state.
+            stop_state = (task.state if task.state in (TaskState.CANCELLED, TaskState.PAUSED) else None)
             
             step.result = result.output
             step.error = result.error
@@ -912,7 +992,14 @@ class PersonalAssistantRuntime:
                     task.state = TaskState.FAILED
                     task.error = result.error or "Verification failed"
                     break
-            
+
+            if stop_state is not None and task.state != TaskState.FAILED:
+                # The finished step keeps its honest outcome, but no further
+                # work runs: restore the requested stop and leave the loop
+                # via the loop-top bail. (A FAILED step keeps FAILED so the
+                # real error stays visible.)
+                task.state = stop_state
+
             self._emit_event({"type": "tool.completed", "task_id": task.id, "step_id": step.id, "success": success})
             
             # Checkpoint after each step
@@ -926,10 +1013,75 @@ class PersonalAssistantRuntime:
                 "steps_completed": len([s for s in task.plan if s.state == TaskState.COMPLETED]),
             }
     
+    def _finalize_task(self, task: Task) -> None:
+        """Resolve the terminal task state after plan execution.
+
+        Completion contract (explicit — there is no implicit no-op
+        success path):
+        - FAILED / CANCELLED / WAITING_FOR_APPROVAL / PAUSED are
+          externally owned or already terminal: never rewritten here.
+        - Empty plan -> FAILED ("no executable steps").
+        - Any FAILED step -> FAILED (first step error preserved).
+        - All steps COMPLETED with all verification checks passed ->
+          COMPLETED.
+        - Otherwise (leftover unfinished/blocked steps, no failures) ->
+          PARTIAL.
+        - If verification cannot resolve, FAILED — never default to success.
+        """
+        if task.state in (TaskState.FAILED, TaskState.CANCELLED,
+                          TaskState.WAITING_FOR_APPROVAL, TaskState.PAUSED,
+                          TaskState.COMPLETED):
+            if task.state == TaskState.FAILED and not task.error:
+                task.error = "Task failed during execution"
+            if task.completed_at is None:
+                task.completed_at = datetime.now()
+            return
+        task.state = TaskState.VERIFYING
+        self._emit_event({"type": "verification.started", "task_id": task.id})
+        self._verify_results(task)
+        if task.state == TaskState.VERIFYING:
+            task.state = TaskState.FAILED
+            task.error = task.error or "Final verification did not resolve"
+        task.completed_at = datetime.now()
+
     def _verify_results(self, task: Task) -> None:
-        """Final verification of task results."""
-        # Run final verification strategies
-        pass
+        """Final verification of task results.
+
+        Resolves a VERIFYING task to COMPLETED, PARTIAL, or FAILED per the
+        contract on _finalize_task. Never claims success for empty plans,
+        failed steps, unfinished required steps, or failed checks.
+        """
+        steps = task.plan or []
+        if not steps:
+            task.state = TaskState.FAILED
+            task.error = "No executable steps: plan is empty"
+            return
+        failed = [s for s in steps if s.state == TaskState.FAILED]
+        if failed:
+            task.state = TaskState.FAILED
+            if not task.error:
+                first = failed[0]
+                task.error = first.error or f"Step failed: {first.name or first.id}"
+            return
+        bad_verification = [
+            s for s in steps
+            if s.state == TaskState.COMPLETED and s.verification_result
+            and any(
+                isinstance(v, dict) and not v.get("passed", True)
+                for v in s.verification_result.values()
+            )
+        ]
+        if bad_verification:
+            task.state = TaskState.FAILED
+            first = bad_verification[0]
+            if not task.error:
+                task.error = f"Verification failed for step: {first.name or first.id}"
+            return
+        unfinished = [s for s in steps if s.state != TaskState.COMPLETED]
+        if unfinished:
+            task.state = TaskState.PARTIAL
+            return
+        task.state = TaskState.COMPLETED
     
     def _generate_summary(self, task: Task) -> str:
         """Generate a human-readable summary of task execution."""
@@ -957,13 +1109,14 @@ class PersonalAssistantRuntime:
         return AssistantResult(
             status=status,
             summary=self._generate_summary(task),
-            verified=all(
+            verified=bool(task.plan) and all(
                 s.state == TaskState.COMPLETED and 
                 (not s.verification_result or all(v.get("passed", True) for v in s.verification_result.values()))
                 for s in task.plan
             ),
             artifacts=task.artifacts,
             actions=[{"step_id": s.id, "tool": s.tool_name, "output": s.result} for s in task.plan],
+            task_id=task.id,
         )
     
     def _record_task_completion(self, task: Task) -> None:
@@ -1163,7 +1316,7 @@ class PersonalAssistantRuntime:
     # -------------------------------------------------------------------------
     
     def submit_chat(self, message: str, context: Optional[Dict[str, Any]] = None, session_id: Optional[str] = None) -> str:
-        """Legacy chat submission."""
+        """Legacy chat submission. Returns the canonical task ID."""
         request = AssistantRequest(
             source=RequestSource.CHAT,
             user_input=message,
@@ -1171,10 +1324,10 @@ class PersonalAssistantRuntime:
             metadata={"session_id": session_id} if session_id else {},
         )
         handle = self.execute(request)
-        return handle.id if hasattr(handle, 'id') else ""
+        return handle.task_id
     
     def submit_voice(self, transcript: str, audio_data: Optional[bytes] = None, context: Optional[Dict[str, Any]] = None) -> str:
-        """Legacy voice submission."""
+        """Legacy voice submission. Returns the canonical task ID."""
         request = AssistantRequest(
             source=RequestSource.VOICE,
             user_input=transcript,
@@ -1182,20 +1335,20 @@ class PersonalAssistantRuntime:
             metadata={"audio_data": audio_data is not None} if audio_data else {},
         )
         handle = self.execute(request)
-        return handle.id if hasattr(handle, 'id') else ""
+        return handle.task_id
     
     def submit_jarvis(self, command: str, context: Optional[Dict[str, Any]] = None) -> str:
-        """Legacy Jarvis submission."""
+        """Legacy Jarvis submission. Returns the canonical task ID."""
         request = AssistantRequest(
             source=RequestSource.JARVIS,
             user_input=command,
             context=context or {},
         )
         handle = self.execute(request)
-        return handle.id if hasattr(handle, 'id') else ""
+        return handle.task_id
     
     def submit_automation(self, automation_id: str, trigger_data: Optional[Dict[str, Any]] = None) -> str:
-        """Legacy automation submission."""
+        """Legacy automation submission. Returns the canonical task ID."""
         request = AssistantRequest(
             source=RequestSource.AUTOMATION,
             user_input=f"Run automation {automation_id}",
@@ -1203,7 +1356,7 @@ class PersonalAssistantRuntime:
             metadata={"automation_id": automation_id},
         )
         handle = self.execute(request)
-        return handle.id if hasattr(handle, 'id') else ""
+        return handle.task_id
 
 
 # Module-level singleton
